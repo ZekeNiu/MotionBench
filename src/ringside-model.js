@@ -2406,7 +2406,8 @@
         result.value = raw.dsi;
         result.components = [component("CMJ 推进期峰值力",raw.cmj?.row?.force,record.dsi.cmjUnit || "N"),component("等长峰值力",raw.dsiForce,record.dsi.source === "manual" ? record.dsi.unit || "N" : record.imtpConfig.unit)];
         result.reason = raw.dsiReason;
-        result.protocol += " 默认参考区间：<0.60、0.60–0.80、>0.80；属训练方向假设，不是能力等级。";
+        result.protocol += " " + (root.MBAssessment?.dsi(raw.dsi, record.rules?.dsi).description ||
+          "默认参考区间：<0.60、0.60–0.80、>0.80；属训练方向假设，不是能力等级。");
       } else if (definition.id.startsWith("idsi_")) {
         const isMatched = definition.id === "idsi_matched", denominator = isMatched ? matched : fixed;
         result.reason = impulseReason || (denominator === null ? "所选 IMTP 尝试缺少完整冲量" : "");
@@ -2444,7 +2445,8 @@
           result.directionHint = eurDirection(raw.eur);
           result.directionRuleId = eurDirectionRuleId;
         } else if (result.id.startsWith("idsi_")) result.directionHint = `CMJ 完整推进期冲量为 IMTP ${result.id === "idsi_matched" ? "匹配时窗" : "0–250 ms "}冲量的 ${fmt(result.value * 100, 1)}%。`;
-        else if (result.id === "fdsi") result.directionHint = result.value < .6 ? "发展弹道与快速力量" : result.value > .8 ? "发展最大力量" : "并行发展最大力量与快速力量";
+        else if (result.id === "fdsi") result.directionHint = root.MBAssessment?.dsi(result.value, record.rules?.dsi).hint ||
+          (result.value < .6 ? "发展弹道与快速力量" : result.value > .8 ? "发展最大力量" : "并行发展最大力量与快速力量");
         else if (result.id === "rqr") result.directionHint = result.value === 1 ? "DJ 与 Hop 的腾空／触地时间比相同。" : `DJ 腾空／触地时间比较 Hop ${result.value > 1 ? "高" : "低"} ${percent((result.value - 1) * 100)}。`;
       }
       if (!result.available) { result.value = null; result.reason ||= "缺少可计算的数据或结果超出有效数值范围"; }

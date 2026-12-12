@@ -1,0 +1,63 @@
+/* The review workspace is a modal over the current, frozen team report. */
+#batchDialog {
+  width: min(1500px, 96vw); height: 94dvh; max-width: 100vw; max-height: 100dvh;
+  margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 12px;
+  color: var(--ink); background: var(--surface); font: 13px/1.55 var(--font-sans);
+  box-shadow: 0 12px 48px #1e324539; overflow: hidden;
+}
+#batchDialog[open] { display: flex; flex-direction: column; }
+#batchDialog::backdrop { background: #14233560; }
+body:has(#batchDialog[open]) { overflow: hidden; }
+#batchDialog .batch-header, #batchDialog .batch-tools, #batchDialog .batch-actions,
+#batchDialog .batch-tools>div, #batchDialog .batch-choices, #batchDialog .batch-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+#batchDialog .batch-header { padding: 14px 20px 8px; gap: 16px; }
+#batchDialog .batch-header h2 { font-size: 19px; }
+#batchDialog .batch-count { flex: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+#batchDialog .batch-tools { justify-content: space-between; padding: 6px 20px 14px; border-bottom: 1px solid var(--line); }
+#batchDialog .batch-format { padding: 6px 10px; height: 34px; font-size: 12px; }
+#batchDialog .batch-body { display: grid; grid-template-columns: clamp(245px,21%,335px) minmax(0,1fr); flex: 1; min-height: 0; }
+#batchDialog .batch-list, #batchDialog .batch-review { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#batchDialog .batch-list { border-right: 1px solid var(--line); }
+#batchDialog .batch-choices { padding: 12px; border-bottom: 1px solid var(--line); justify-content: space-between; font-size: 12px; }
+#batchDialog .batch-choices label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#batchDialog input[type=checkbox] { margin: 0; min-height: 0; width: 15px; height: 15px; flex: none; }
+#batchDialog .batch-rows { flex: 1; overflow: auto; overscroll-behavior: contain; }
+#batchDialog .batch-row { display: flex; align-items: center; gap: 8px; padding-left: 12px; border-bottom: 1px solid var(--line); }
+#batchDialog .batch-row:hover { background: var(--surface-soft); }
+#batchDialog .batch-row.current { background: var(--blue-soft); box-shadow: inset 3px 0 var(--blue); }
+#batchDialog .batch-row button { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px; align-items: center;
+  min-height: 45px; min-width: 0; flex: 1; background: transparent; border: 0; padding: 9px 12px 9px 0;
+  color: inherit; text-align: left; overflow-wrap: anywhere; outline-offset: -2px; }
+#batchDialog .batch-row small { display: block; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+#batchDialog .batch-row .batch-error { grid-column: 1/-1; }
+#batchDialog .batch-state { font-size: 12px; color: var(--muted); }
+#batchDialog .batch-state[data-state="approved"] { color: var(--green); font-weight: 600; }
+#batchDialog .batch-state[data-state="changed"], #batchDialog .batch-review-note { color: var(--amber); }
+#batchDialog .batch-actions { padding: 8px 14px; border-bottom: 1px solid var(--line); }
+#batchDialog .batch-subject { margin-right: auto; overflow-wrap: anywhere; }
+#batchDialog .batch-review-note:not(:empty) { padding: 6px 14px; border-bottom: 1px solid var(--line); background: #fcf8ed; max-height: 14dvh; overflow: auto; }
+#batchDialog .batch-frame { width: 100%; min-height: 0; flex: 1; border: 0; background: var(--bg); }
+#batchDialog .batch-editor { margin: 14px; flex: 1; resize: none; min-height: 0; line-height: 1.8; font-size: 14px; padding: 16px; }
+#batchDialog .batch-foot { padding: 10px 20px; justify-content: space-between; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+#batchDialog .batch-status { color: var(--ink); overflow-wrap: anywhere; }
+#batchDialog .batch-error, #batchDialog .batch-row .batch-error { color: var(--red); }
+@media (max-width: 780px), (max-height: 580px) {
+  #batchDialog { width: 100vw; height: 100dvh; border-radius: 0; overflow-y: auto; }
+  #batchDialog .batch-header, #batchDialog .batch-tools, #batchDialog .batch-foot, #batchDialog .batch-actions { padding: 7px 10px; gap: 6px; }
+  #batchDialog .batch-count, #batchDialog .batch-format, #batchDialog .btn.small { font-size: 11px; }
+  #batchDialog .batch-format, #batchDialog .btn.small { padding: 5px 7px; }
+  #batchDialog .batch-header h2 { font-size: 15px; }
+  #batchDialog .batch-body { min-height: 300px; }
+}
+@media (max-width: 780px) {
+  #batchDialog .batch-body { grid-template-columns: 100%; grid-template-rows: auto minmax(0,1fr); min-height: 425px; }
+  #batchDialog .batch-choices { padding: 7px 12px; }
+  #batchDialog .batch-list { border-right: 0; border-bottom: 1px solid var(--line); }
+  #batchDialog .batch-rows { display: flex; max-height: 105px; flex: none; }
+  #batchDialog .batch-row { flex: 0 0 188px; border-right: 1px solid var(--line); border-bottom: 0; }
+  #batchDialog .batch-row button { font-size: 12px; padding: 6px 8px 6px 0; }
+  #batchDialog .batch-row .batch-error { max-height: 38px; overflow-y: auto; }
+}
+@media print { #batchDialog { display: none !important; } }

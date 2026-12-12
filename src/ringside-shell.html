@@ -135,7 +135,7 @@
             <div id="reportActions" class="report-actions" hidden>
               <span id="sampleLabel" class="pill hidden">示例</span>
               <button id="editButton" type="button" class="icon-btn report-edit" onclick="App.editReportData()" title="编辑测试数据" aria-label="编辑测试数据"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l5 5M4 20l5-1L21 7l-5-5L4 14z"/></svg></button>
-              <details id="reportExportMenu" class="export-menu"><summary class="icon-btn" title="导出报告" aria-label="导出报告"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg></summary><div class="export-options"><button class="btn" data-pdf-action onclick="App.downloadPDF()">报告 PDF</button><button class="btn" onclick="App.downloadHTML()">报告 HTML（可编辑）</button><button class="btn" onclick="App.downloadJSON()">报告数据 JSON</button></div></details></div>
+              <details id="reportExportMenu" class="export-menu"><summary class="icon-btn" title="导出报告" aria-label="导出报告"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg></summary><div class="export-options"><button class="btn" onclick="App.previewPDF()">预览 A4 分页</button><button class="btn" data-pdf-action onclick="App.downloadPDF()">报告 PDF</button><button class="btn" onclick="App.downloadHTML()">报告 HTML（可编辑）</button><button class="btn" onclick="App.downloadJSON()">报告数据 JSON</button></div></details></div>
             <span id="saveStatus" class="save-status" role="status"></span><span id="pdfProgress" role="status" hidden></span>
           </div>
         </div>
@@ -205,6 +205,7 @@
               </select></label
             >
           </div>
+          <div id="reportAssessment" hidden></div>
           <div id="detailContent"></div>
         </section>
         <section id="interpretation">

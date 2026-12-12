@@ -36,7 +36,7 @@
     if(key==="vo2Unit")return {"ml/kg/min":"mL·kg⁻¹·min⁻¹","l/min":"L/min"};
     if(key==="label")return {VO2peak:"VO₂peak",VO2max:"VO₂max"};
     if(key==="range")return {full:"完整剖面",measured:"实测范围"};
-    if(key==="elasticityView")return f.key.startsWith("sprintFvpView.")?{response:"参数响应",distance:"不同目标距离"}:{response:"参数响应",constraint:"固定跳高 ER–EN"};
+    if(key==="elasticityView")return f.key.startsWith("sprintFvpView.")?{response:"参数响应",distance:"不同目标距离"}:{response:"参数响应",constraint:"固定跳跃高度 ER–EN"};
     if(key==="fvpProtocol")return {auto:"自动选择有效协议",fvp_sj:"SJ",fvp_cmj:"CMJ"};
     if(key==="inputTimeMode")return {cumulative:"累计计时",interval:"各段用时"};
     if(key==="timingStart"||key==="startConvention")return {first_propulsive_action:"首次推进动作",gate_crossing:"通过计时门",start_signal:"出发信号",other:"其他"};
@@ -44,7 +44,7 @@
     return {};
   }
   const displayChoice=(f,value)=>choiceLabels(f)[value]??value;
-  const legacyChoice = (f,value) => f.key === "views.capabilitySelections.strength" ? {"跳跃 FVP 不平衡度":"fvp","FVP 不平衡性":"fvp"}[value]
+  const legacyChoice = (f,value) => f.key.endsWith("elasticityView") && value === "固定跳高 ER–EN" ? "constraint" : f.key === "views.capabilitySelections.strength" ? {"跳跃 FVP 不平衡度":"fvp","FVP 不平衡性":"fvp"}[value]
     : f.key === "views.capabilitySelections.speed" ? {"冲刺 FVP 不平衡度":"sprint_fvp","冲刺 FVP 不平衡性":"sprint_fvp"}[value]
     : f.key === "views.capabilitySelections.reactive" ? {"10/5 Hop RSI":"hop_rsi"}[value] : undefined;
   const metaFields = [field("date", "测试日期 YYYY-MM-DD", "date"), field("age", "本次年龄 岁"), field("mass", "本次体重 kg"), field("height", "本次身高 cm")];
@@ -172,8 +172,8 @@
       if (id === "fms") add("fms", "", [field("action", "动作序号"), text("actionName", "动作"), field("left", "左分 0–3"), field("right", "右分 0–3"), field("score", "单项分 0–3"), bool("pain", "疼痛"), text("location", "疼痛位置"), notes]);
       else if (id === "iso") add("iso", "", [text("directionId", "方向编号"), text("directionName", "关节 / 运动方向"), field("attempt", "试次"), field("left", "左侧 / 左向"), field("right", "右侧 / 右向"), field("center", "中线"), text("unit", "力单位", ["N", "kgf", "Nm"]), bool("painLeft", "左侧 / 左向疼痛"), bool("painRight", "右侧 / 右向疼痛"), bool("painCenter", "中线疼痛"), text("directionProtocol", "方向测试条件"), notes]);
       else if (id === "hop" && T.isNative(source,id)) {
-        add("hop", "", [field("attempt", "完整测试组"), text("inputMode", "录入方式", ["summary", "jumps"]), ...["rsi", "height", "contactTimeMs", "flightTimeMs", "flightTimeRatio", "suppliedCount", "validCount", "selectedCount"].map((key,i) => field("summary."+key,["设备平均 RSI m/s","平均跳高 cm","平均触地 ms","平均腾空 ms","平均腾空/触地比","设备录入跳数","设备有效跳数","设备采用跳数"][i])), text("summary.selectionBasis", "设备筛选依据", ["unknown","height_rsi","flight_ratio"]), ...stiffness().map(f => ({...f,key:"summary."+f.key})), text("summary.notes", "设备汇总备注"), notes]);
-        add("hopJumps", "_逐跳", [field("attempt", "完整测试组"), field("jump", "跳次"), field("height", "垂直跳高 cm"), field("contactTimeMs", "触地 ms"), field("flightTimeMs", "腾空 ms"), notes]);
+        add("hop", "", [field("attempt", "完整测试组"), text("inputMode", "录入方式", ["summary", "jumps"]), ...["rsi", "height", "contactTimeMs", "flightTimeMs", "flightTimeRatio", "suppliedCount", "validCount", "selectedCount"].map((key,i) => field("summary."+key,["设备平均 RSI m/s","平均跳跃高度 cm","平均触地 ms","平均腾空 ms","平均腾空/触地比","设备录入跳数","设备有效跳数","设备采用跳数"][i])), text("summary.selectionBasis", "设备筛选依据", ["unknown","height_rsi","flight_ratio"]), ...stiffness().map(f => ({...f,key:"summary."+f.key})), text("summary.notes", "设备汇总备注"), notes]);
+        add("hopJumps", "_逐跳", [field("attempt", "完整测试组"), field("jump", "跳次"), field("height", "垂直跳跃高度 cm"), field("contactTimeMs", "触地 ms"), field("flightTimeMs", "腾空 ms"), notes]);
       } else if (id === "cpet" && T.isNative(source,id)) add("cpet", "", [text("phase", "阶段", ["peak", "first", "second"]), text("label", "原报告名称", ["VO2peak", "VO2max", "VT1", "LT1", "VT2", "LT2"]), field("vo2", "摄氧量"), text("vo2Unit", "摄氧量单位", ["ml/kg/min","l/min"]), field("hr", "心率 bpm"), field("rer", "峰值 RER"), field("speed", "阈值速度 m/s"), field("power", "阈值功率 W")]);
       else if (isSprint(source, id)) add("sprintSplits", "", [field("attempt", "试次"), field("split", "分段序号"), ...attemptFields(source, id)]);
       else add("attempt", "", [field("attempt", id === "lactate" ? "阶段" : "试次"), ...attemptFields(source,id)]);

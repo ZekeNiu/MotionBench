@@ -197,6 +197,14 @@
     .ringside-pdf-document .longitudinal-screen-layout{display:block!important;}
     .ringside-pdf-document .longitudinal-risk-chart{width:100%!important;flex:none!important;}
     .ringside-pdf-document .longitudinal-risk-chart svg,.ringside-pdf-document .longitudinal-risk-chart img{width:100%!important;height:auto!important;max-height:none!important;}
+    /* Screen tables scroll horizontally. A printed table must use the entire
+       measured column and wrap inside it, including subsequent fragments. */
+    .ringside-pdf-document table[data-pdf-section],.ringside-pdf-document [data-pdf-section] table{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important;}
+    .ringside-pdf-document [data-pdf-section] :is(td,th){min-width:0!important;vertical-align:middle!important;padding:6px 4px!important;font-size:11px!important;line-height:1.55!important;font-variant-numeric:tabular-nums;white-space:normal!important;overflow-wrap:anywhere!important;}
+    .ringside-pdf-document [data-pdf-section] :is(th,td) :is(span,small,strong){min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;}
+    .ringside-pdf-document [data-pdf-section][data-pdf-atomic]{min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;}
+    .ringside-pdf-document [data-pdf-section][data-pdf-atomic]>:last-child{margin-bottom:0!important;}
+    .ringside-pdf-document [data-pdf-section]:is(h2,h3,h4){margin-top:0!important;}
   `;
 
   function progress(callback, phase, current, total, percent) {
@@ -237,6 +245,7 @@
         ".no-print,.sidebar,.app-sidebar,.modal-backdrop,.editor-toolbar,.editor-meta,.selector-bar,.section-nav,.hero-actions,.footer,.btn,.lvp-controls,.multi-select,.ai-menu,button,input,select,textarea,script,iframe,object,embed,template,[data-pdf-ignore]",
       )
       .forEach((node) => node.remove());
+    clone.querySelectorAll("[data-pdf-section][hidden],[data-pdf-section].hidden,[data-pdf-section] [hidden],[data-pdf-section] .hidden").forEach(node => node.remove());
     // Empty report sections have no results to paginate. Keep all test blocks
     // and the separate LVP cards, including partial measurements.
     clone.querySelectorAll(".details-group").forEach((node) => {
@@ -532,6 +541,8 @@
       )
         return;
       const copy = node.cloneNode(true);
+      const section = node.closest("[data-pdf-section]");
+      if (section) copy.dataset.pdfSection = section.dataset.pdfSection;
       const narrative = !!node.closest('#interpretation,[data-pdf-narrative-section]');
       if (narrative) copy.dataset.pdfNarrative = "true";
       copy.classList.add("ringside-pdf-block");
@@ -706,7 +717,8 @@
       )
       .map((row) => row.key);
     const textChecks = blocks
-      .filter((block) => block.kind === "text")
+      .filter((block) => block.kind === "text" ||
+        (block.kind === "atomic" && block.element.dataset.pdfSection && !block.element.querySelector("table")))
       .map((block) => ({
         block: Number(block.element.dataset.pdfBlockIndex),
         sourceCharacters: block.element.textContent.length,
@@ -756,6 +768,77 @@
         .filter(([, count]) => count !== 1)
         .map(([index]) => index),
     };
+  }
+
+  // Inspect final page geometry after image decode and after pagination.
+  // A correct row count alone cannot detect a clipped row or a neighbouring
+  // value painted across it. CSS pixels are used throughout this pass.
+  function inspectLayout(pages) {
+    const issues = [], seen = new Set();
+    const tolerance = 1.5;
+    for (const [index, page] of pages.entries()) {
+      const body = page.querySelector(".ringside-pdf-content");
+      const limits = body.getBoundingClientRect();
+      const footer = page.querySelector(".ringside-pdf-page-foot").getBoundingClientRect();
+      const add = (element, kind, message, severity = "error") => {
+        const block = element.closest("[data-pdf-block-index]")?.dataset.pdfBlockIndex;
+        const row = element.closest("[data-pdf-row-index]")?.dataset.pdfRowIndex;
+        const key = [index, block, row, kind].join("/");
+        if (seen.has(key)) return;
+        seen.add(key);
+        issues.push({ page:index + 1, block, row, kind, message, severity });
+      };
+      let previousBottom = limits.top;
+      for (const node of body.children) {
+        const box = node.getBoundingClientRect();
+        if (!box.width || !box.height) continue;
+        if (box.top < previousBottom - tolerance) add(node,"overlap","相邻内容重叠");
+        previousBottom = box.bottom;
+      }
+      for (const node of body.querySelectorAll(".ringside-pdf-block,table,tr,img,[data-pdf-section] p,[data-pdf-section] h4")) {
+        const rect = node.getBoundingClientRect();
+        if (!rect.width || !rect.height) continue;
+        if (rect.bottom > footer.top - 2) add(node,"footer","内容进入页脚区域");
+        else if (rect.top < limits.top - tolerance || rect.bottom > limits.bottom + tolerance)
+          add(node,"height","内容超出正文高度");
+        if (rect.left < limits.left - tolerance || rect.right > limits.right + tolerance)
+          add(node,"width",node.matches("table,tr") ? "表格超出页宽" : "内容超出页宽");
+      }
+      for (const row of body.querySelectorAll("tr")) {
+        if (!row.getClientRects().length) continue;
+        let previousRight = -Infinity;
+        for (const cell of row.cells) {
+          const box = cell.getBoundingClientRect();
+          if (!box.width || !box.height) continue;
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          let left = Infinity, right = -Infinity;
+          for (let text; (text = walker.nextNode());) {
+            // The offscreen staging container itself is aria-hidden.
+            if (!text.textContent.trim() || text.parentElement.closest('[hidden],.sr-only')) continue;
+            range.selectNodeContents(text);
+            for (const rect of range.getClientRects()) {
+              if (!rect.width || !rect.height) continue;
+              left = Math.min(left, rect.left);
+              right = Math.max(right, rect.right);
+              if (rect.top < box.top - tolerance || rect.bottom > box.bottom + tolerance)
+                add(cell,"cell-height","表格文字超出行高");
+            }
+          }
+          if (left < previousRight - tolerance) add(cell,"collision","相邻单元格的文字重叠");
+          if (left < limits.left - tolerance || right > limits.right + tolerance)
+            add(cell,"cell-edge","表格文字超出页宽");
+          else if (left < box.left - tolerance || right > box.right + tolerance) {
+            // A glyph can slightly cross a rule and still fit in the padding
+            // of its neighbour. Distinguish that from actual clipping.
+            const clipped = /hidden|clip/.test(root.getComputedStyle(cell).overflowX);
+            add(cell,"cell-width","表格文字超出列宽",clipped ? "error" : "warning");
+          }
+          previousRight = Math.max(previousRight,right);
+        }
+      }
+    }
+    return issues;
   }
 
   function textPart(node, start, end) {
@@ -1130,7 +1213,7 @@
         }
         return;
       }
-      if (node.matches(".card")) {
+      if (node.matches(".card,[data-pdf-atomic][data-pdf-section]")) {
         // Oversized cards paginate their semantic children whether the
         // capability overview is a list or a radar. Short cards stay intact.
         for (const block of collectBlocks(node, { keepCardHead: true })) {
@@ -1307,26 +1390,112 @@
     });
   }
 
-  async function build(snapshot, reportElement, options = {}) {
-    lastDiagnostics = {
+  // Move the very same paginated nodes into a native modal. Scaling the paper
+  // with a transform keeps table widths, wrapped text and page breaks intact.
+  function showPreview(pages, diagnostics) {
+    const dialog = element("dialog", "mb-pdf-preview no-print");
+    dialog.setAttribute("aria-label", "A4 分页预览");
+    const style = element("style");
+    style.textContent = CSS + `
+      dialog.mb-pdf-preview{width:min(1000px,96vw);height:94vh;max-width:96vw;max-height:96vh;padding:0;margin:auto;background:#edf1f4;color:#263746;border:0;border-radius:12px;box-shadow:0 12px 52px #13202f42;overflow:hidden}
+      dialog.mb-pdf-preview[open]{display:flex;flex-direction:column}
+      dialog.mb-pdf-preview::backdrop{background:#13202f66}
+      .mb-pdf-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;background:white;border-bottom:1px solid #d3dce5;font:13px/1.5 ${FONT}}
+      .mb-pdf-bar strong{font-size:15px;margin-right:auto}
+      .mb-pdf-bar button,.mb-pdf-bar select{border:1px solid #d3dce5;border-radius:6px;padding:5px 10px;color:#304b63;background:white;font:inherit;cursor:pointer}
+      .mb-pdf-bar button:hover,.mb-pdf-bar select:hover{background:#edf3f9}
+      .mb-pdf-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 0}
+      .mb-pdf-sheet{margin:0 auto 14px;overflow:hidden;background:white;box-shadow:0 1px 6px #13202f20}
+      .mb-pdf-sheet .ringside-pdf-page{transform-origin:top left}
+      .mb-pdf-alert{flex-shrink:0;padding:8px 16px;background:#fff5e3;color:#774915;max-height:15vh;overflow:auto;font:13px/1.5 ${FONT}}
+    `;
+    const bar = element("div","mb-pdf-bar");
+    const sheetList = element("div","mb-pdf-scroll");
+    const picker = element("select");
+    picker.setAttribute("aria-label","跳转至页码");
+    const zoom = element("button","","原始大小");
+    const close = element("button","","关闭");
+    zoom.type = close.type = "button";
+    bar.append(element("strong","","A4 分页预览 · 共 " + pages.length + " 页"),picker,zoom,close);
+    dialog.append(style,bar);
+    const warnings = [...new Set(diagnostics.layoutIssues.map(issue => "第 " + issue.page + " 页，" + issue.message))];
+    if (warnings.length) dialog.append(element("div","mb-pdf-alert",warnings.join("。")));
+    const original = pages[0].getBoundingClientRect();
+    const sheets = pages.map((page,index) => {
+      const sheet = element("div","mb-pdf-sheet");
+      sheet.append(page);
+      sheetList.append(sheet);
+      picker.add(new Option("第 " + (index + 1) + " 页",String(index)));
+      return sheet;
+    });
+    dialog.append(sheetList);
+    let fit = true;
+    function resize() {
+      zoom.hidden = sheetList.clientWidth >= original.width + 24;
+      const scale = fit ? Math.min(1,Math.max(0.1,(sheetList.clientWidth - 24) / original.width)) : 1;
+      sheets.forEach((sheet,index) => {
+        sheet.style.width = original.width * scale + "px";
+        sheet.style.height = original.height * scale + "px";
+        pages[index].style.transform = "scale(" + scale + ")";
+      });
+    }
+    function jump() {
+      sheetList.scrollTop = sheets[picker.selectedIndex].offsetTop - sheetList.offsetTop - 14;
+    }
+    const observer = new ResizeObserver(resize);
+    function dispose() {
+      observer.disconnect();
+      if (dialog.open) dialog.close();
+      dialog.remove();
+    }
+    close.addEventListener("click",dispose);
+    dialog.addEventListener("close",dispose,{once:true});
+    picker.addEventListener("change",jump);
+    zoom.addEventListener("click",() => {
+      fit = !fit;
+      zoom.textContent = fit ? "原始大小" : "适应宽度";
+      resize(); jump();
+    });
+    sheetList.addEventListener("scroll",() => {
+      picker.selectedIndex = Math.max(0,Math.min(sheets.length - 1, Math.floor((sheetList.scrollTop + sheetList.clientHeight / 3) / (sheets[0].offsetHeight + 14))));
+    },{passive:true});
+    try {
+      document.body.append(dialog);
+      dialog.showModal();
+      resize();
+      observer.observe(sheetList);
+      close.focus();
+      return { pageCount:pages.length, layoutIssues:diagnostics.layoutIssues, dispose };
+    } catch (error) {
+      dispose();
+      throw error;
+    }
+  }
+
+  async function prepareDocument(snapshot, reportElement, mode, options = {}) {
+    const initial = {
       status: "building",
       recordId: snapshot?.recordId || "",
     };
+    // Each job keeps its own diagnostics even if a report preview is opened
+    // while a batch is rendering in the background.
+    let diagnostics = initial;
+    lastDiagnostics = diagnostics;
     let source, captured;
     // Capture the DOM before any asynchronous work or user navigation occurs.
     try {
       if (!reportElement || reportElement.nodeType !== 1)
         throw new Error("未找到可导出的报告页面。");
-      if (
+      if (mode === "build" && (
         typeof root.html2canvas !== "function" ||
         typeof root.jspdf?.jsPDF !== "function"
-      )
+      ))
         throw new Error("离线 PDF 组件未加载，请使用完整报告文件。");
       captured = JSON.parse(JSON.stringify(snapshot || {}));
       source = cleanClone(reportElement,captured);
     } catch (error) {
       lastDiagnostics = {
-        ...lastDiagnostics,
+        ...diagnostics,
         status: "failed",
         error: error.message || String(error),
       };
@@ -1383,7 +1552,7 @@
         paginator.addGroup(group);
       }
       const pages = paginator.finish();
-      lastDiagnostics = diagnose(
+      diagnostics = diagnose(
         blocks,
         pages,
         rows,
@@ -1391,22 +1560,22 @@
         sourceChartCount,
         pairTexts,
       );
-      lastDiagnostics.isometricLayouts = primaryLayouts.filter(layout => layout.testId === "iso");
-      lastDiagnostics.imtpLayouts = primaryLayouts.filter(layout => layout.testId === "imtp");
-      lastDiagnostics.narrativePages = pages.flatMap((page, index) => page.querySelector('[data-pdf-narrative]') ? [index + 1] : []);
+      diagnostics.isometricLayouts = primaryLayouts.filter(layout => layout.testId === "iso");
+      diagnostics.imtpLayouts = primaryLayouts.filter(layout => layout.testId === "imtp");
+      diagnostics.narrativePages = pages.flatMap((page, index) => page.querySelector('[data-pdf-narrative]') ? [index + 1] : []);
       if (
-        lastDiagnostics.missingRows.length ||
-        lastDiagnostics.duplicateRows.length ||
-        lastDiagnostics.changedRows.length
+        diagnostics.missingRows.length ||
+        diagnostics.duplicateRows.length ||
+        diagnostics.changedRows.length
       )
         throw new Error("PDF 表格完整性检查失败，未导出不完整文件。");
       if (
-        lastDiagnostics.missingCharts.length ||
-        lastDiagnostics.duplicateCharts.length
+        diagnostics.missingCharts.length ||
+        diagnostics.duplicateCharts.length
       )
         throw new Error("PDF 图表完整性检查失败，未导出不完整文件。");
       // Empty trailing headings are intentionally omitted by the paginator.
-      const textLoss = lastDiagnostics.textChecks.filter(
+      const textLoss = diagnostics.textChecks.filter(
         (check) =>
           !check.exact &&
           !(check.keepWithNext && check.renderedCharacters === 0),
@@ -1415,6 +1584,13 @@
         throw new Error("PDF 正文完整性检查失败，未导出不完整文件。");
       source.remove();
       await readyImages(stage);
+      diagnostics.layoutIssues = inspectLayout(pages);
+      const failure = diagnostics.layoutIssues.find(issue => issue.severity === "error");
+      diagnostics.status = failure ? "needs-review" : "prepared";
+      lastDiagnostics = diagnostics;
+      if (mode === "preview") return showPreview(pages,diagnostics);
+      if (mode === "preflight") return JSON.parse(JSON.stringify(diagnostics));
+      if (failure) throw new Error("PDF 第 " + failure.page + " 页" + failure.message + "，请在分页预览中核对。");
       progress(options.onProgress, "render", 0, pages.length, 10);
       const doc = new root.jspdf.jsPDF({
         orientation: "portrait",
@@ -1479,12 +1655,13 @@
       if (!(blob instanceof Blob) || blob.size < 100)
         throw new Error("PDF 文件生成失败。");
       progress(options.onProgress, "complete", pages.length, pages.length, 100);
-      lastDiagnostics.status = "complete";
-      lastDiagnostics.bytes = blob.size;
+      diagnostics.status = "complete";
+      diagnostics.bytes = blob.size;
+      lastDiagnostics = diagnostics;
       return blob;
     } catch (error) {
       lastDiagnostics = {
-        ...(lastDiagnostics || {}),
+        ...diagnostics,
         status: "failed",
         error: error.message || String(error),
       };
@@ -1499,6 +1676,9 @@
     stage.setAttribute("aria-hidden", "true"); style.textContent = CSS;
     const section = document.getElementById("interpretation");
     const source = cleanClone(section);
+    // Measure only the AI draft being validated, not independently edited
+    // exercise cards already saved below the narrative.
+    source.querySelectorAll('[data-pdf-section="advice"]').forEach(card => card.remove());
     source.dataset.pdfNarrativeSection = "true";
     source.querySelector(".narrative").innerHTML = root.RingsideModel.sanitizeHTML(html);
     stage.append(style, source); document.body.append(stage);
@@ -1508,7 +1688,12 @@
       return paginator.finish().length;
     } finally { stage.remove(); }
   }
+  async function build(snapshot, reportElement, options = {}) {
+    return prepareDocument(snapshot,reportElement,"build",options);
+  }
   root.RingsidePDF = { build, measureNarrative };
+  root.RingsidePDF.preflight = (snapshot, reportElement, options) => prepareDocument(snapshot,reportElement,"preflight",options);
+  root.RingsidePDF.preview = (snapshot, reportElement, options) => prepareDocument(snapshot,reportElement,"preview",options);
   Object.defineProperty(root.RingsidePDF, "lastDiagnostics", {
     enumerable: true,
     get: () => lastDiagnostics && JSON.parse(JSON.stringify(lastDiagnostics)),

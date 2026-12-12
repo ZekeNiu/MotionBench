@@ -27,7 +27,7 @@ function safeFilename(value) {
 }
 function exportFilters(filename) {
   const ext = path.extname(filename).slice(1).toLowerCase();
-  const types = { pdf: "PDF 报告", xlsx: "Excel 工作簿", jsonl: "MotionBench 完整备份", json: "JSON 数据", html: "HTML 报告" };
+  const types = { pdf: "PDF 报告", xlsx: "Excel 工作簿", jsonl: "MotionBench 完整备份", json: "JSON 数据", html: "HTML 报告", zip: "报告压缩包" };
   return types[ext] ? [{ name: types[ext], extensions: [ext] }] : [];
 }
 module.exports = { APP_ORIGIN, APP_URL, CSP, isAppURL, externalURL, safeFilename, exportFilters };

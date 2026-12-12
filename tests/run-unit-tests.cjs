@@ -17,6 +17,12 @@ const moduleFiles = fs.readdirSync(path.join(root, 'src')).filter(name => name.e
 const summary = { sourceHash: digest(path.join(root, 'MotionBench.html')), runnerSha256: digest(__filename),
   modules: Object.fromEntries(moduleFiles.map(name => [name, digest(path.join(root, 'src', name))])), suites: [] };
 const availableSuites = [
+  "advice-v230.cjs",
+  "assessment-v230-model-tests.cjs",
+  "batch-v230-privacy.cjs",
+  "batch-v230-tests.cjs",
+  "coach-view-v230.cjs",
+  "team-training-v230-tests.cjs",
   "report-navigation-state-tests.cjs",
   "longitudinal-navigation-state-tests.cjs",
   "team-selection-model-tests.cjs",

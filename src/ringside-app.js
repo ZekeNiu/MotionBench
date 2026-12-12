@@ -2472,6 +2472,8 @@
       preserveUI && ui.mode === "report" && !$("reportView").hidden;
     const previousScroll = visible ? window.scrollY : null;
     if (visible) captureReportUI();
+    $("reportAssessment").replaceChildren();
+    $("reportAssessment").hidden = true;
     renderSelectors();
     if (reports.active()) {
       if(!horizontal.active())$("horizontalReportControls").hidden=true;
@@ -2504,8 +2506,20 @@
         [...new Set(migrationReasons)].join("；") +
         "。无法可靠换算的人工文字已保留原文，请核对后编辑。"
       : "";
-    $("microCards").innerHTML = window.RingsideReport.summary(report);
+    fillSummary(report, $);
     refreshEntryChrome();
+    renderDetails(report);
+    renderNarrativeStatus();
+    reportDirty = false;
+    refreshEntryChrome();
+    renderNavigation();
+    if (previousScroll !== null)
+      window.scrollTo({ top: previousScroll, behavior: "instant" });
+  }
+  // The live view and private batch copies use the same summary markup.
+  function fillSummary(report, $) {
+    const s = report.stats;
+    $("microCards").innerHTML = window.RingsideReport.summary(report);
     $("bodyChart").innerHTML = V.body(
       s.signals.regions,
       window.RingsideBodyImage,
@@ -2548,13 +2562,10 @@
     $("radarLegend").innerHTML =
       `<span class="red">${E(Def.assessmentLabel("red"))}</span> · <span class="amber">${E(Def.assessmentLabel("amber"))}</span> · <span class="green">${E(Def.assessmentLabel("green"))}</span>`;
     $("directionMetrics").innerHTML = window.RingsideReport.overview(report);
-    renderDetails(report);
-    renderNarrativeStatus();
-    reportDirty = false;
-    refreshEntryChrome();
-    renderNavigation();
-    if (previousScroll !== null)
-      window.scrollTo({ top: previousScroll, behavior: "instant" });
+  }
+  function fillAssessment(report, node) {
+    node.innerHTML = MBAssessment.render(MBAssessment.analyze(report.record, report.stats));
+    node.hidden = !node.innerHTML.trim();
   }
   function renderDetails(report) {
     delete $("reportView").dataset.reportRecordId;
@@ -2566,7 +2577,24 @@
     const active = document.activeElement;
     const fvpFocus = ["data-fvp-view", "data-fvp-angle", "data-fvp-protocol", "data-capability-selection", "data-sprint-target-distance", "data-sprint-fvp-view", "data-sprint-fvp-metric"].find(attribute => active?.hasAttribute(attribute));
     const fvpFocusId = active?.dataset?.fvpId, fvpFocusValue = fvpFocus && active.getAttribute(fvpFocus);
-    $("detailContent").innerHTML = window.RingsideReport.render(report);
+    fillAssessment(report, $("reportAssessment"));
+    $("detailContent").innerHTML = MBCoachView.render(report);
+    const target = state, currentView = () => state === target && !reports.active() && ui.mode === "report";
+    MBCoachView.bind($("detailContent"), report, {
+      library, loadRecord: id => repository.loadRecord(id),
+      loadSources: options => repository.loadHorizontalSources(options), isCurrent: currentView, error: toast,
+      onSave: async settings => {
+        if (!currentView()) throw Error("当前报告已切换，请重新选择参照");
+        const prior = target.views.coach;
+        target.views.coach = settings;
+        if (!await persist()) {
+          if (prior === undefined) delete target.views.coach;
+          else target.views.coach = prior;
+          throw Error("参照设置未能保存，请重试");
+        }
+        if (currentView()) renderReport();
+      }
+    });
     reportEditControls().forEach(control=>control.dataset.reportRecordId=state.recordId);
     restoreReportEdits();
     window.RingsideReport.observeCharts($("detailContent"));
@@ -2623,6 +2651,15 @@
     $("narrativeView").innerHTML = n.text
       ? M.sanitizeHTML(n.html || M.textToHTML(n.text))
       : "";
+    const owner = state;
+    MBAdvice.mount(reports.active() || !owner ? null : {
+      record: effectiveRecord(), narrative: n, cards: owner.views.adviceCards,
+      onChange: cards => {
+        if (state !== owner || reports.active()) return;
+        owner.views.adviceCards = MBAdvice.normalize(cards);
+        persist().then(ok => { if (!ok) toast("训练动作未能保存，请重试"); });
+      }
+    });
   }
   function saveEditor() {
     const ed = $("interpEditor");
@@ -4393,29 +4430,33 @@
     // Suppress inactive custom targets in AI-derived scores/findings as well as
     // metric rows, without changing the saved record or local report formulas.
     flushReportEdits();
-    const analysisRecord = effectiveRecord();
+    return individualFacts(effectiveRecord());
+  }
+  function individualFacts(record) {
+    const analysisRecord = copy(record);
     analysisRecord.definitions.forEach((d) => { if (!d.referenceEnabled) { d.target = ""; d.ranges = []; } });
     const report = window.RingsideReport.build(analysisRecord),
       s = report.stats;
     return {
+      assessment: MBAssessment.analyze(analysisRecord, s),
       athlete: {
-        age: state.athlete.age,
-        sex: state.athlete.sex,
-        sport: state.athlete.sport,
-        dominantHand: state.athlete.dominantHand,
-        mass_kg: state.athlete.mass,
-        level: state.athlete.sportLevel,
-        cycle: state.athlete.cycle,
-        injury: state.athlete.injury,
-        injuryHistory: state.athlete.injuryHistory || "",
-        notes: state.athlete.notes,
+        age: record.athlete.age,
+        sex: record.athlete.sex,
+        sport: record.athlete.sport,
+        dominantHand: record.athlete.dominantHand,
+        mass_kg: record.athlete.mass,
+        level: record.athlete.sportLevel,
+        cycle: record.athlete.cycle,
+        injury: record.athlete.injury,
+        injuryHistory: record.athlete.injuryHistory || "",
+        notes: record.athlete.notes,
       },
-      trainingContext: copy(state.trainingContext),
-      competition: M.competitionContext(state),
+      trainingContext: copy(record.trainingContext),
+      competition: M.competitionContext(record),
       evaluationPolicy: "仅 referenceEnabled 为 true 的目标和区间可用于达标判断；未启用评价的测量仍可用于描述、指标间比较和训练安排。时间点力的百分比评价须使用evaluationValue与evaluationUnit，不得将N数值直接与%PF目标比较。",
       fms: s.raw.fms?.items || [],
       jumps: { cmj: s.raw.cmj, sj: s.raw.sj, dj:s.raw.dj, hop:s.raw.hop, cmrj:s.raw.cmrj },
-      aggregation: state.mode,
+      aggregation: record.mode,
       aggregationExplanation: "results、forceTime 和 isometric 是当前代表成绩；repetitions 是逐指标的原始试次统计，不能把其均值、有效次数或推算来源误当成最佳试次本身。正式重复统计在有效次数至少3次时展示，不足3次先描述试次和复测需要。",
       repetitions: s.repetitions.map(({ testId, key, label, primaryMetricId, selectedIds, statistics }) => ({ testId, key, label, primaryMetricId, selectedIds, statistics })),
       results: [...report.projects
@@ -4459,8 +4500,8 @@
       cpet: copy(s.raw.cpet || null),
       qualityIssues: s.qualityIssues || [],
       migrationReview: {
-        protocol: state.unitMigration || null,
-        narrative: state.narrative.migrationReview || null,
+        protocol: record.unitMigration || null,
+        narrative: record.narrative.migrationReview || null,
       },
       findings: s.findings.map(item => ({...item, ability:T.abilityLabel(analysisRecord,item.ability)})),
       advantages: {...s.advantages,items:s.advantages.items.map(item => ({...item, ability:T.abilityLabel(analysisRecord,item.ability)}))},
@@ -4481,14 +4522,14 @@
           estimatedLoad: x.est?.valid ? x.est.load : null,
           zones: x.zoneLoads,
         })),
-      protocols: state.protocol,
+      protocols: record.protocol,
       rawRecordsNote: "原始记录供口径、备注与试次背景核对；含未完成或无效字段，判断以有效 results、汇总值及 qualityIssues 为准。",
       rawRecords: Object.fromEntries(Object.entries(analysisRecord.data)
-        .filter(([id]) => state.enabled[id]).map(([id, value]) => [id, copy(id==="iso"?M.selectedIsoRows(analysisRecord):value)])),
+        .filter(([id]) => record.enabled[id]).map(([id, value]) => [id, copy(id==="iso"?M.selectedIsoRows(analysisRecord):value)])),
       customMeasurements: report.projects.flatMap((test) => test.metrics)
         .filter((d) => window.RingsideTests.isManualMetric(d))
         .map((d) => ({ id: d.id, name: d.name, value: d.value, unit: d.unit,
-          notes: state.customValues[d.id]?.notes || "" })),
+          notes: record.customValues[d.id]?.notes || "" })),
     };
   }
   function preview(text, origin, binding, open = true) {
@@ -4512,6 +4553,7 @@
       ? "可直接编辑草稿。应用后替换当前正文；上一版将在当前记录中保留。"
       : "可直接编辑草稿，确认后应用。";
     modal("previewModal");
+    MBAdvice.preview(reports.active() ? null : effectiveRecord());
   }
   function localDraft() {
     if (job) return;
@@ -4788,6 +4830,12 @@
       if (button.isConnected) { button.disabled = false; button.textContent = "读取可用模型"; }
     }
   }
+  function aiMessages(kind, data) {
+      return [
+        { role: "system", content: window.RingsideInterventions.systemPrompt + (kind === 'team' ? "\n引用已编号的队员时，请原样保留【队员01】这样的编号，不编造姓名。当前任务为团队报告，先根据analysisMode区分单次、纵向、横向。单次描述逐人成绩、分布和实际关注人数。纵向将各日期有效均值与同人配对变化分开，变化仅使用提供的配对结果和人数，缺测不算恢复。横向依据所选重点和基准比较群体代表结果；参考群体关注人数未知，不从群体等级推算。保留每项有效人数和取样方式，不把缺测当零，不编造统计检验，不把统计代表值写成一次真实个人测量。" : kind === 'horizontal' ? "\n当前任务为横向比较或群体统计报告。以 presentation.focus 为解读重点，以 presentation.activeReferenceId 指定的当前群体及 presentation.baseline 为比较依据，采用提供的统一差值；无基准时不生成相对优势或不足。使用各指标实际人数、最近可比测试／期间最佳成绩／期间均值的取样口径及来源。群体评价依据先汇总后评价的结果；数据库参照不等于常模或评价标准。不同人的差异不写成时间上的改善或下降。根据实际数值与已有评价提出具体建议，不编造统计检验或把群体参数拼成真实个人。" : kind === 'longitudinal' ? "\n当前任务为同一运动员的纵向比较。逐期对照所给统一计算结果，使用程序提供的变化值。缺测不能作为零；不得自行计算或编造显著性、p值、MDC、标准化效果量、改善方向。分清测量变化、评价条件变化和训练推断。" : "") },
+        { role: "user", content: (kind === 'team'?"生成团队解读：先讲全队的训练重点和依据。涉及训练分组时，按提供的分组说明共同练习、个人差异和例外，区分专项及位置需求，不用位置均值充当标准。使用实际有效人数，不重复描述图形外观。\n":"生成解读与干预建议：先核对 assessment 的综合判断和证据，再结合已选指标、最大力量和实际跳跃表现确定优先级。单项方向提示有冲突时解释取舍。EUR 与 CMJ–SJ 增益直接采用输入中的同一训练方向规则：EUR＞1.1 强调向心能力，EUR≤1.1 强调利用 SSC 的能力。用具体实测、发展方向、训练动作与安排、进阶和复测条件组织正文。跳跃 FVP 弹性绑定选定 SJ/CMJ 协议；冲刺 FVP 弹性绑定目标距离和适用条件。ER 比较两端等比例变化的模型响应，EN 表示响应大小。将实测和情景结果分别准确称为实测值与模型预测值；协议与假设用于核对依据，避免在正文重复泛泛的边界说明。\n") + JSON.stringify(data) },
+      ];
+  }
   async function ai() {
     if(reports.isLoading())return;
     if (job) return toast("当前分析正在生成", "ai");
@@ -4813,10 +4861,9 @@
     setAIStatus("running", "AI 正在综合分析并撰写训练建议", "使用 " + model + "。可继续查看本次测试，完成后草稿会保留在这里。最多等待 300 秒。");
     renderNarrativeStatus();
     try {
-      const messages = [
-        { role: "system", content: window.RingsideInterventions.systemPrompt + (team.active() ? "\n当前任务为团队报告，先根据analysisMode区分单次、纵向、横向。单次描述逐人成绩、分布和实际关注人数。纵向将各日期有效均值与同人配对变化分开，变化仅使用提供的配对结果和人数，缺测不算恢复。横向依据所选重点和基准比较群体代表结果；参考群体关注人数未知，不从群体等级推算。保留每项有效人数和取样方式，不把缺测当零，不编造统计检验，不把统计代表值写成一次真实个人测量。" : horizontal.active() ? "\n当前任务为横向比较或群体统计报告。以 presentation.focus 为解读重点，以 presentation.activeReferenceId 指定的当前群体及 presentation.baseline 为比较依据，采用提供的统一差值；无基准时不生成相对优势或不足。使用各指标实际人数、最近可比测试／期间最佳成绩／期间均值的取样口径及来源。群体评价依据先汇总后评价的结果；数据库参照不等于常模或评价标准。不同人的差异不写成时间上的改善或下降。根据实际数值与已有评价提出具体建议，不编造统计检验或把群体参数拼成真实个人。" : longitudinal.active() ? "\n当前任务为同一运动员的纵向比较。逐期对照所给统一计算结果，使用程序提供的变化值。缺测不能作为零；不得自行计算或编造显著性、p值、MDC、标准化效果量、改善方向。分清测量变化、评价条件变化和训练推断。" : "") },
-        { role: "user", content: (team.active()?"生成团队解读：先概括全队表现、项目排名与分布，再列出需要关注的人员及其已有筛查依据。使用实际有效人数，不重复描述图形外观。\n":"生成解读与干预建议：优先采用 selectedCapabilityDirections 提供的有效能力方向、指标、数值和判定，其余能力参数用于综合分析。EUR 与 CMJ–SJ 增益直接采用输入中的同一训练方向规则：EUR＞1.1 强调向心能力，EUR≤1.1 强调利用 SSC 的能力。用具体实测、发展方向、训练动作与安排、进阶和复测条件组织正文。跳跃 FVP 弹性绑定选定 SJ/CMJ 协议；冲刺 FVP 弹性绑定目标距离和适用条件。ER 比较两端等比例变化的模型响应，EN 表示响应大小。将实测和情景结果分别准确称为实测值与模型预测值；协议与假设用于核对依据，避免在正文重复泛泛的边界说明。\n") + JSON.stringify(facts()) },
-      ];
+      const kind = team.active() ? "team" : horizontal.active() ? "horizontal" : longitudinal.active() ? "longitudinal" : "personal";
+      const privacy = window.MBTeamPrivacy.prepare(facts());
+      const messages = aiMessages(kind, privacy.data);
       const selectedModel = connection.model;
       let validated, pages;
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -4837,7 +4884,7 @@
         await document.fonts.ready;
         if (job !== task || !currentMatches(task)) return;
         if (!capabilityDirectionsMatch(binding)) throw Error("生成期间能力分析依据已更新，请根据当前依据重新生成。");
-        pages = window.RingsidePDF.measureNarrative(M.textToHTML(validated));
+        pages = window.RingsidePDF.measureNarrative(M.textToHTML(privacy.restore(validated)));
         if (pages <= 2) break;
         if (attempt === 0) {
           setAIStatus("running", "AI 正在精简训练重点", "初稿偏长，正在保留执行细节并压缩到两页 A4 内。最多再等待 300 秒。");
@@ -4847,7 +4894,7 @@
       if (pages > 2) throw Error("模型精简后仍超过两页，请重新生成或更换模型。");
       if (binding.basis !== recordBasis()) throw Error("生成期间测试数据已更新，请根据最新数据重新生成。");
       if (!capabilityDirectionsMatch(binding)) throw Error("生成期间能力分析依据已更新，请根据当前依据重新生成。");
-      preview(validated, "AI", binding, task.autoPreview && isNarrativeView()
+      preview(privacy.restore(validated), "AI", binding, task.autoPreview && isNarrativeView()
         && !document.querySelector(".modal-backdrop.show"));
       setAIStatus("ready", "AI 新建议已生成，等待应用", "当前正文约 " + pages + " 页 A4。核对或编辑后点击“应用草稿”，下方正文才会更新。");
     } catch (e) {
@@ -4863,7 +4910,7 @@
     }
   }
   async function copyAIFacts() {
-    const text = JSON.stringify(facts(), null, 2);
+    const text = JSON.stringify(window.MBTeamPrivacy.prepare(facts()).data, null, 2);
     try {
       await navigator.clipboard.writeText(text);
       toast("已复制当前测试资料");
@@ -4871,6 +4918,7 @@
       $("previewTitle").textContent = "当前测试分析资料";
       $("aiPreview").textContent = text;
       $("aiPreview").contentEditable = "false";
+      MBAdvice.preview(null);
       $("aiPreviewNote").textContent = "可选中文字复制";
       pendingAI = null;
       $("applyDraftButton").hidden = true;
@@ -4902,7 +4950,7 @@
     clone.querySelector("#embedded-data").textContent = JSON.stringify(
       payload,
     ).replace(/</g, "\\u003c");
-    clone.querySelectorAll('#horizontalDialog,#classificationModal,#reportReferenceDialog,#teamReportReferenceDialog,#teamReportDialog').forEach(node=>node.remove());
+    clone.querySelectorAll('#batchDialog,#adviceEditor,#adviceCardView,#adviceAudit,[data-delivery-stage],#horizontalDialog,#classificationModal,#reportReferenceDialog,#teamReportReferenceDialog,#teamReportDialog').forEach(node=>node.remove());
     for (const id of [
       "entryNav",
       "entryContent",
@@ -4917,6 +4965,7 @@
       "radarChart",
       "screenItems",
       "directionMetrics",
+      "reportAssessment",
       "detailContent",
       "interpEditor",
       "narrativeView",
@@ -5276,7 +5325,16 @@
       button.textContent = label;
     });
   }
-  async function downloadPDF() {
+  async function openReportBatch() {
+    try {
+      ensureExportable();
+      if (!team.active() || job || pdfJob) return toast("请先等待当前任务完成");
+      if (!await persist()) throw Error("请先保存当前报告");
+      await MBDelivery.open({team, download, configuredAI, request, individualFacts, aiMessages, fillSummary, fillAssessment});
+    } catch (error) { toast(error.message || String(error)); }
+  }
+  function previewPDF() { return downloadPDF(true); }
+  async function downloadPDF(previewOnly = false) {
     $("reportExportMenu").open=false;
     if (pdfJob) return toast("PDF正在生成");
     try {
@@ -5294,6 +5352,7 @@
     $("pdfProgress").hidden = false;
     try {
       if (!await persist()) throw Error("保存失败，请先重试");
+      if (previewOnly === true) return await window.RingsidePDF.preview(record, report);
       const blob = await window.RingsidePDF.build(record, report, {
         onProgress: (p) => {
           $("pdfProgress").textContent =
@@ -5309,7 +5368,7 @@
       download(blob, name, "application/pdf");
       toast("PDF已导出");
     } catch (error) {
-      toast("PDF导出失败：" + (error.message || String(error)));
+      toast((previewOnly === true ? "预览失败：" : "PDF导出失败：") + (error.message || String(error)));
     } finally {
       pdfJob = false;
       setPDFStatus(false);
@@ -5343,6 +5402,8 @@
   async function prepareDesktopClose({discardSettings = false} = {}) {
     await window.App.ready;
     if (!library || !repository) return {ok:true};
+    const batchStatus = window.RingsideBatch?.desktopCloseStatus?.();
+    if (batchStatus && !batchStatus.ok) return batchStatus;
     const management = window.RingsideManagement.desktopCloseStatus?.() || {};
     const reportChoice = reportSelection.desktopCloseStatus(), teamChoice=teamSelection.desktopCloseStatus();
     if (desktopPreferencesBusy) return {ok:false,reason:"正在保存启动检查设置，请保存完成后再退出或更新。"};
@@ -5526,7 +5587,7 @@
     downloadHTML,
     downloadJSON,
     downloadLibrary,
-    downloadPDF,
+    downloadPDF, previewPDF, openReportBatch,
     print,
     stats() {
       return M.stats(effectiveRecord());

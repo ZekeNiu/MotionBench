@@ -265,6 +265,7 @@
     const model = { kind: "team", version: 1, configuration, mode: configuration.mode, profile, catalog, people, participants: people, projects, capability: { cards }, overview: overviewData, risk: riskData,
       summary: { total: people.length, people: people.length, recorded: people.filter(person => !person.missing).length, missing: people.filter(person => person.missing).length,
         projects: projects.length, screened: people.filter((person, index) => periods[index] && (Object.values(periods[index].stats.signals.regions).some(region => region.hasMeasured) || periods[index].stats.raw.fms?.completed > 0)).length, flagged: riskData.flaggedCount } };
+    if (root.MBTeamTraining && !options.skipTraining) model.training = root.MBTeamTraining.capture(periods, people, options.classifications);
     model.fingerprint = hash({ version: 1, configuration: calculationConfiguration(configuration), profile, catalog, people: people.map(({ record, ...person }) => person) }); model.basis = model.fingerprint;
     return clone(model);
   }
@@ -411,7 +412,7 @@
     const configuration = normalizeComparisonConfiguration(options.configuration || options), profile = options.profile || null, catalog = options.catalog || null;
     const sourceMap = new Map();
     for (const record of records) { if (sourceMap.has(record.recordId)) throw Error("测试记录编号重复"); sourceMap.set(record.recordId, record); }
-    const baseOptions = { mode: configuration.mode, profileId: configuration.profileId, profile, catalog, athletes: options.athletes || [] }, used = new Set(), periods = [], objects = [];
+    const baseOptions = { skipTraining:true, mode: configuration.mode, profileId: configuration.profileId, profile, catalog, athletes: options.athletes || [] }, used = new Set(), periods = [], objects = [];
     if (configuration.analysisMode === "longitudinal") {
       for (const selection of configuration.dateParticipants) {
         for (const person of selection.participants) if (person.recordId) {
@@ -542,9 +543,11 @@
     const row = metric => ({ id: metric.id, metricId: metric.metricId, name: metric.name, unit: metric.unit, meaning: metric.meaning, direction: metric.direction,
       rankable: metric.rankable, ranking: metric.ranking, context: metric.context, statistics: metric.statistics,
       cells: metric.cells.map(cell => !cell ? null : ({ athleteId: cell.athleteId, value: cell.value, rawValue: cell.rawValue, rawUnit: cell.rawUnit, evaluation: cell.evaluation, notes: cell.notes, pain: cell.pain })) });
+    const {batch, training, ...display} = views;
+    if (root.MBTeamTraining) display.training = root.MBTeamTraining.facts(model, views);
     return clone({ type: "team-report", configuration: model.configuration, fingerprint: model.fingerprint, profile: model.profile ? { id: model.profile.id, name: model.profile.name, revision: model.profile.revision } : null,
       people: model.people.map(({ record, ...person }) => person), summary: model.summary, projects: model.projects.map(project => ({ id: project.id, name: project.name, metrics: project.metrics.map(row) })),
-      capability: { cards: model.capability.cards.map(card => ({ id: card.id, title: card.title, metrics: card.metrics.map(row) })) }, overview: model.overview, risk: model.risk, views });
+      capability: { cards: model.capability.cards.map(card => ({ id: card.id, title: card.title, metrics: card.metrics.map(row) })) }, overview: model.overview, risk: model.risk, views: display });
   }
   function localText(model, views = {}) {
     if (model.analysisMode && model.analysisMode !== "single") {
@@ -574,7 +577,8 @@
     lines.push(model.risk.assessedCount ? `筛查关注人数：${model.risk.flaggedCount} 人（${model.risk.assessedCount} 人有可评价结果）。` : summary.screened ? "已录入筛查数据，尚无可评价结果。" : "尚无筛查数据。");
     for (const region of regions) lines.push(region.label + `：${region.flaggedCount} 人（已评价 ${region.assessedCount} 人），` + region.members.map(member => member.name + (member.status === "red" ? "·预警" : "·关注") + (member.sides.length ? "·" + member.sides.map(side => side === "L" ? "左" : "右").join("/") : "")).join("；") + "。");
     if (model.risk.unlocalized.length) lines.push("未定位筛查提示：" + model.risk.unlocalized.map(person => person.name).join("、") + "。");
+    if (root.MBTeamTraining) lines.push(...root.MBTeamTraining.lines(model, views));
     return lines.join("\n");
   }
-  root.RingsideTeam = { build, buildAsync, chart, facts, localText, statistics, histogram, quantile, unitFactor, normalizeConfiguration, selectedSources, present, hasData, memberSeries };
+  root.RingsideTeam = { profileForRecord, build, buildAsync, chart, facts, localText, statistics, histogram, quantile, unitFactor, normalizeConfiguration, selectedSources, present, hasData, memberSeries };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -99,6 +99,7 @@
       if(!prior)return {};
       const views=copy(prior.views||{}),mappings=prior.sourceMappings||{};
       if(views.overviewAthleteIds)views.overviewAthleteIds=views.overviewAthleteIds.map(id=>mappings.athleteMap?.[id]||id);
+      if(views.training && root.MBTeamTraining) views.training = root.MBTeamTraining.remap(views.training, mappings.athleteMap || {});
       return views;
     }
     async function build(configuration,{prior=document,isCurrent=()=>true,reportTitle}={}){
@@ -151,6 +152,8 @@
       const owners=sourceOwners.map(p=>({id:p.id,name:p.name,profile:copy(p.profile),groupId:p.groupId||"",archived:false,deletedAt:null,records:records.filter(r=>r.athleteId===p.id)}));
       const profiles=[...new Map([...(m.evaluationProfiles||[]),...(m.profile?[m.profile]:[])].map(p=>[p.id,root.RingsideEvaluation.serializeProfile(p)])).values()];
       const exported=copy(document);
+      // The review queue can contain unapproved individual drafts. Only a complete local backup retains it.
+      delete exported.views.batch;
       if(exported.sourceMappings){exported.configuration=copy(m.configuration||exported.configuration);exported.configuration.profileId=m.profile?.id||"";exported.configuration.profileSnapshot=copy(m.profile||null);}
       delete exported.sourceMappings;
       const groupIds=new Set([...owners.map(a=>a.groupId),exported.configuration.groupId,...(exported.configuration.objects||[]).flatMap(object=>[object.groupId,object.reference?.teamId])].filter(Boolean));

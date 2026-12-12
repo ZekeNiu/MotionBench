@@ -497,6 +497,13 @@
       if (rule.reference !== undefined) root.RingsideIsoReferences?.validateReference(rule.reference, rule.kind === "balance");
     }
     for (const [key, value] of Object.entries(p.settings.thresholds)) {
+      if (key === "pairedMetrics") { root.MBPairing?.validate(value); continue; }
+      if (key === "dsi") {
+        if (!value || !Number.isFinite(value.low) || !Number.isFinite(value.high) ||
+            value.low <= 0 || value.low >= value.high || typeof value.inclusive !== "boolean")
+          throw Error("DSI 下限须大于零且小于上限，请核对训练方向设置");
+        continue;
+      }
       const error = M.validateField({ rules: p.settings.thresholds }, "rules." + key, value); if (error) throw Error(error);
       if (["scoreAmber", "scoreGreen"].includes(key) && number(value) > 100) throw Error("目标达成阈值不得超过 100");
     }

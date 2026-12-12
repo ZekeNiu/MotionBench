@@ -1,0 +1,59 @@
+/* Keep the editing surface out of the saved report. */
+#adviceEditor { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
+#adviceEditor h3, #adviceCardView h3 { color:var(--ink); margin:0; font-size:16px; font-weight:650; }
+#adviceEditor .advice-bar, #adviceEditor .advice-bar>div {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+}
+#adviceEditor .advice-bar b { font-size:14px; color:var(--ink); }
+#adviceEditor .note { margin:8px 0 0; color:var(--muted); }
+#adviceEditor .advice-edit-card,
+#adviceEditor .advice-options {
+  border:1px solid var(--line); border-radius:12px; padding:16px; margin:14px 0; background:var(--surface);
+}
+#adviceEditor .advice-inputs {
+  margin-top:10px; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px;
+}
+#adviceEditor .advice-inputs label { grid-column:span 2; font-size:13px; color:var(--muted); font-weight:500; }
+#adviceEditor .advice-inputs :is(.advice-load,.advice-frequency,.advice-dose,.advice-rest) { grid-column:span 3; }
+#adviceEditor .advice-inputs :is(input,textarea) {
+  display:block; width:100%; min-width:0; margin-top:4px; font-size:14px; font-weight:400;
+  padding:8px 10px; color:var(--ink); font-family:inherit; line-height:1.5;
+  border:1px solid var(--line); background:var(--surface); border-radius:7px;
+}
+#adviceEditor .advice-inputs textarea { resize:vertical; min-height:70px; }
+#adviceEditor .advice-inputs :focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
+#adviceEditor .advice-options:not([hidden]) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+  background:var(--surface-soft); max-height:310px; overflow:auto;
+}
+#adviceEditor .advice-options .advice-bar { grid-column:1/-1; }
+#adviceEditor [data-advice-choice] {
+  display:block; text-align:left; height:auto; min-width:0; white-space:normal;
+  padding:10px 12px; overflow-wrap:anywhere; line-height:1.5;
+}
+#adviceEditor [data-advice-choice] span { color:var(--muted); display:block; font-weight:400; margin-top:4px; }
+.advice-audit { padding:12px 16px; font-size:13px; line-height:1.6; background:#fff8e9; color:#774f17; margin:0 0 12px; border-radius:8px; }
+.advice-audit ul { padding-left:18px; margin:4px 0 0; }
+.narrative:not(:empty)+#adviceCardView { border-top:1px solid var(--line); margin-top:20px; padding-top:20px; }
+.advice-card {
+  padding:15px 18px; margin:12px 0 0; border:1px solid var(--line); border-radius:10px;
+  break-inside:avoid; min-width:0; overflow-wrap:anywhere; color:var(--ink); line-height:1.65; font-size:14px;
+}
+.advice-card h4 { font-size:1.08em; line-height:1.4; color:var(--blue); margin:0; }
+.advice-card p { margin:5px 0 0; white-space:pre-wrap; }
+.advice-card b { font-weight:600; }
+.advice-card .advice-goal { color:var(--muted); margin-top:2px; }
+.advice-card .advice-dose {
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 20px;
+  padding:8px 0; margin:8px 0; border-block:1px solid var(--line);
+}
+.advice-card .advice-dose span { min-width:0; }
+.ringside-pdf-document .advice-card { font-size:12px; padding:10px 12px; }
+@media(max-width:800px) {
+  #adviceEditor .advice-inputs,
+  #adviceEditor .advice-options:not([hidden]) { display:block; }
+  #adviceEditor .advice-inputs label, #adviceEditor [data-advice-choice] { display:block; margin-top:10px; width:100%; }
+  #adviceEditor .advice-bar>div { justify-content:flex-start; }
+  #adviceEditor .advice-edit-card { padding:12px; }
+}
+@media print { .advice-card { font-size:12px; padding:10px 12px; } }

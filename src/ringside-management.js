@@ -229,6 +229,16 @@
   const input=(path,value,type="number",extra="")=>`<input data-profile-path="${esc(path)}" type="${type}" ${type==="number"?'step="any"':""} value="${esc(value)}" ${extra}>`;
   const check=(path,value,label)=>`<label class="check-line"><input type="checkbox" data-profile-path="${esc(path)}" ${value?"checked":""}>${label}</label>`;
   const select=(path,value,options)=>`<select data-profile-path="${esc(path)}">${options.map(([v,n])=>option(v,n,value)).join("")}</select>`;
+  function dsiSettings(profile) {
+    const v = profile.settings.thresholds.dsi || {low:0.60, high:0.80, inclusive:false};
+    return `<details class="project-analysis-settings"><summary>动态力量指数（DSI）训练方向</summary>
+      <p class="note">低于下限时侧重快速发力，高于上限时侧重最大力量。中间区间综合两项峰值力和跳跃表现判断。</p>
+      <div class="form-grid">
+        ${field("下限", input("settings.thresholds.dsi.low", v.low))}
+        ${field("上限", input("settings.thresholds.dsi.high", v.high))}
+        ${check("settings.thresholds.dsi.inclusive", v.inclusive, "等于下限或上限时归入相应的低值组或高值组")}
+      </div></details>`;
+  }
   function profiles() {
     if(editor)return profileEditor();
     const q=filter().q.trim().toLocaleLowerCase();
@@ -313,7 +323,7 @@
     let h=`<div class="profile-editor-header">${field("方案名称",`<input id="profileName" value="${esc(p.name)}" maxlength="120" ${editor.readOnly?"readonly":""}>`)}<div class="profile-edit-status"><span>发布版本 ${editor.isNew?"尚未发布":editor.baseRevision}</span><span>${count} 条关联记录</span><b id="profileDraftStatus" role="status">${editorDirty()?"有未保存修改":"已保存"}</b></div><div class="row">${profileOrigin?button("返回项目与指标库","profile-origin"):""}${button("返回方案列表","profile-close")}${!editor.readOnly?button("审阅并发布","profile-review"):button("复制为新方案","profile-copy",p.id)}</div></div><div class="profile-workspace-nav" aria-label="评价方案内容">${[["projects","项目标准"],["aggregations","能力图设置"],["preview","记录预览"]].map(([id,label])=>button(label,"profile-view",id,editor.view===id?'aria-current="page"':"")).join("")}</div><div id="profileEditorFields">`;
     if(editor.view==="aggregations")h+=aggregationsEditor(subjects);
     else if(editor.view==="preview")h+=recordPreview();
-    else h+=`<details class="project-analysis-settings"><summary>统一目标比较</summary><p class="note">用于项目的目标比较；单项区间等级和能力平均分等级分别设置。</p><div class="form-grid">${["scoreAmber","scoreGreen"].map(k=>field(ruleLabels[k],input("settings.thresholds."+k,p.settings.thresholds[k]))).join("")}</div></details><div class="profile-project-select">${field("测试项目",`<select id="profileProjectSelect">${ids.map(id=>option(id,(projects.find(t=>t.id===id)?.name||id)+` · ${p.standards.filter(s=>s.testId===id).length} 项标准`,editor.projectId)).join("")}</select>`)}</div>${editor.projectId==="imtp"?`<div class="row">${button("添加时点标准","profile-time-new")}</div>`:""}${editor.projectId==="iso"?`<details class="project-analysis-settings"><summary>双侧差异评价</summary><div class="form-grid">${["asymAmber","asymRed"].map(k=>field(ruleLabels[k],input("settings.thresholds."+k,p.settings.thresholds[k]))).join("")}</div></details>`:""}<div class="profile-project-workspace"><nav class="profile-result-list" aria-label="项目结果">${projectSubjects.map(s=>button(`${esc(s.name)}<small>${esc(s.unit||"固定评分")} · ${standardStatus(s,p)}</small>`,"profile-subject",s.id,s.id===editor.subjectId?'aria-current="true"':"")).join("")}</nav><div>${active?standardEditor(active):'<p class="empty">此项目暂无可配置结果。</p>'}${lvpSettings(editor.projectId)}</div></div>`;
+    else h+=`<details class="project-analysis-settings"><summary>统一目标比较</summary><p class="note">用于项目的目标比较；单项区间等级和能力平均分等级分别设置。</p><div class="form-grid">${["scoreAmber","scoreGreen"].map(k=>field(ruleLabels[k],input("settings.thresholds."+k,p.settings.thresholds[k]))).join("")}</div></details>${dsiSettings(p)}${window.MBPairing?.editor(p, lib().catalog, {field,select}) || ""}<div class="profile-project-select">${field("测试项目",`<select id="profileProjectSelect">${ids.map(id=>option(id,(projects.find(t=>t.id===id)?.name||id)+` · ${p.standards.filter(s=>s.testId===id).length} 项标准`,editor.projectId)).join("")}</select>`)}</div>${editor.projectId==="imtp"?`<div class="row">${button("添加时点标准","profile-time-new")}</div>`:""}${editor.projectId==="iso"?`<details class="project-analysis-settings"><summary>双侧差异评价</summary><div class="form-grid">${["asymAmber","asymRed"].map(k=>field(ruleLabels[k],input("settings.thresholds."+k,p.settings.thresholds[k]))).join("")}</div></details>`:""}<div class="profile-project-workspace"><nav class="profile-result-list" aria-label="项目结果">${projectSubjects.map(s=>button(`${esc(s.name)}<small>${esc(s.unit||"固定评分")} · ${standardStatus(s,p)}</small>`,"profile-subject",s.id,s.id===editor.subjectId?'aria-current="true"':"")).join("")}</nav><div>${active?standardEditor(active):'<p class="empty">此项目暂无可配置结果。</p>'}${lvpSettings(editor.projectId)}</div></div>`;
     return h+'</div><p id="profileEditorError" class="field-error" role="alert"></p>';
   }
   function standardStatus(subject,profile){if(subject.locked)return subject.historical?"历史标准 · 只读":"固定规则";const rule=profile.standards.find(r=>r.id===subject.id);return !rule?"未配置":rule.enabled===false?"已停用":[rule.targetEnabled?"目标比较":"",rule.rangesEnabled?"区间分级":""].filter(Boolean).join(" / ")||"已配置";}
@@ -445,7 +455,10 @@
   function discardEditor(){if(editorDirty()&&!confirm("当前评价方案有未保存修改，放弃这些修改？"))return false;editor=null;return true;}
   function parseProfile() {
     if(editor.invalid?.size)throw Error("请修正未完成的数值输入");
-    const profile=Eval.serializeProfile(editor.profile);Eval.validateProfile(profile);return profile;
+    const profile=Eval.serializeProfile(editor.profile);
+    Eval.validateProfile(profile);
+    window.MBPairing?.validate(profile.settings.thresholds.pairedMetrics, lib().catalog);
+    return profile;
   }
   function changesBetween(old,next){return Eval.changesBetween?Eval.changesBetween(old,next):Eval.canonical(old)===Eval.canonical(next)?[]:[["评价配置",JSON.stringify(old),JSON.stringify(next)]];}
   function profileSnapshot(profile){const snapshot=Eval.serializeProfile(Eval.normalizeProfile(clone(profile),lib().catalog));delete snapshot.previous;delete snapshot.releases;return snapshot;}
@@ -653,6 +666,8 @@
     if(!editor||editor.readOnly||!control.dataset.profilePath)return;
     const path=control.dataset.profilePath;let value=control.type==="checkbox"?control.checked:control.type==="number"?control.value===""?null:Number(control.value):control.value;
     const segments=path.split(".").map(decodeURIComponent);
+    if (path.startsWith("settings.thresholds.pairedMetrics.")) editor.profile.settings.thresholds.pairedMetrics ??= {};
+    if (path.startsWith("settings.thresholds.dsi.")) editor.profile.settings.thresholds.dsi ??= {low:0.60,high:0.80,inclusive:false};
     const axisCfg=segments[0]==="aggregations"?editor.profile.aggregations[segments[1]]:null;
     if(axisCfg?.method==="primary"&&segments[2]==="transforms"&&axisCfg.scoringVersion!==1){const subject=Eval.ruleSubjects(lib().catalog,editor.profile).find(s=>s.id===segments[3]),rule=editor.profile.standards.find(r=>r.id===segments[3]);axisCfg.transforms||={};if(subject)axisCfg.transforms[segments[3]]=defaultTransform(subject,rule);axisCfg.scoringVersion=1;}
     if(control.validity.badInput)editor.invalid.add(path);else editor.invalid.delete(path);setPath(editor.profile,path,value);

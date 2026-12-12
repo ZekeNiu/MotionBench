@@ -271,7 +271,7 @@
     const people = model.participants || [], configuration = model.configuration || {}, risk = model.risk || {}, regions = risk.regions || [],
       summary = summaryHTML(model),
       riskRadar = radarHTML(regions, [{id:"risk",label:"需关注人数",values:regions.map(region => region.assessedCount ? region.flaggedCount : null)}], {risk:true,total:risk.total || people.length});
-    return {controls:"", summary, body:`<div class="team-radar">${riskRadar}</div><p class="team-risk-key"><span><i class="dot red"></i>预警</span><span><i class="dot amber"></i>关注</span></p>`, screenItems:print ? "" : riskLists(risk), screenPill:"各部位需关注人数", overview:overviewHTML(model,views,print), referenceLabel:model.profile?.name || configuration.profileName || "团队平均评分", legend:"", details:(print ? riskLists(risk,true) : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button></div>') + detailsHTML(model,views,print)};
+    return {controls:"", summary, body:`<div class="team-radar">${riskRadar}</div><p class="team-risk-key"><span><i class="dot red"></i>预警</span><span><i class="dot amber"></i>关注</span></p>`, screenItems:print ? "" : riskLists(risk), screenPill:"各部位需关注人数", overview:overviewHTML(model,views,print), referenceLabel:model.profile?.name || configuration.profileName || "团队平均评分", legend:"", details:(print ? riskLists(risk,true) : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button><button type="button" class="btn small" data-team-batch>批量审核与导出</button></div>') + (root.MBTeamTraining?.render(model, views, print) || "") + detailsHTML(model,views,print)};
   }
   function layout(container, {print = false} = {}) {
     if (!container) return;
@@ -282,6 +282,10 @@
     if (!container) return;
     container.__teamBinding?.abort();
     const abort = new AbortController(); container.__teamBinding = abort; const options = {signal:abort.signal};
+    if (!model.analysisMode || model.analysisMode === "single") {
+      root.MBTeamTraining?.bind(container, model, views, updateViews, options);
+      container.querySelector("[data-team-batch]")?.addEventListener("click", () => root.App.openReportBatch(), options);
+    }
     container.querySelector(".team-tooltip")?.remove();
     const tooltip = container.ownerDocument.createElement("div"); tooltip.className = "team-tooltip no-print"; tooltip.setAttribute("role","tooltip"); tooltip.hidden = true; container.append(tooltip);
     const show = (target, event) => { tooltip.textContent = target.dataset.teamTooltip || ""; tooltip.hidden = !tooltip.textContent; const box = target.getBoundingClientRect(), doc = container.ownerDocument.documentElement; tooltip.style.left = Math.max(8, Math.min((event?.clientX || box.left + box.width / 2) + 12, doc.clientWidth - Math.min(360, doc.clientWidth - 24) - 12)) + "px"; tooltip.style.top = Math.max(8, Math.min((event?.clientY || box.bottom) + 12, doc.clientHeight - tooltip.offsetHeight - 12)) + "px"; };

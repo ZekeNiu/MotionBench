@@ -1917,7 +1917,7 @@
     if (options.points !== false) {
       out += '<g class="fvp-points">';
       points.forEach(p => {
-        const tip=`${fmt(p.load,1)} kg · 跳高 ${fmt(p.height,2)} cm\nF ${fmt(p.force,2)} N/kg · V ${fmt(p.velocity,3)} m/s · P ${fmt(p.power,2)} W/kg`;
+        const tip=`${fmt(p.load,1)} kg · 跳跃高度 ${fmt(p.height,2)} cm\nF ${fmt(p.force,2)} N/kg · V ${fmt(p.velocity,3)} m/s · P ${fmt(p.power,2)} W/kg`;
         const attrs=`data-fvp-id="${esc(data.id)}" data-fvp-load="${p.load}" role="button" aria-pressed="${num(options.pinnedLoad)===p.load}"`;
         if (fv) out += point(x(p.velocity),yf(p.force),4.6,forceColor,tip,attrs);
         if (pv) out += point(x(p.velocity),yp(p.power),4.6,powerColor,tip,attrs,"diamond");
