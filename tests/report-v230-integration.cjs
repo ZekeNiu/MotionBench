@@ -37,44 +37,6 @@ async function seed(page) {
   },createFixture.toString());
 }
 
-// Text, geometry and both views of a given build must agree exactly. When
-// comparing two builds, keep a separate record of rasterization differences;
-// a few anti-aliased pixels on Windows may change with paint order.
-const captures=new WeakMap();
-async function compareVersions(browser,before,after,kind) {
-  const a=before[kind], b=after[kind];
-  for(const key of ["text","size","origin"]) assert.deepEqual(a[key],b[key],kind+" "+key);
-  if(a.pixels===b.pixels){console.log("Identical summary pixels",kind);return;}
-  const page=await browser.newPage();
-  try {
-    const measure=await page.evaluate(async encoded=>{
-      async function raw(s) {
-        const img=new Image();img.src="data:image/png;base64,"+s;await img.decode();
-        const c=document.createElement("canvas");c.width=img.width;c.height=img.height;
-        const ctx=c.getContext("2d");ctx.drawImage(img,0,0);
-        return ctx.getImageData(0,0,c.width,c.height);
-      }
-      const [left,right]=await Promise.all(encoded.map(raw)), {width:w,height:h}=left;
-      let changed=0,visible=0,minX=w,minY=h,maxX=0,maxY=0,maxDelta=0,total=0;
-      for(let i=0;i<left.data.length;i+=4){
-        let delta=0;
-        for(let j=i;j<i+4;++j)delta=Math.max(delta,Math.abs(left.data[j]-right.data[j]));
-        if(!delta)continue;
-        changed++;total+=delta;maxDelta=Math.max(maxDelta,delta);
-        if(delta>3)visible++;
-        const x=(i/4)%w,y=Math.floor((i/4)/w);
-        minX=Math.min(x,minX);maxX=Math.max(x,maxX);minY=Math.min(y,minY);maxY=Math.max(y,maxY);
-      }
-      return {changed,visible,maxDelta,total,area:w*h,box:[minX,minY,maxX,maxY]};
-    },[captures.get(a),captures.get(b)].map(buf=>buf.toString("base64")));
-    console.log("Summary pixel delta",kind,JSON.stringify(measure));
-    // No more than 0.005% visibly different pixels, and less than 1/100
-    // of a single intensity level on average across the full image.
-    assert.ok(measure.visible<=measure.area*.00005 && measure.total<=measure.area*.01,
-      kind+" summary differs outside permitted regions");
-  } finally {await page.close()}
-}
-
 async function capture(page){
   const block=page.locator("#summary");
   // Playwright's default scroll-into-view depends on font metrics and on
@@ -111,7 +73,7 @@ async function capture(page){
   },shot.toString("base64"));
   console.log("summary bounds",JSON.stringify(box),result.hash);
   const frame={text:await block.innerText(),pixels:result.hash,size:result.size,origin:[box.x,box.y]};
-  captures.set(frame,shot);return frame;
+  return frame;
 }
 capture.id=0;
 // Only the personal closing card and the body-map markers/neutral legend changed.
@@ -128,7 +90,7 @@ async function stableSummary(page) {
   try {return await capture(page);}
   finally {await style.evaluate(node=>node.remove());}
 }
-async function run(browser,file,old){
+async function run(browser,file,old,compareModes=false){
   const page=await browser.newPage({viewport:{width:1440,height:1800},locale:"zh-CN"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(pathToFileURL(path.resolve(file)).href);
@@ -140,8 +102,10 @@ async function run(browser,file,old){
   const headings=await page.locator("#microCards > .micro-card h3").allTextContents();
   assert.equal(headings.length,4);
   assert.equal(headings[3],old ? "优势" : "训练方向");
-  const person=await stableSummary(page);
-  if(!old){
+  // Run the mode switch on a fresh, unmasked page. Adding or removing a
+  // style in the middle of a comparison repaints the body SVG, even when
+  // the report data is identical. Each comparison must use the same path.
+  if(compareModes){
     assert.equal(await page.locator('[data-coach-mode="professional"]').getAttribute("aria-pressed"),"true");
     const fullSummary=await capture(page);
     const initialSummaryMarkup=await page.locator("#summary").innerHTML();
@@ -171,7 +135,11 @@ async function run(browser,file,old){
     assert.equal(html.includes("合成队员2"),false);
     assert.ok(html.includes("人工复核内容"));
     console.log("PASS evaluation settings, measurement preservation, single-report isolation, summary on mode change");
+    assert.deepEqual(errors,[]);
+    await page.close();
+    return;
   }
+  const person=await stableSummary(page);
   const selected=await page.evaluate(async opts=>App.selectTeam(opts),team);
   assert.ok(selected,"team report not selected");
   await page.waitForFunction(()=>App.getTeam()?.people.length===3);
@@ -197,9 +165,10 @@ async function run(browser,file,old){
   const browser=await chromium.launch({channel:process.env.MB_BROWSER||"chrome",headless:true});
   try{
     const baseline=process.argv[2];
+    await run(browser,path.join(root,"MotionBench.html"),false,true);
     const old=baseline?await run(browser,baseline,true):null;
     const next=await run(browser,path.join(root,"MotionBench.html"),false);
-    if(old){for(const kind of ["person","group"])await compareVersions(browser,old,next,kind);console.log("PASS summary text, geometry and visual regression outside the training card and markers");}
+    if(old){assert.deepEqual(next,old);console.log("PASS exact summary text, geometry and pixels outside the training card and markers");}
     console.log("unchanged summary regions SHA-256",next.person.pixels,next.group.pixels);
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
