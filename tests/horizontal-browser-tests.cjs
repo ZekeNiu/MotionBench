@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{createHash}=require('node:crypto'),{pathToFileURL}=require('node:url'),{execFileSync}=require('node:child_process');
 const {chromium}=require('./helpers/playwright.cjs'),{createFixture}=require('./helpers/longitudinal-fixture.cjs');
 const root=path.resolve(__dirname,'..'),channel=process.argv.includes('--edge')?'msedge':'chrome',pdf=process.argv.includes('--pdf');
-const out=path.join(root,'output/playwright/horizontal-2.25.0',channel),source=path.join(root,'MotionBench.html'),hash=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const out=path.resolve(root,process.argv.includes('--artifact-dir')?process.argv[process.argv.indexOf('--artifact-dir')+1]:'output/playwright/horizontal-2.25.0/'+channel),source=path.join(root,'MotionBench.html'),hash=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const projection=()=>{const m=App.getHorizontal();return {basis:m.fingerprint,participants:m.participants.map(p=>[p.athleteId,p.recordId]),references:m.references.map(r=>({id:r.id,rows:r.projects.flatMap(p=>p.metrics).map(row=>({id:row.id,cells:row.cells.map(c=>c?.value??null),benchmark:row.benchmark}))})),narrative:App.getHorizontalDocument().narrative.text};};
 async function main(){
  fs.mkdirSync(out,{recursive:true});const result={synthetic:true,channel,sourceHash:hash(source),runnerSha256:hash(__filename),checks:[],errors:[],pass:false};let browser,page,context,ids,baseline;
@@ -15,6 +15,9 @@ async function main(){
   await check('create isolated current-profile reference population',async()=>{
    ids=await page.evaluate(async factory=>{
     const f=(0,eval)('('+factory+')')(window,3),M=RingsideModel,lib=M.libraryDefaults();lib.schema=3;
+    // The fixture changes birth date and period dates on an 18-year-old
+    // sample. Derive each real test-day age before freezing the baseline.
+    for(const record of f.records)M.applyAge(record,record.athlete.birthDate);
     lib.classifications={version:1,sports:[{id:'sport-a',name:'综合运动甲',subdivisionLabel:'主要位置'},{id:'sport-b',name:'综合运动乙',subdivisionLabel:'项目小项'}],subdivisions:[{id:'position-a',sportId:'sport-a',name:'位置一'},{id:'position-b',sportId:'sport-b',name:'位置一'}],ageBands:[{id:'age-adult',name:'20–29岁',min:20,max:29}]};
     lib.groups=[{id:'team-a',name:'合成一队'},{id:'team-b',name:'合成二队'}];lib.catalog=f.catalog;
     lib.catalog.definitions.forEach(d=>{if(d.id.startsWith('long_')){d.directionStatus='confirmed';d.resultMeaning='numeric';if(d.id==='long_unknown')d.direction='none';}});
@@ -24,20 +27,44 @@ async function main(){
    },createFixture.toString());
    baseline=await page.evaluate(async ids=>Promise.all(ids.records.flat().map(id=>App.getRepository().loadRecord(id))),ids);
   });
+  const next=()=>page.locator('#reportWorkflowNext').click();
+  const selection=page.locator('#reportSelection'),dialog=page.locator('#reportReferenceDialog');
+  const editSelection=async()=>{
+   await page.locator('[data-workspace-nav="reports"]').click();
+   await page.locator('input[name="reportFamily"][value="personal"]').check();await next();
+   assert.equal(await page.evaluate(()=>App.getReportSetup().step),2);
+  };
+  const confirmReference=async()=>{
+   await dialog.locator('[data-reference-confirm]').click();await dialog.waitFor({state:'hidden'});
+  };
   await check('setup requires explicit window and creates two reference groups',async()=>{
-   await page.locator('#horizontalButton').click();const dialog=page.locator('#horizontalDialog');
-   await dialog.locator('[data-field="mode"]').selectOption('mean');await dialog.locator('[data-add-person]').click();await dialog.locator('[data-person-athlete]').nth(1).selectOption(ids.people[1]);
-   await dialog.locator('[data-add-reference]').click();await dialog.locator('[type="submit"]').click();assert.match(await dialog.innerText(),/请选择统计时间窗/);assert.equal(await page.evaluate(()=>App.getHorizontal()),null);
-   await dialog.locator('[data-field="window.kind"]').selectOption('all');await dialog.locator('[data-reference-field="label"]').fill('数据库男性 · 最近测试');
-   await dialog.locator('[data-add-reference]').click();await dialog.locator('[data-reference-field="label"]').nth(1).fill('数据库男性 · 阶段纪录');await dialog.locator('[data-reference-field="sampling"]').nth(1).selectOption('period-record');
-   await dialog.locator('[type="submit"]').click();await page.waitForFunction(()=>App.getHorizontal()?.references.length===2);await page.waitForFunction(()=>!document.getElementById('horizontalDialog'));
+   await editSelection();await selection.locator('[data-analysis-mode]').selectOption('horizontal');
+   for(const person of ids.people.slice(0,2))await selection.locator(`[data-select-athlete="${person}"]`).check();
+   for(const [sample,label] of [['latest','数据库男性 · 最近测试'],['period-record','数据库男性 · 阶段纪录']]){
+    await selection.locator('[data-add-reference]').click();
+    await dialog.locator('[data-reference-confirm]').click();
+    assert.match(await dialog.innerText(),/请选择统计时间窗/);assert.equal(await page.evaluate(()=>App.getHorizontal()),null);
+    await dialog.locator('[data-reference-field="window.kind"]').selectOption('all');
+    await dialog.locator('[data-reference-field="label"]').fill(label);
+    await dialog.locator('[data-reference-field="sampling"]').selectOption(sample);
+    await confirmReference();
+   }
+   await next();
+   for(const records of ids.records.slice(0,2))await selection.locator(`[data-select-record="${records[2]}"]`).check();
+   await next();
+   await selection.locator('[data-report-title]').fill('横向比较报告');
+   await next();await page.waitForFunction(()=>!App.getReportSetup()&&App.getHorizontal()?.references.length===2);
+   await page.locator('#aggMode').selectOption('mean');await page.waitForFunction(()=>App.getHorizontal()?.mode==='mean');
    const facts=await page.evaluate(()=>App.getHorizontal().references.map(ref=>ref.projects.flatMap(p=>p.metrics).find(row=>row.metricId==='cmj_height')?.benchmark));
    assert.equal(facts[0].n,3);assert.equal(facts[0].mean,49);assert.equal(facts[1].mean,61);assert.equal(facts[1].best,80);
    assert.ok(await page.locator('#detailContent svg').count());assert.equal(await page.locator('#reportView').getAttribute('data-horizontal'),'true');
    assert.deepEqual(await page.evaluate(async ids=>Promise.all(ids.records.flat().map(id=>App.getRepository().loadRecord(id))),ids),baseline);
   });
   await check('view selection is independent of sample and survives reopen',async()=>{
-   const before=await page.evaluate(projection);const chart=page.locator('[data-horizontal-chart="jumps"]');await chart.locator('details > summary').click();await chart.locator('[data-horizontal-chart-person]').nth(1).uncheck();await page.evaluate(()=>App.saveNow());assert.deepEqual(await page.evaluate(projection),before);
+   const before=await page.evaluate(projection);const chart=page.locator('.horizontal-test[id$="-cmj"] [data-horizontal-chart="jumps"]');
+   await chart.locator('details > summary').click();await chart.locator('[data-horizontal-chart-person]').nth(1).uncheck();
+   await page.waitForFunction(()=>App.getHorizontalDocument().views.charts.jumps?.recordIds?.length===1);
+   await page.evaluate(()=>App.saveNow());assert.deepEqual(await page.evaluate(projection),before);
    await page.locator('[data-horizontal-view="activeReferenceId"]').selectOption(await page.evaluate(()=>App.getHorizontal().references[1].id));await page.evaluate(()=>App.saveNow());await page.reload();await ready(page);
    assert.equal(await page.evaluate(()=>App.getHorizontalDocument().views.charts.jumps.recordIds.length),1);assert.equal(await page.evaluate(()=>App.getHorizontalDocument().views.activeReferenceId),before.references[1].id);assert.deepEqual(await page.evaluate(projection),before);
   });
@@ -53,7 +80,16 @@ async function main(){
    const sizes=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert.ok(sizes.scroll<=sizes.viewport+1,JSON.stringify(sizes));await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});await page.setViewportSize({width:1440,height:1000});
   });
   await check('peers perspective uses explicit common references',async()=>{
-   const expectedProfile=await page.evaluate(()=>App.getLibrary().defaultEvaluationProfileId);await page.evaluate(()=>App.openHorizontal());const dialog=page.locator('#horizontalDialog');await dialog.locator('[data-field="perspective"]').selectOption('peers');await dialog.locator('[data-reference-field="sex"]').first().selectOption('男');await dialog.locator('[data-reference-field="sex"]').nth(1).selectOption('男');await dialog.locator('[type="submit"]').click();await page.waitForFunction(()=>App.getHorizontal()?.perspective==='peers'&&!document.getElementById('horizontalDialog'));assert.equal(await page.evaluate(()=>App.getHorizontal().profile.id),expectedProfile);
+   const expectedProfile=await page.evaluate(()=>App.getLibrary().defaultEvaluationProfileId);await editSelection();
+   assert.equal(await selection.locator('[data-edit-reference]').count(),2);
+   for(const i of [0,1]){
+    await selection.locator('[data-edit-reference]').nth(i).click();
+    await dialog.locator('[data-reference-field="sex"]').selectOption('男');await confirmReference();
+   }
+   await next();await next();await next();
+   await page.waitForFunction(()=>!App.getReportSetup()&&App.getHorizontal()?.perspective==='peers');
+   assert.deepEqual(await page.evaluate(()=>App.getHorizontalDocument().configuration.references.map(r=>r.sex)),['男','男']);
+   assert.equal(await page.evaluate(()=>App.getHorizontal().profile.id),expectedProfile);
   });
   await check('saved evidence refreshes only on request and preserves narrative',async()=>{
    const before=await page.evaluate(projection),recordId=ids.records[2][2],original=await page.evaluate(async id=>App.getRepository().loadRecord(id),recordId);
@@ -64,13 +100,61 @@ async function main(){
    await page.evaluate(async original=>{const current=await App.getRepository().loadRecord(original.recordId);await App.getRepository().saveRecords([original],{expectedRecords:{[original.recordId]:JSON.stringify(current)}});},original);await page.locator('[data-horizontal-refresh]').click();await page.waitForFunction(()=>App.getHorizontal().references[0].projects.flatMap(p=>p.metrics).find(r=>r.metricId==='cmj_height').benchmark.mean===49);await page.waitForFunction(()=>!document.querySelector('[data-horizontal-refresh]')?.disabled);
   });
   await check('PDF range and sample details use frozen references',async()=>{
-   await page.locator('[data-horizontal-view="pdfReferences"]').selectOption('current');await page.evaluate(()=>App.saveNow());
-   assert.equal(await page.evaluate(()=>{const node=document.querySelector('#reportView').cloneNode(true);RingsideHorizontalView.preparePrint(node,App.getHorizontal(),App.getHorizontalDocument().views);return node.querySelectorAll('[data-horizontal-reference]').length;}),1);
-   await page.locator('[data-horizontal-view="pdfReferences"]').selectOption('all');await page.evaluate(()=>App.saveNow());
-   const print=await page.evaluate(()=>{const node=document.querySelector('#reportView').cloneNode(true);RingsideHorizontalView.preparePrint(node,App.getHorizontal(),App.getHorizontalDocument().views);const keys=[...node.querySelectorAll('[data-horizontal-raw-key]')].map(n=>n.dataset.horizontalRawKey);return {references:node.querySelectorAll('[data-horizontal-reference]').length,rawCount:keys.length,uniqueRaw:new Set(keys).size,direction:!!node.querySelector('#directionMetrics')};});assert.equal(print.references,2);assert.ok(print.rawCount>0);assert.equal(print.rawCount,print.uniqueRaw);assert.equal(print.direction,false);
-   await page.locator('[data-horizontal-samples]>summary').click();assert.equal(await page.locator('[data-horizontal-sample-data] tbody tr').count(),3);
+   // Printing follows the active reference and the on-screen disclosure state.
+   for(const ref of await page.evaluate(()=>App.getHorizontal().references.map(r=>r.id))){
+    await page.locator('[data-horizontal-view="activeReferenceId"]').selectOption(ref);
+    await page.locator(`[data-horizontal-reference="${ref}"]`).waitFor();
+    await page.locator('[data-horizontal-raw-key]').evaluateAll(nodes=>nodes.forEach(n=>n.open=true));
+    const sample=page.locator('[data-horizontal-samples]');
+    if(!await sample.evaluate(n=>n.open))await sample.locator(':scope>summary').click();
+    assert.equal(await page.locator('[data-horizontal-sample-data] .horizontal-samples-table tbody tr').count(),3);
+    assert.equal(await page.evaluate(()=>App.saveNow()),true);
+    const print=await page.evaluate(()=>{
+     const live=document.querySelector('#reportView'),node=live.cloneNode(true);
+     const keys=host=>[...host.querySelectorAll('[data-horizontal-raw-key]')].map(n=>n.dataset.horizontalRawKey);
+     RingsideHorizontalView.preparePrint(node,App.getHorizontal(),App.getHorizontalDocument().views);
+     return {references:[...node.querySelectorAll('[data-horizontal-reference]')].map(n=>n.dataset.horizontalReference),
+       raw:keys(node),expected:keys(live),direction:!!node.querySelector('#directionMetrics'),samples:node.querySelectorAll('.horizontal-samples-table tbody tr').length};
+    });
+    assert.deepEqual(print.references,[ref]);assert.ok(print.raw.length>0);assert.deepEqual(print.raw,print.expected);
+    assert.equal(print.raw.length,new Set(print.raw).size);assert.equal(print.direction,false);assert.equal(print.samples,3);
+   }
   });
-  if(pdf)await check('PDF includes every reference complete rows and horizontal metadata',async()=>{const chart=page.locator('[data-horizontal-chart="jumps"]');if(!await chart.locator('[data-horizontal-chart-person]').nth(1).isVisible())await chart.locator('details > summary').click();await chart.locator('[data-horizontal-chart-person]').nth(1).check();await page.evaluate(()=>App.saveNow());const labels=await page.locator('.horizontal-scalar-chart svg text').allTextContents();assert.ok(labels.some(text=>text.includes('横向比较长姓名运动员')&&text.includes('2026-03-20')));assert.ok(labels.every(text=>!text.includes('…')));await page.evaluate(()=>{window.__horizontalPDFMeta=null;const observer=new MutationObserver(()=>{const meta=document.querySelector(".ringside-pdf-stage .hero-sub");if(meta){window.__horizontalPDFMeta={text:meta.textContent,athleteFields:[...meta.querySelectorAll("[data-athlete-field]")].map(node=>node.dataset.athleteField)};observer.disconnect();}});observer.observe(document.body,{childList:true,subtree:true});});const file=await download('PDF'),d=await page.evaluate(()=>RingsidePDF.lastDiagnostics);const hero=await page.evaluate(()=>window.__horizontalPDFMeta);assert.ok(hero);assert.deepEqual(hero.athleteFields,[]);fs.writeFileSync(path.join(out,'pdf-diagnostics.json'),JSON.stringify(d,null,2));assert.equal(d.status,'complete');assert.ok(d.pages>0||d.pageCount>0);const metadata=JSON.parse(execFileSync('python',['-X','utf8','-c','import json,sys,pymupdf; from pypdf import PdfReader; m=PdfReader(sys.argv[1]).metadata; native=pymupdf.open(sys.argv[1]).metadata; print(json.dumps({"title":m.title,"subject":m.subject,"mupdf":{"title":native["title"],"subject":native["subject"]}},ensure_ascii=False))',file],{encoding:'utf8'}));assert.equal(metadata.title,'横向比较报告');assert.equal(metadata.subject,'横向比较报告 · 2 名运动员');assert.deepEqual(metadata.mupdf,{title:metadata.title,subject:metadata.subject});fs.writeFileSync(path.join(out,'pdf-metadata.json'),JSON.stringify(metadata,null,2));});
+  if(pdf)await check('PDF retains complete active comparison, long labels and horizontal metadata',async()=>{
+   const panel=page.locator('.horizontal-test[id$="-cmj"] .horizontal-curve-panel').filter({has:page.locator('[data-horizontal-chart="jumps"]')});
+   const choice=panel.locator('[data-horizontal-chart-person]').nth(1);
+   if(!await choice.isChecked()){
+    if(!await choice.isVisible())await panel.locator('details > summary').click();
+    await choice.check();
+   }
+   await page.waitForFunction(()=>App.getHorizontalDocument().views.charts.jumps.recordIds.length===2);
+   assert.equal(await page.evaluate(()=>App.saveNow()),true);
+   const labels=(await panel.locator('svg text').allTextContents()).join('');
+   assert.ok(labels.includes('横向比较长姓名运动员·用于检查表头与图例完整显示'));
+   assert.ok(labels.includes('2026-03-20'));assert.ok(!labels.includes('…'));
+   await page.evaluate(()=>{
+    window.__horizontalPDFPages=[];
+    const original=html2canvas;
+    window.html2canvas=async function(node,...args){
+     if(node.classList?.contains('ringside-pdf-page'))__horizontalPDFPages.push({
+      header:node.querySelector('.ringside-pdf-page-head')?.textContent,
+      athleteFields:[...node.querySelectorAll('.hero [data-athlete-field]')].map(n=>n.dataset.athleteField)
+     });
+     return original.call(this,node,...args);
+    };
+   });
+   const file=await download('PDF'),d=await page.evaluate(()=>RingsidePDF.lastDiagnostics);
+   fs.writeFileSync(path.join(out,'pdf-diagnostics.json'),JSON.stringify(d,null,2));
+   assert.equal(d.status,'complete');assert.ok(d.pageCount>0);
+   for(const key of ['missingRows','duplicateRows','changedRows','missingCharts','duplicateCharts'])assert.deepEqual(d[key],[],key);
+   const pages=await page.evaluate(()=>window.__horizontalPDFPages);
+   assert.equal(pages.length,d.pageCount);
+   for(const info of pages){assert.match(info.header,/横向比较报告 · 2 名运动员/);assert.deepEqual(info.athleteFields,[]);}
+   const metadata=JSON.parse(execFileSync('python',['-X','utf8','-c','import json,sys,pymupdf; from pypdf import PdfReader; m=PdfReader(sys.argv[1]).metadata; native=pymupdf.open(sys.argv[1]).metadata; print(json.dumps({"title":m.title,"subject":m.subject,"mupdf":{"title":native["title"],"subject":native["subject"]}},ensure_ascii=False))',file],{encoding:'utf8'}));
+   assert.equal(metadata.title,'横向比较报告');assert.equal(metadata.subject,'横向比较报告 · 2 名运动员');
+   assert.deepEqual(metadata.mupdf,{title:metadata.title,subject:metadata.subject});
+   fs.writeFileSync(path.join(out,'pdf-metadata.json'),JSON.stringify(metadata,null,2));
+  });
   assert.deepEqual(result.errors,[]);result.pass=true;
  }catch(error){result.failure=error.stack||String(error);if(page){result.failureState=await page.evaluate(()=>({toast:document.querySelector('#toast')?.textContent,revision:App.getHorizontalDocument()?.revision,configuration:App.getHorizontalDocument()?.configuration,cmj:App.getHorizontal()?.references.map(ref=>ref.projects.flatMap(p=>p.metrics).find(r=>r.metricId==='cmj_height')?.benchmark.mean)})).catch(()=>null);await page.screenshot({path:path.join(out,'failure.png'),fullPage:true}).catch(()=>{});}throw error;}
  finally{result.finished=new Date().toISOString();fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(result,null,2));await browser?.close();}
