@@ -72,7 +72,7 @@ async function capture(page){
     return {size:[c.width,c.height],hash:Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data))).map(v=>v.toString(16).padStart(2,"0")).join("")};
   },shot.toString("base64"));
   console.log("summary bounds",JSON.stringify(box),result.hash);
-  return {text:await block.innerText(),pixels:result.hash,size:result.size};
+  return {text:await block.innerText(),pixels:result.hash,size:result.size,origin:[box.x,box.y]};
 }
 capture.id=0;
 // Only the personal closing card and the body-map markers/neutral legend changed.
@@ -95,7 +95,9 @@ async function run(browser,file,old){
   await page.goto(pathToFileURL(path.resolve(file)).href);
   const team=await seed(page);
   // The asynchronous save toast floats over the report but is not part of it.
-  await page.addStyleTag({content:"#toast {visibility:hidden!important}"});
+  // The independently tested toolbar above the summary is 13px shorter in
+  // 2.30.1. Exclude it so both captures have the same absolute raster origin.
+  await page.addStyleTag({content:"#toast {visibility:hidden!important} #reportView>.hero {display:none!important}"});
   const headings=await page.locator("#microCards > .micro-card h3").allTextContents();
   assert.equal(headings.length,4);
   assert.equal(headings[3],old ? "优势" : "训练方向");
