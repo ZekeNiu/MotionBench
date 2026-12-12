@@ -67,6 +67,21 @@ test("factory demo migration fills four cards and protects IDs, measurements and
  const original=copy(old.RingsideModel.sampleRecord()),up=M.upgradeOriginalDemo(original);assert.equal(up.changed,true);assert.equal(up.record.recordId,original.recordId);assert.equal(up.record.athleteId,original.athleteId);assert.deepEqual(copy(up.record.data.cmj.map(r=>[r.id,r.height,r.force])),original.data.cmj.map(r=>[r.id,r.height,r.force]));assert.equal(M.stats(up.record).capabilityCards.length,4);assert.equal(M.upgradeOriginalDemo(up.record).changed,false);M.validateRecord(up.record);
  for(const change of [r=>r.data.cmj[0].height++,r=>r.athlete.mass++,r=>r.narrative.html="手写",r=>r.narrative.summary="手写",r=>r.enabled.cmj=false,r=>r.protocol.cmj+="改",r=>r.definitions.find(d=>d.id==="cmj_height").target=100]){const r=copy(original);change(r);assert.equal(M.upgradeOriginalDemo(r).changed,false);}
  const normalized=M.normalizeRecord(original),profile=E.create(normalized);assert.equal(M.upgradeOriginalDemo(normalized,profile).changed,true);profile.criteria.definitions.find(d=>d.id==="cmj_height").target=100;assert.equal(M.upgradeOriginalDemo(normalized,profile).changed,false);
+ // Normalization recreates plain text from HTML. A hand edit to either source
+ // must still prevent automatic enrichment, including after advice upgrades.
+ for(const field of ["text","html"]){
+   const edited=copy(original);
+   edited.narrative[field]=edited.narrative[field].replace("178 N","179 N");
+   assert.notEqual(edited.narrative[field],original.narrative[field]);
+   assert.equal(M.upgradeOriginalDemo(edited).changed,false);
+ }
+ for(const name of ["pairing","assessment","advice"]){
+   vm.runInContext(fs.readFileSync(path.join(__dirname,"../src/ringside-"+name+".js"),"utf8"),ctx);
+ }
+ const before=JSON.stringify(original),enriched=M.upgradeOriginalDemo(original);
+ assert.equal(enriched.changed,true);
+ assert.equal(enriched.record.narrative.html,original.narrative.html);
+ assert.equal(JSON.stringify(original),before);
  const r=M.sampleRecord();assert.equal(M.stats(r).capabilityCards.length,4);near(M.stats(r).raw.eur,44.2/40.8);assert.equal(r.athlete.mass,68.5);assert.equal(M.stats(r).cardio.id,"cardio");
 });
 test("historical custom CPET IDs and colliding metric IDs stay manual scalar data",()=>{

@@ -47,6 +47,13 @@ const {chromium} = require("./helpers/playwright.cjs");
     const expected = await cards();
     assert.ok(await page.evaluate(() => App.saveNow()));
     await page.setViewportSize({width:390,height:800});
+    // A desktop-to-phone resize animates the sidebar and workspace margins.
+    // Inspect the settled layout, not the width during that transition.
+    await page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const transitions = document.getAnimations().filter(a => a instanceof CSSTransition);
+      await Promise.allSettled(transitions.map(a => a.finished));
+    });
     assert.equal(await area.evaluate(el => el.scrollWidth <= el.clientWidth+1),true);
     await page.setViewportSize({width:1280,height:920});
     await page.evaluate(() => App.showReport(false));

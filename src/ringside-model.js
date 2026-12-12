@@ -5294,12 +5294,39 @@
   function upgradeOriginalDemo(input, profile) {
     if (!input?.demo || input.demoRevision >= 2 || input.narrative?.origin !== "本地" || (input.narrative?.revision || 0) !== 0) return { record:input, changed:false };
     const candidate = normalizeRecord(input), original = normalizeRecord(legacySampleRecord());
-    // Exact historical factory prose is another known sample identity, never a rewrite of authored text.
+    // Keep the released factory identity independent of the current advice
+    // generator. Only the untouched 2.29.2 and 2.11 sample texts qualify.
+    const releasedDemo = `【主要发现】
+• 局部力量：左肩关节外旋 左 178 / 右 217 N，双侧差异 18%；左踝关节背屈 左 190 / 右 214 N，双侧差异 11.2%。较弱侧与方向优先训练，较强侧维持当前能力，按该方向实测力量调整阻力。
+• 动作质量：肩部灵活性未完成测试动作；深蹲、跨栏步、直线弓步、主动直腿抬高、旋转稳定性通过代偿完成。活动度与控制练习围绕这些动作展开，以无代偿完成原测试动作为进阶条件。
+• 主要表现短板：力量耐力（60 秒俯卧撑 66 次，目标 80 次），连续维持规范动作的能力需要加强；专项快速发力（地雷杠出拳·左侧 20 kg 峰值速度 3.72 m/s，目标 3.98 m/s），快速输出能力需要加强。优先在对应动作上提高输出，控制新增练习的总量。
+• 优势：专项快速发力（地雷杠出拳·右侧 35 kg 峰值速度 2.93 m/s · 优秀）。保留对应能力的训练刺激，把新增训练资源集中到已明确的短板。
+
+【训练优先级】
+**肩力量与双侧控制**
+外旋：L 178 N / R 217 N；目标 200 N；双侧差异 18%。
+• 肩外旋自我阻力等长（左侧）：自我阻力，RPE 6–7；2组 × 4–6次，每次10秒；间歇45秒，每周2次。先稳定保持姿势；连续两次完成6次保持后，小幅增加阻力。双侧均练，较弱侧先做，较强侧维持能力。
+**踝力量与双侧控制**
+背屈：L 190 N / R 214 N；双侧差异 11.2%。
+• 踝背屈自我阻力等长（左侧）：自我阻力，RPE 6–7；2组 × 4–6次，每次10秒；间歇45秒，每周2次。先稳定保持姿势；连续两次完成6次保持后，小幅增加阻力。双侧均练，较弱侧先做，较强侧维持能力。
+**动作质量**
+肩部灵活性 1/3；深蹲 2/3；跨栏步 2/3；直线弓步 2/3；主动直腿抬高 2/3；旋转稳定性 2/3。
+先改善原动作的活动与控制，以无代偿完成原测试动作为进阶条件。
+• 墙面滑臂（左侧）：自重或扶持；2组 × 6–8次；间歇30秒，每周2次。连续两次无代偿完成后，先减少扶持，再增加动作幅度。
+• 扶持深蹲：自重或扶持；2组 × 6–8次；间歇30秒，每周2次。连续两次无代偿完成后，先减少扶持，再增加动作幅度。
+
+【执行建议】
+将上述练习整合进每周2次体能训练；爆发与速度练习在疲劳较低时先完成，同一动作跨重点出现时只执行一份剂量。`;
     const historicalProse = value => value
       .replace("较弱侧与方向优先训练，较强侧维持当前能力，按该方向实测力量调整阻力。", "训练重点应对应测得较弱的侧别与方向；方向比值要结合绝对力判断，避免只追求对称。")
       .replace("活动度与控制练习围绕这些动作展开，以无代偿完成原测试动作为进阶条件。", "活动度与控制练习应围绕这些动作展开，评分本身不能确定具体受限原因。");
-    const factoryNarratives = [original.narrative, { html: historicalProse(original.narrative.html), text: historicalProse(original.narrative.text) }];
-    if (!factoryNarratives.some(n => candidate.narrative.html === n.html && candidate.narrative.text === n.text) || Object.keys(input.narrative || {}).some(key => !["html","text","updated","basis","origin","revision"].includes(key))) return { record:input, changed:false };
+    const factoryMatch = [releasedDemo, historicalProse(releasedDemo)].some(raw => {
+      const html = textToHTML(raw), text = htmlToText(html);
+      return candidate.narrative.html === html && candidate.narrative.text === text
+        && (input.narrative.text === raw || input.narrative.text === text)
+        && input.narrative.html === html;
+    });
+    if (!factoryMatch || Object.keys(input.narrative || {}).some(key => !["html","text","updated","basis","origin","revision"].includes(key))) return { record:input, changed:false };
     const clean = (value, key = "") => {
       if (["id","date","measurementVersion","protocolIdentity"].includes(key)) return undefined;
       if (Array.isArray(value)) return value.map(item => clean(item));

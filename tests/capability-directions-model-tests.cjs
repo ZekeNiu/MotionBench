@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, ".."), out = path.join(root, "output/tests/
 fs.mkdirSync(out, { recursive: true });
 const appSource = fs.readFileSync(path.join(root, "src/ringside-app.js"), "utf8");
 const c = vm.createContext({ console, Intl, crypto: require("node:crypto").webcrypto, flushReportEdits:()=>{}, team:{active:()=>false,isLoading:()=>false,owner:()=>""}, longitudinal:{active:()=>false,isLoading:()=>false,owner:()=>""},horizontal:{active:()=>false,isLoading:()=>false,owner:()=>""} }); c.window = c;c.narrativeOwner=()=>c.state;
-for (const name of ["calc", "fvp", "sprint-fvp", "sprint-elasticity", "sources", "cpet-reference", "iso-reference", "definitions", "tests", "scoring", "model", "evaluation", "interventions", "viz", "report"])
+for (const name of ["calc", "fvp", "sprint-fvp", "sprint-elasticity", "sources", "cpet-reference", "iso-reference", "definitions", "tests", "scoring", "model", "evaluation", "interventions", "viz", "report", "pairing", "assessment", "advice", "team-privacy"])
   vm.runInContext(fs.readFileSync(path.join(root, `src/ringside-${name}.js`), "utf8"), c, { filename: name });
 const M = c.RingsideModel, R = c.RingsideReport;
 vm.runInContext(fs.readFileSync(path.join(root,"src/ringside-report-owner.js"),"utf8"),c);
@@ -153,7 +153,7 @@ const snapshotStart = appSource.indexOf("  const snapshot = () =>"), snapshotEnd
 const transitions = [], requests = [], nodes = {};
 const element = id => nodes[id] ||= { textContent:"",innerHTML:"",innerText:"",className:"",classList:{ remove(){} },style:{},setAttribute(){},inert:false };
 Object.assign(c, { AbortController, state: fixture(), library:{ evaluationProfiles:[] }, job:null,jobSequence:0,pendingAI:null,
-  model:"synthetic-model", ui:{ sidebarCollapsed:false }, key:"", document:{ fonts:{ready:Promise.resolve()},activeElement:null,body:{style:{}},querySelector:()=>null },
+  model:"synthetic-model", ui:{ sidebarCollapsed:false }, key:"", document:{ getElementById:()=>null, fonts:{ready:Promise.resolve()},activeElement:null,body:{style:{}},querySelector:()=>null },
   $:element, now:()=>"2026-10-10T12:00:00.000Z", persist:()=>{c.persisted++;}, persisted:0,
   configuredAI:async()=>({ model:"synthetic-model" }),saveEditor:()=>{},openSettings:()=>{},
   isNarrativeView:()=>true,isAIView:()=>true,renderAIStatus:()=>{},focusContentTitle:()=>{},
@@ -166,7 +166,7 @@ Object.assign(c, { AbortController, state: fixture(), library:{ evaluationProfil
 c.RingsidePDF = { measureNarrative:()=>{c.measurements++;return 1;} }; c.measurements=0;
 vm.runInContext(appSource.slice(snapshotStart,snapshotEnd) + appFunction("currentMatches","sampleRecord") +
   appFunction("renderNarrativeStatus","saveEditor") + appFunction("updateEditor","format") +
-  appFunction("preview","safeAIError") + appFunction("reviewAIDraft","baseURL") + appFunction("ai","copyAIFacts") +
+  appFunction("preview","safeAIError") + appFunction("reviewAIDraft","baseURL") + appFunction("aiMessages","copyAIFacts") +
   "const AI={ai,preview,showAIDraft,applyAI,reviewAIDraft,renderNarrativeStatus,updateEditor,currentMatches,snapshot,capabilityDirectionsBasis};", c);
 const AI = vm.runInContext("AI", c), response = { choices:[{message:{content:"合成测试：根据选中的能力指标安排训练，并在下一周期复测。"},finish_reason:"stop"}] };
 function deferred() { let resolve; const promise = new Promise(done => {resolve=done;});return {promise,resolve}; }
