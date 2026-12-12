@@ -6,8 +6,6 @@ const fs = require("node:fs"), path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("./helpers/playwright.cjs");
 const {createFixture} = require("./helpers/longitudinal-fixture.cjs");
-const {createHash} = require("node:crypto");
-const digest = value => createHash("sha256").update(value).digest("hex");
 const root = path.resolve(__dirname, "..");
 
 async function seed(page) {
@@ -41,6 +39,11 @@ async function seed(page) {
 
 async function capture(page){
   const block=page.locator("#summary");
+  // Playwright's default scroll-into-view depends on font metrics and on
+  // which control was last clicked. Keep all summary pixels in one viewport.
+  await block.evaluate(node=>{
+    for (let p=node.parentElement;p;p=p.parentElement) p.scrollTo({top:0,left:0,behavior:"instant"});
+  });
   await block.waitFor();
   await page.evaluate(()=>document.fonts.ready);
   await page.mouse.move(0,0);
@@ -58,7 +61,18 @@ async function capture(page){
     await page.waitForTimeout(100);
   }
   if(process.env.MB_CAPTURE)fs.writeFileSync("output/v230/"+process.env.MB_CAPTURE+(++capture.id)+".png",shot);
-  return {text:await block.innerText(),pixels:digest(shot)};
+  const box=await block.boundingBox();
+  assert.ok(box.y>=0 && box.y+box.height<=page.viewportSize().height, "summary must be fully visible");
+  // Decode to real pixels, as PNG metadata and compression are not visual.
+  const result=await page.evaluate(async encoded=>{
+    const img=new Image();img.src="data:image/png;base64,"+encoded;await img.decode();
+    const c=document.createElement("canvas");c.width=img.width;c.height=img.height;
+    const ctx=c.getContext("2d");ctx.drawImage(img,0,0);
+    const data=ctx.getImageData(0,0,c.width,c.height).data;
+    return {size:[c.width,c.height],hash:Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data))).map(v=>v.toString(16).padStart(2,"0")).join("")};
+  },shot.toString("base64"));
+  console.log("summary bounds",JSON.stringify(box),result.hash);
+  return {text:await block.innerText(),pixels:result.hash,size:result.size};
 }
 capture.id=0;
 // Only the personal closing card and the body-map markers/neutral legend changed.
@@ -76,7 +90,7 @@ async function stableSummary(page) {
   finally {await style.evaluate(node=>node.remove());}
 }
 async function run(browser,file,old){
-  const page=await browser.newPage({viewport:{width:1440,height:1000},locale:"zh-CN"});
+  const page=await browser.newPage({viewport:{width:1440,height:1800},locale:"zh-CN"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(pathToFileURL(path.resolve(file)).href);
   const team=await seed(page);
@@ -85,10 +99,10 @@ async function run(browser,file,old){
   const headings=await page.locator("#microCards > .micro-card h3").allTextContents();
   assert.equal(headings.length,4);
   assert.equal(headings[3],old ? "优势" : "训练方向");
-  const person=await stableSummary(page);
   if(!old){
     assert.equal(await page.locator('[data-coach-mode="professional"]').getAttribute("aria-pressed"),"true");
     const fullSummary=await capture(page);
+    const initialSummaryMarkup=await page.locator("#summary").innerHTML();
     const result=await page.evaluate(()=>{
       const rec=App.effectiveRecord(), profile=RingsideEvaluation.serializeProfile(App.getLibrary().evaluationProfiles[0]);
       const raw=App.stats().raw.dsi;
@@ -106,12 +120,17 @@ async function run(browser,file,old){
     assert.ok(result.rejected && result.assessment);assert.equal(result.after,result.raw);
     await page.locator('[data-coach-mode="coach"]').click();
     await page.locator('[data-coach-mode="coach"][aria-pressed="true"]').waitFor();
-    assert.deepEqual(await capture(page),fullSummary);
+    const currentSummary=await capture(page);
+    assert.equal(currentSummary.text,fullSummary.text);
+    if (currentSummary.pixels!==fullSummary.pixels)
+      console.log("same summary DOM",initialSummaryMarkup===await page.locator("#summary").innerHTML());
+    assert.deepEqual(currentSummary,fullSummary);
     const html=await page.evaluate(()=>App.exportHTMLString());
     assert.equal(html.includes("合成队员2"),false);
     assert.ok(html.includes("人工复核内容"));
     console.log("PASS evaluation settings, measurement preservation, single-report isolation, summary on mode change");
   }
+  const person=await stableSummary(page);
   const selected=await page.evaluate(async opts=>App.selectTeam(opts),team);
   assert.ok(selected,"team report not selected");
   await page.waitForFunction(()=>App.getTeam()?.people.length===3);
