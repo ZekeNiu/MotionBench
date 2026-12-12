@@ -84,7 +84,7 @@ async function main(){
           const messages=JSON.parse(init.body).messages;
           window.sent.push(messages);
           const team=messages[1].content.includes('"type":"team-report"');
-          const content=team ? "【队员01】优先改善快速发力。"+(messages.length===2?"核对同次训练情况。".repeat(900):"") :
+          const content=team ? "【队员01】优先改善快速发力。四周后复测。"+(messages.length===2?"核对同次训练情况。".repeat(900):"") :
             "练习时保持动作幅度一致。";
           return new Response(JSON.stringify({choices:[{message:{content},finish_reason:"stop"}]}));
         };
@@ -123,6 +123,7 @@ async function main(){
         return preview;
       });
       assert.match(text,/合成甲优先改善快速发力/);
+      assert.doesNotMatch(text,/四周后复测/);
     }
     await open();
     assert.equal(await page.locator('[data-batch-row="3"]').isDisabled(),true);
@@ -135,6 +136,7 @@ async function main(){
       assert.equal(audit.outgoing.length,4,"both full and shortened requests were checked");
       assert.equal(/合成甲|合成乙|未测丙|birthDate|batch-record-|batch-person-/.test(JSON.stringify(audit.outgoing)),false);
       assert.match(audit.draft,/合成甲优先改善快速发力/);
+      assert.doesNotMatch(audit.draft,/四周后复测/);
       for(const i of [0,1,2]){
         await page.locator('[data-batch-row="'+i+'"]').click();
         await settled();

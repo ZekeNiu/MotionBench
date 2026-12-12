@@ -68,7 +68,9 @@ test("plots preserve every selected region and measurement in radars from three 
 test("new body hotspots preserve separate shoulder scapular forearm and wrist identities",()=>{
   const keys=["trunk","scapula_l","scapula_r","elbow_l","elbow_r","forearm_l","forearm_r","wrist_l","wrist_r"];
   assert.doesNotMatch(V.body({}),/data-region=/);
-  const html=V.body(Object.fromEntries(keys.map(key=>[key,{status:"gray",tests:[{value:1,missing:false}]}])));
+  const measured=status=>Object.fromEntries(keys.map(key=>[key,{status,tests:[{value:1,status,missing:false}]}]));
+  assert.doesNotMatch(V.body(measured("gray")),/data-region=|<circle /);
+  const html=V.body(measured("green"));
   for(const key of keys)assert.ok(html.includes('data-region="'+key+'"'));
 });
 test("selection survives record normalization snapshot and backup validation and rejects unknown duplicate IDs",()=>{

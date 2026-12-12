@@ -1,0 +1,157 @@
+/* Live report controls only. Print and the detached PDF sheets keep their own layout. */
+@media screen {
+  #reportView {
+    --action-ink: #354e63;
+    --action-line: #cdd9e1;
+    --action-soft: #edf3f7;
+    --action-lift: 0 1px 2px #1d39500f, inset 0 1px #ffffff80;
+    --action-menu: 0 12px 32px #1b374619, 0 3px 6px #1b374609;
+  }
+  #reportView :is(.icon-btn,.report-icon-button,.mb-coach-options>summary,.multi-select>summary,
+      .no-print button.btn:not(.primary,.danger,.text-btn)) {
+    border: 1px solid var(--action-line);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    box-shadow: var(--action-lift);
+    color: var(--action-ink);
+    font-weight: 550;
+    transition: color 140ms, background-color 140ms, box-shadow 140ms, border-color 140ms;
+  }
+  #reportView :is(.icon-btn,.report-icon-button,.mb-coach-options>summary,.multi-select>summary,
+      .no-print button.btn:not(.primary,.danger,.text-btn)):hover:not(:disabled) {
+    color: var(--blue-hover);
+    background: var(--action-soft);
+    border-color: #aabecb;
+  }
+  #reportView :is(button,summary,select,input):focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  #reportView :is(button,.icon-btn):active:not(:disabled) { box-shadow: inset 0 1px 3px #1c405222; }
+  #reportView :is(.icon-btn,.btn):disabled { box-shadow:none; opacity:.55; }
+  #reportView .ui-icon { width:18px; height:18px; flex:none; stroke-width:1.8; }
+  #reportView :is(.hero-status,.mb-coach-tools) { min-width:0; }
+  #reportView .hero-status { padding-top: 0; }
+  #reportView .hero #reportActions { display:flex; align-items:center; gap:8px; }
+  #reportView #reportActions .icon-btn { display:inline-flex; align-items:center; justify-content:center; height:38px; }
+  #reportView #editButton { width:38px; }
+  #reportView #reportExportMenu>summary {
+    width:auto; gap:8px; padding:0 13px; font-size:13px; font-weight:600;
+    color:#fff; background:var(--blue); border-color:#31506a;
+    box-shadow: inset 0 1px #ffffff26, 0 1px 3px #1c40521c;
+  }
+  #reportView #reportExportMenu:is([open],:hover)>summary { background:var(--blue-hover); border-color:var(--blue-hover); color:white; }
+  #reportView :is(.multi-options,.export-options) {
+    padding:6px; gap:2px; background:#fff; border-color:var(--line);
+    border-radius:12px; box-shadow:var(--action-menu);
+    max-height:min(70vh,420px); overflow-y:auto; overscroll-behavior:contain;
+  }
+  #reportView .export-options { min-width:0; width:min(227px,calc(100vw - 44px)); }
+  #reportView #reportExportMenu .export-options button {
+    display:flex; align-items:center; justify-content:flex-start; gap:11px;
+    font-size:13px; min-height:40px; padding:7px 11px;
+    border:0; border-radius:7px; box-shadow:none; color:var(--ink); font-weight:500;
+  }
+  #reportView #reportExportMenu .export-options button:is(:focus-visible,:hover):not(:disabled) {
+    background:var(--action-soft); color:var(--blue-hover);
+  }
+  #reportView .export-options .ui-icon { color:var(--blue); }
+  #reportView #reportAIButton { color:#16585b; border-color:#bed7d5; background:#eff8f6; }
+  #reportView #reportAIButton:hover:not(:disabled) { background:#e3f1ef; border-color:#97c3bf; color:#104f50; }
+
+  /* Keep settings anchored at the right even while its form is open. */
+  #reportView .mb-coach-tools { position:relative; margin-block:18px; }
+  #reportView .mb-coach-modes { padding:3px; background:#e7edf2; border-radius:10px; gap:2px; }
+  #reportView .mb-coach-modes button { min-height:34px; padding:5px 15px; color:#4a6173; font-weight:500; }
+  #reportView .mb-coach-modes button:hover:not([aria-pressed=true]) { background:#ffffff80; color:var(--blue-hover); }
+  #reportView .mb-coach-modes button[aria-pressed=true] {
+    border-color:#d1dde5; background:#fff; color:#29485e; font-weight:650;
+    box-shadow:0 1px 3px #19324313;
+  }
+  #reportView :is(.mb-coach-options,.multi-select)>summary {
+    display:inline-flex; align-items:center; min-height:36px; gap:8px;
+    padding:6px 12px; list-style:none; cursor:pointer; font-size:13px;
+  }
+  #reportView :is(.mb-coach-options,.multi-select)[open]>summary { background:var(--action-soft); border-color:#adc2d1; }
+  #reportView .mb-coach-options[open]>summary { position:absolute; right:0; top:2px; }
+  #reportView .mb-coach-form { margin:0; border-color:var(--line); box-shadow:var(--shadow-panel); }
+  #reportView .mb-coach-checks { gap:4px 18px; }
+  #reportView .mb-coach-actions button { min-height:36px; padding-inline:15px; }
+
+  /* Match native controls across the personal, longitudinal and team charts. */
+  #reportView select:not([multiple]):not([size]) {
+    appearance:none;
+    min-height:36px; max-width:100%; padding:6px 32px 6px 11px;
+    border:1px solid var(--action-line); border-radius:var(--radius-control); box-shadow:var(--action-lift);
+    background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%234d677a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 9px center / 16px no-repeat;
+    color:var(--action-ink); font-size:13px; line-height:1.45; cursor:pointer;
+    text-overflow:ellipsis;
+  }
+  #reportView select:not(:disabled):hover { border-color:#9fb4c4; }
+  #reportView select:disabled { opacity:.66; cursor:not-allowed; }
+  #reportView .aggregation { gap:10px; font-size:13px; }
+  #reportView .lvp-controls { gap:6px 16px; }
+  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools,.team-chart-controls,.mb-training-panel) label:has(input[type=checkbox]) {
+    display:inline-flex; align-items:center; gap:7px; min-height:30px; color:var(--action-ink);
+    cursor:pointer; font-size:13px;
+  }
+  #reportView .multi-options label:has(input[type=checkbox]) { width:100%; padding:7px 10px; border-radius:6px; }
+  #reportView .multi-options label:hover { background:var(--action-soft); }
+  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools,.team-chart-controls,.mb-training-panel) input[type=checkbox] {
+    appearance:none; margin:0; padding:0; width:16px; height:16px; flex:0 0 16px;
+    border:1px solid #94aaba; border-radius:4px; background-color:var(--surface); cursor:pointer;
+  }
+  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools,.team-chart-controls,.mb-training-panel) input[type=checkbox]:checked {
+    border-color:var(--blue); background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.25 8.1 3.1 3.1 6.4-6.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;
+  }
+  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools,.team-chart-controls,.mb-training-panel) input[type=checkbox]:disabled {
+    opacity:.50; cursor:not-allowed;
+  }
+
+  /* Use one disclosure shape without changing the accessible summary labels. */
+  #reportView :is(.attempt-details,.mb-assessment-more,.mb-training-panel)>summary {
+    display:flex; align-items:center; gap:9px; cursor:pointer; list-style:none; min-height:38px;
+  }
+  #reportView :is(.attempt-details,.mb-assessment-more,.mb-training-panel)>summary::before,
+  #reportView :is(.details-group,.multi-select,.mb-coach-options,.capability-card-parameters)>summary::after {
+    content:""; display:inline-block; width:7px; height:7px; flex:none; box-sizing:border-box;
+    border:solid currentColor; border-width:0 2px 2px 0; border-bottom-right-radius:1px;
+    opacity:.85; transform:rotate(-45deg); margin-inline:1px 4px; transition:transform .14s ease;
+  }
+  #reportView .details-group>summary::after { margin-left:auto; width:9px; height:9px; }
+  #reportView .capability-card-parameters>summary::after { margin-left:4px; }
+  #reportView :is(.attempt-details,.mb-assessment-more,.mb-training-panel)[open]>summary::before,
+  #reportView :is(.details-group,.capability-card-parameters)[open]>summary::after,
+  #reportView :is(.multi-select,.mb-coach-options)>summary::after { transform:translateY(-1.5px) rotate(45deg); }
+  #reportView :is(.multi-select,.mb-coach-options)[open]>summary::after { transform:translateY(1.5px) rotate(-135deg); }
+  #reportView .team-report-tools { flex-wrap:wrap; }
+}
+@media screen and (max-width:760px) {
+  #reportView .hero { flex-direction:column; }
+  #reportView .hero .hero-status { width:100%; max-width:none; align-items:stretch; }
+  #reportView .hero #reportActions { justify-content:flex-end; }
+  #reportView .hero #sampleLabel { margin-right:auto; }
+  #reportView #editButton { width:44px; }
+  #reportView .hero #reportActions .icon-btn,
+  #reportView #reportExportMenu .export-options button,
+  #reportView select:not([multiple]):not([size]),
+  #reportView :is(.mb-coach-options,.multi-select)>summary { min-height:44px; }
+  #reportView .mb-coach-options[open]>summary { top:0; }
+  #reportView .mb-coach-modes button { min-height:38px; padding-inline:10px; }
+  #reportView .mb-coach-tools { gap:8px; }
+  #reportView .mb-coach-checks { gap:5px 12px; }
+  #reportView .lvp-controls { gap:4px 12px; }
+  #reportView .lvp-controls > .multi-select { width:100%; }
+  #reportView .lvp-controls .multi-options { width:fit-content; max-width:100%; }
+  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools) label:has(input[type=checkbox]) { min-height:36px; }
+}
+@media screen and (max-width:320px) {
+  #reportView .mb-coach-options[open]>summary { position:static; margin-bottom:8px; }
+}
+@media screen and (forced-colors:active) {
+  #reportView select:not([multiple]):not([size]), #reportView input[type=checkbox] { appearance:auto!important; background-image:none!important; }
+}
+@media screen and (prefers-reduced-motion:reduce) {
+  #reportView :is(summary,button), #reportView summary::before, #reportView summary::after { transition:none!important; }
+  #reportView .report-ai-button.is-running svg { animation:none; }
+}

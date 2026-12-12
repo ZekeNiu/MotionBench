@@ -322,13 +322,15 @@
       );
     specs.forEach(([key, name, x, y]) => {
       const r = { ...find(key), key, name };
-      if (!bodyHasMeasured(r)) return;
-      const c = color(r.status),
+      // Keep ungraded measurements in the record and in mixed-region details.
+      // Skip the whole group, including focus targets and scapular leaders.
+      if (!bodyHasMeasured(r) || !["green", "amber", "red"].includes(r.status)) return;
+      const c = r.status === "amber" ? statusColor("body-amber", C.amber) : color(r.status),
         tests = Array.isArray(r.tests) ? r.tests : [],
         details = tests.length ? tests.map(test => { const item = bodyTestText(test); return item.title + "：" + item.detail; }).join("；") : r.tooltip || r.detail || "",
         tooltip = `${name}：${bodyStatusLabel(r)}${details ? " · " + details : ""}`;
       if (key.startsWith("scapula")) out += line(key.endsWith("_r") ? 377 : 647, 368, x, y, `stroke="${c}" stroke-width="2" stroke-dasharray="4 3"`);
-      out += `<g class="viz-region" data-region="${key}" data-body-detail="${esc(JSON.stringify(r))}" data-tooltip="${esc(tooltip)}" role="button" tabindex="0" aria-label="${esc(tooltip)}">${circle(x, y, 32, c, r.status === "amber" ? 'opacity="0"' : 'opacity=".16"')}${circle(x, y, 24, c, 'class="viz-hotspot" stroke="white" stroke-width="3"')}</g>`;
+      out += `<g class="viz-region" data-region="${key}" data-body-detail="${esc(JSON.stringify(r))}" data-tooltip="${esc(tooltip)}" role="button" tabindex="0" aria-label="${esc(tooltip)}">${circle(x, y, 24, c, 'class="viz-hotspot" stroke="white" stroke-width="3"')}</g>`;
     });
     const id = `ringside-body-${++serial}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="250 90 530 1260" role="img" aria-label="身体区域筛查" aria-describedby="${id}" style="display:block"><desc id="${id}">图左为运动员右侧，图右为运动员左侧</desc><style>.viz-region{cursor:pointer;outline:none}.viz-region:focus .viz-hotspot,.viz-region:hover .viz-hotspot{stroke:#dbe6ff;stroke-width:5}</style>${out}</svg>`;

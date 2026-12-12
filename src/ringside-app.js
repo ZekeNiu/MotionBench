@@ -2467,6 +2467,7 @@
 
   }
   function renderReport(preserveUI = true) {
+    if (bodyRegionAnchor) hideBodyRegionTooltip();
     if (!reports.hasContent()) { renderSelectors(); renderWorkspace(); return; }
     const visible =
       preserveUI && ui.mode === "report" && !$("reportView").hidden;
@@ -4457,7 +4458,7 @@
       fms: s.raw.fms?.items || [],
       jumps: { cmj: s.raw.cmj, sj: s.raw.sj, dj:s.raw.dj, hop:s.raw.hop, cmrj:s.raw.cmrj },
       aggregation: record.mode,
-      aggregationExplanation: "results、forceTime 和 isometric 是当前代表成绩；repetitions 是逐指标的原始试次统计，不能把其均值、有效次数或推算来源误当成最佳试次本身。正式重复统计在有效次数至少3次时展示，不足3次先描述试次和复测需要。",
+      aggregationExplanation: "results、forceTime 和 isometric 是当前代表成绩；repetitions 是逐指标的原始试次统计，不能把其均值、有效次数或推算来源误当成最佳试次本身。正式重复统计在有效次数至少3次时展示，不足3次仅描述实际试次和有效次数。",
       repetitions: s.repetitions.map(({ testId, key, label, primaryMetricId, selectedIds, statistics }) => ({ testId, key, label, primaryMetricId, selectedIds, statistics })),
       results: [...report.projects
         .flatMap((test) => test.metrics).filter(d=>!s.imtpTimeResults.some(t=>t.id===d.id)), ...s.imtpTimeResults]
@@ -4833,7 +4834,7 @@
   function aiMessages(kind, data) {
       return [
         { role: "system", content: window.RingsideInterventions.systemPrompt + (kind === 'team' ? "\n引用已编号的队员时，请原样保留【队员01】这样的编号，不编造姓名。当前任务为团队报告，先根据analysisMode区分单次、纵向、横向。单次描述逐人成绩、分布和实际关注人数。纵向将各日期有效均值与同人配对变化分开，变化仅使用提供的配对结果和人数，缺测不算恢复。横向依据所选重点和基准比较群体代表结果；参考群体关注人数未知，不从群体等级推算。保留每项有效人数和取样方式，不把缺测当零，不编造统计检验，不把统计代表值写成一次真实个人测量。" : kind === 'horizontal' ? "\n当前任务为横向比较或群体统计报告。以 presentation.focus 为解读重点，以 presentation.activeReferenceId 指定的当前群体及 presentation.baseline 为比较依据，采用提供的统一差值；无基准时不生成相对优势或不足。使用各指标实际人数、最近可比测试／期间最佳成绩／期间均值的取样口径及来源。群体评价依据先汇总后评价的结果；数据库参照不等于常模或评价标准。不同人的差异不写成时间上的改善或下降。根据实际数值与已有评价提出具体建议，不编造统计检验或把群体参数拼成真实个人。" : kind === 'longitudinal' ? "\n当前任务为同一运动员的纵向比较。逐期对照所给统一计算结果，使用程序提供的变化值。缺测不能作为零；不得自行计算或编造显著性、p值、MDC、标准化效果量、改善方向。分清测量变化、评价条件变化和训练推断。" : "") },
-        { role: "user", content: (kind === 'team'?"生成团队解读：先讲全队的训练重点和依据。涉及训练分组时，按提供的分组说明共同练习、个人差异和例外，区分专项及位置需求，不用位置均值充当标准。使用实际有效人数，不重复描述图形外观。\n":"生成解读与干预建议：先核对 assessment 的综合判断和证据，再结合已选指标、最大力量和实际跳跃表现确定优先级。单项方向提示有冲突时解释取舍。EUR 与 CMJ–SJ 增益直接采用输入中的同一训练方向规则：EUR＞1.1 强调向心能力，EUR≤1.1 强调利用 SSC 的能力。用具体实测、发展方向、训练动作与安排、进阶和复测条件组织正文。跳跃 FVP 弹性绑定选定 SJ/CMJ 协议；冲刺 FVP 弹性绑定目标距离和适用条件。ER 比较两端等比例变化的模型响应，EN 表示响应大小。将实测和情景结果分别准确称为实测值与模型预测值；协议与假设用于核对依据，避免在正文重复泛泛的边界说明。\n") + JSON.stringify(data) },
+        { role: "user", content: (kind === 'team'?"生成团队解读：先讲全队的训练重点和依据。涉及训练分组时，按提供的分组说明共同练习、个人差异和例外，区分专项及位置需求，不用位置均值充当标准。使用实际有效人数，不重复描述图形外观。\n":"生成解读与干预建议：先核对 assessment 的综合判断和证据，再结合已选指标、最大力量和实际跳跃表现确定优先级。单项方向提示有冲突时解释取舍。EUR 与 CMJ–SJ 增益直接采用输入中的同一训练方向规则：EUR＞1.1 强调向心能力，EUR≤1.1 强调利用 SSC 的能力。用具体实测、发展方向、训练动作与安排、进阶或减量条件组织正文。跳跃 FVP 弹性绑定选定 SJ/CMJ 协议；冲刺 FVP 弹性绑定目标距离和适用条件。ER 比较两端等比例变化的模型响应，EN 表示响应大小。将实测和情景结果分别准确称为实测值与模型预测值；协议与假设用于核对依据，避免在正文重复泛泛的边界说明。\n") + JSON.stringify(data) },
       ];
   }
   async function ai() {
@@ -4888,7 +4889,7 @@
         if (pages <= 2) break;
         if (attempt === 0) {
           setAIStatus("running", "AI 正在精简训练重点", "初稿偏长，正在保留执行细节并压缩到两页 A4 内。最多再等待 300 秒。");
-          messages.push({ role: "assistant", content: validated }, { role: "user", content: "当前正文实际排版为" + pages + "页。请重写为700–1000个汉字，最多两页A4。只保留最关键的综合判断、2个训练重点及具体剂量、必要的调整条件。不降低字号、不截断内容、不加泛泛免责声明。直接返回精简后的正文。" });
+          messages.push({ role: "assistant", content: validated }, { role: "user", content: "当前正文实际排版为" + pages + "页。请重写为700–1000个汉字，最多两页A4。只保留最关键的综合判断、2个训练重点及具体剂量、必要的调整条件。不安排复测。不降低字号、不截断内容、不加泛泛免责声明。直接返回精简后的正文。" });
         }
       }
       if (pages > 2) throw Error("模型精简后仍超过两页，请重新生成或更换模型。");
@@ -5045,7 +5046,7 @@
     clone.querySelectorAll("[data-ai-generate]").forEach(button => { button.textContent = "生成 AI 综合建议"; });
     clone.querySelectorAll("[data-pdf-action]").forEach((button) => {
       button.disabled = false;
-      button.textContent = "报告 PDF";
+      (button.querySelector("[data-pdf-label]") || button).textContent = "报告 PDF";
     });
     return "<!doctype html>\n" + clone.outerHTML;
   }
@@ -5322,7 +5323,7 @@
   function setPDFStatus(busy, label = "报告 PDF") {
     document.querySelectorAll("[data-pdf-action]").forEach((button) => {
       button.disabled = busy;
-      button.textContent = label;
+      (button.querySelector("[data-pdf-label]") || button).textContent = label;
     });
   }
   async function openReportBatch() {

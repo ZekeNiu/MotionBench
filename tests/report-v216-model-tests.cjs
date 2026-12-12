@@ -74,16 +74,20 @@ test("untargeted isometric measurements retain pain and asymmetry grades without
     else {assert.equal(evaluation,"-");assert.doesNotMatch(evaluation,/达标|green/);}
   }
 });
-test("body hotspots include only recorded regions and retain zero pain and partial measurements",()=>{
+test("body hotspots require a recorded grade, retain pain and hide ungraded measurements",()=>{
   const html=V.body({neck:{status:"gray",hasMeasured:true,tests:[{value:0,missing:false}]},
     shoulder_l:{status:"gray",hasMeasured:false,tests:[{value:null,target:100,missing:true}]},
     shoulder_r:{status:"red",tests:[{value:null,pain:true,missing:true}]},
     scapula_l:{status:"gray",hasMeasured:true,tests:[{hasMeasured:true,value:null,missing:true,notes:"左侧 2 / 右侧 未测"}]},
     scapula_r:{status:"red",hasMeasured:false,tests:[{value:null,target:100}]},
-    hip_l:{status:"gray",tests:[{value:0,missing:false}]},knee_r:"green",ankle_r:"gray",trunk:{status:"green"}},"body.png");
-  assert.deepEqual([...html.matchAll(/data-region="([^"]+)"/g)].map(match=>match[1]),["neck","shoulder_r","scapula_l","hip_l","knee_r"]);
-  assert.equal((html.match(/<circle /g)||[]).length,10);assert.equal((html.match(/stroke-dasharray="4 3"/g)||[]).length,1);
-  assert.match(html,/aria-label="颈部：已测/);assert.match(html,/aria-label="左肩胛带：已测/);
+    hip_l:{status:"gray",tests:[{value:0,missing:false}]},knee_r:"green",ankle_r:"gray",trunk:{status:"green"},
+    elbow_r:{status:"neutral",hasMeasured:true,value:25},forearm_l:{status:"green",hasMeasured:false},
+    wrist_l:{status:"amber",tests:[{target:50,missing:true}]},ankle_l:{status:"gray",hasMeasured:true,value:20}},"body.png");
+  assert.deepEqual([...html.matchAll(/data-region="([^"]+)"/g)].map(match=>match[1]),["shoulder_r","knee_r"]);
+  assert.equal((html.match(/<circle /g)||[]).length,2);assert.doesNotMatch(html,/stroke-dasharray="4 3"/);
+  assert.match(html,/aria-label="右肩：预警[^"]*疼痛/);assert.match(html,/aria-label="右膝：达标/);
+  const graded=V.body({left_scapula:{status:"amber",value:0}});
+  assert.match(graded,/data-region="scapula_l"/);assert.match(graded,/stroke-dasharray="4 3"/);
   const empty=V.body({},"body.png");assert.doesNotMatch(empty,/class="viz-hotspot"|<circle |stroke-dasharray="4 3"|data-body-detail=/);assert.match(empty,/<image /);
 });
 console.log(`${passed} report v2.16 checks passed`);

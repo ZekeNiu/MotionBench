@@ -75,9 +75,10 @@ test("measured-body grades use short labels while raw FMS scores and gray reason
   assert.match(html,/预警/);assert.match(html,/参考目标 80/);assert.match(html,/2 分 · 代偿完成/);assert.match(html,/文献均值仅作参考，未设置评价区间/);assert.doesNotMatch(html,/旧严重/);assert.equal(JSON.stringify(region),before);
 });
 
-test("body amber inner circle keeps the canonical fill and only its outer tint is transparent",()=>{
+test("body uses a single solid status marker for each graded region",()=>{
   const html=V.body({neck:{status:"amber",hasMeasured:true,value:0},hip_l:{status:"green",hasMeasured:true,value:10},hip_r:{status:"red",hasMeasured:true,pain:true}},"body.png");
-  const amber=html.match(/data-region="neck"[\s\S]*?<\/g>/)[0];assert.match(amber,new RegExp(`r="32" fill="${V.C.amber}" opacity="0"`));assert.match(amber,new RegExp(`r="24" fill="${V.C.amber}" class="viz-hotspot" stroke="white"`));
-  assert.equal((html.match(/opacity="\.16"/g)||[]).length,2);assert.equal((html.match(/class="viz-hotspot"/g)||[]).length,3);
+  assert.equal((html.match(/<circle /g)||[]).length,3);
+  assert.equal((html.match(/class="viz-hotspot"/g)||[]).length,3);assert.doesNotMatch(html,/opacity=/);
+  for(const status of ["amber","green","red"])assert.ok(html.includes('fill="'+V.C[status]+'" class="viz-hotspot" stroke="white"'));
 });
 console.log(`${passed} report v2.16.1 checks passed`);

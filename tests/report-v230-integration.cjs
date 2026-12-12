@@ -47,19 +47,48 @@ async function capture(page){
   await page.evaluate(()=>document.activeElement?.blur());
   await page.evaluate(async()=>{window.scrollTo({top:0,behavior:"instant"});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
   await page.waitForTimeout(230);
-  const shot=await block.screenshot({animations:"disabled"});
+  // A font or the report sidebar may still be settling when the view
+  // changes. Keep the equality check strict after two identical frames.
+  let shot;
+  for (let i=0;i<5;i++) {
+    const current=await block.screenshot({animations:"disabled",caret:"hide"});
+    if (shot?.equals(current)) break;
+    assert.ok(i<4,"summary did not settle");
+    shot=current;
+    await page.waitForTimeout(100);
+  }
   if(process.env.MB_CAPTURE)fs.writeFileSync("output/v230/"+process.env.MB_CAPTURE+(++capture.id)+".png",shot);
   return {text:await block.innerText(),pixels:digest(shot)};
 }
 capture.id=0;
+// Only the personal closing card and the body-map markers/neutral legend changed.
+// Compare everything else at full resolution, and also compare the current
+// coach/professional views without masking any part of the summary.
+async function stableSummary(page) {
+  const style=await page.addStyleTag({content:`
+    #reportView:not([data-team="true"]) #summary #microCards > .micro-card:last-child > *,
+    #reportView:not([data-team="true"]) #bodyChart .viz-region,
+    #reportView:not([data-team="true"]) #bodyChart svg > line,
+    #summary .screen-layout + .card-foot .legend > span:has(.dot.gray) {display:none!important}
+    #summary .screen-layout + .card-foot .legend .dot.amber {visibility:hidden!important}
+  `});
+  try {return await capture(page);}
+  finally {await style.evaluate(node=>node.remove());}
+}
 async function run(browser,file,old){
   const page=await browser.newPage({viewport:{width:1440,height:1000},locale:"zh-CN"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(pathToFileURL(path.resolve(file)).href);
   const team=await seed(page);
-  const person=await capture(page);
+  // The asynchronous save toast floats over the report but is not part of it.
+  await page.addStyleTag({content:"#toast {visibility:hidden!important}"});
+  const headings=await page.locator("#microCards > .micro-card h3").allTextContents();
+  assert.equal(headings.length,4);
+  assert.equal(headings[3],old ? "优势" : "训练方向");
+  const person=await stableSummary(page);
   if(!old){
     assert.equal(await page.locator('[data-coach-mode="professional"]').getAttribute("aria-pressed"),"true");
+    const fullSummary=await capture(page);
     const result=await page.evaluate(()=>{
       const rec=App.effectiveRecord(), profile=RingsideEvaluation.serializeProfile(App.getLibrary().evaluationProfiles[0]);
       const raw=App.stats().raw.dsi;
@@ -77,7 +106,7 @@ async function run(browser,file,old){
     assert.ok(result.rejected && result.assessment);assert.equal(result.after,result.raw);
     await page.locator('[data-coach-mode="coach"]').click();
     await page.locator('[data-coach-mode="coach"][aria-pressed="true"]').waitFor();
-    assert.deepEqual(await capture(page),person);
+    assert.deepEqual(await capture(page),fullSummary);
     const html=await page.evaluate(()=>App.exportHTMLString());
     assert.equal(html.includes("合成队员2"),false);
     assert.ok(html.includes("人工复核内容"));
@@ -86,7 +115,7 @@ async function run(browser,file,old){
   const selected=await page.evaluate(async opts=>App.selectTeam(opts),team);
   assert.ok(selected,"team report not selected");
   await page.waitForFunction(()=>App.getTeam()?.people.length===3);
-  const group=await capture(page);
+  const group=await stableSummary(page);
   if(!old){
     assert.equal(await page.locator("#reportAssessment").innerText(),"");
     assert.equal(await page.locator("#reportAssessment").isVisible(),false);
@@ -110,7 +139,7 @@ async function run(browser,file,old){
     const baseline=process.argv[2];
     const old=baseline?await run(browser,baseline,true):null;
     const next=await run(browser,path.join(root,"MotionBench.html"),false);
-    if(old){assert.deepEqual(next,old);console.log("PASS identical individual and team quick summary text and pixels");}
-    console.log("summary image SHA-256",next.person.pixels,next.group.pixels);
+    if(old){assert.deepEqual(next,old);console.log("PASS matching summary text and pixels outside the personal training card and body markers");}
+    console.log("unchanged summary regions SHA-256",next.person.pixels,next.group.pixels);
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

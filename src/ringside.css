@@ -11,6 +11,7 @@
   --sidebar-bg: #f0f2f4;
   --green: #187459;
   --amber: #8a5a12;
+  --body-amber: #dba516;
   --red: #b23f3d;
   --gray: #66707b;
   --sidebar: 240px;
@@ -710,6 +711,9 @@ section {
 }
 .legend i {
   margin-right: 4px;
+}
+.legend .dot.body-amber {
+  color: var(--body-amber);
 }
 .performance-layout {
   display: flex;

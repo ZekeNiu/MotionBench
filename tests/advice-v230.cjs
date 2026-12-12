@@ -23,7 +23,8 @@ test("draft extraction handles AI and local doses without deriving actions from 
   assert.equal(c.exercise,"分腿蹲"); assert.equal(c.frequency,"每周 2 次");
   assert.equal(c.load, "RPE 6"); assert.equal(c.dose,"3 组 × 6 次");
   assert.equal(c.rest,"90 秒"); assert.equal(c.execution,"保持躯干稳定");
-  assert.equal(c.progression, "稳定后增加次数"); assert.equal(c.retest,"伸膝力量。");
+  assert.equal(c.progression, "稳定后增加次数。"); assert.equal(c.retest,undefined);
+  assert.doesNotMatch(JSON.stringify(c), /复测|伸膝力量/);
   const parsed = A.parseDraft(M.localText(fake()));
   assert.ok(parsed.some(c => c.side === "右侧" && c.load.includes("RPE") && c.dose.includes("每次10秒")));
   assert.equal(A.parseDraft("反向纵跳：跳跃高度 35 cm，等长拉 2000 N。").length,0);
@@ -123,6 +124,32 @@ test("explicit paired custom tests feed the correct side into cards and never bo
   assert.equal(cards.find(x=>x.goal==="腘绳肌离心力量")?.side,"右侧");
   assert.equal(A.audit("左侧单腿反向纵跳的跳跃高度 12 cm。右侧腘绳肌离心峰值力 300 N。",r).length,0);
   assert.equal(A.audit("左侧单腿反向纵跳的跳跃高度 20 cm。右侧腘绳肌离心峰值力 500 N。",r).length,2);
+});
+test("legacy plans stay intact in storage without exposing the retired field or changing the dose", () => {
+  const old = {exercise:"提踵", dose:"3 组 × 8 次", retest:"四周后复测踝周力量。"};
+  const [saved] = A.normalize([old]);
+  assert.equal(saved.retest, old.retest);
+  assert.doesNotMatch(A.html([saved]),/复测|踝周力量/);
+  assert.match(A.html([saved]), /3 组 × 8 次/);
+  assert.doesNotMatch(JSON.stringify(A.fromPlan({items:[{actions:[old]}]})),/复测|retest/);
+  assert.doesNotMatch(JSON.stringify(I.build(fake())),/复测|retest/);
+  assert.equal(A.normalize([{}])[0].retest,undefined);
+});
+test("new AI suggestions and card extraction omit future test schedules and keep actual results", () => {
+  const paragraph = "本次复测的跳跃高度为 38 cm。重复测量有波动，先核对数据。若出现疼痛，暂停练习并请队医评估。";
+  assert.equal(I.validateAI(paragraph),paragraph);
+  const draft = "提踵：强度 自重；组次 3 组 × 8 次；4 周后复测踝周力量；要点 缓慢下放。\n" +
+    "## 复测安排\n第 4 周检查踝关节。\n## 训练调整\n动作稳定后增加 1 次。";
+  const clean = I.validateAI(draft);
+  assert.doesNotMatch(clean,/复测|检查踝关节/);
+  assert.match(clean,/缓慢下放/); assert.match(clean,/增加 1 次/);
+  const [parsed] = A.parseDraft(draft);
+  assert.equal(parsed.dose,"3 组 × 8 次");assert.equal(parsed.execution,"缓慢下放。");
+  assert.equal(I.validateAI("每周练习两次，四周后按相同流程复测，比较跳跃高度。"),"每周练习两次。");
+  assert.equal(I.validateAI("| 动作 | 复测时间 | 组次 |\n|---|---|---|\n| 深蹲 | 第4周 | 3组 |"),"| 动作 | 组次 |\n|---|---|\n| 深蹲 | 3组 |");
+  assert.equal(I.validateAI("每次 3 组。\n## 复测计划\n4 周后复测。\n若出现疼痛，请暂停训练。"),"每次 3 组。\n若出现疼痛，请暂停训练。");
+  assert.equal(I.validateAI("四周后复测，观察疼痛变化，疼痛加重时停止训练。"),"观察疼痛变化，疼痛加重时停止训练。");
+  assert.match(I.systemPrompt,/训练建议均不安排复测/);
 });
 test("generated jump terminology stays precise without renaming an athletics discipline", () => {
   const prose = I.validateAI("跳高运动员的 CMJ 跳高为 40 cm。");

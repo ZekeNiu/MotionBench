@@ -449,7 +449,7 @@
         <button type="button" data-coach-mode="professional" aria-pressed="${professional}">专业版</button>
         <button type="button" data-coach-mode="coach" aria-pressed="${!professional}">教练版</button>
       </div>
-      <details class="mb-coach-options"><summary>成绩表设置</summary><div data-coach-options></div></details>
+      <details class="mb-coach-options"><summary><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Zm7 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Z"/></svg>成绩表设置</summary><div data-coach-options></div></details>
     </div>`;
     const tables = !professional || settings.showTable ? results(report, settings) : "";
     return controls + tables + (professional ? root.RingsideReport.render(report) : "");

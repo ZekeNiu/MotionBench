@@ -149,6 +149,27 @@
       speedReference: buildSpeedReference(snapshot, results),
     };
   }
+  // This is the short form of the same finding shown in the detailed report.
+  // Do not turn a good score, a ratio or an ungraded result into a deficit.
+  function trainingDirection(record, stats) {
+    const assessment = global.MBAssessment;
+    if (!assessment || !stats.validTests?.size)
+      return { focus: "待确定", note: "本次尚无有效测试成绩。" };
+    const { primary, secondary, maintain, review } = assessment.analyze(record, stats);
+    const pain = review.find(note => note.includes("疼痛"));
+    if (pain || global.RingsideInterventions?.needsReview(record))
+      return { focus: "先核对训练限制", note: pain || "结合本次症状和训练限制，再确定训练重点。" };
+    const title = item => item.id === "rapidForce" ? "快速发力能力" : assessment.directionTitle(item);
+    if (primary) {
+      const other = secondary[0], keep = maintain[0];
+      const note = [other && "同时加强" + title(other), keep && "保持" + title(keep)].filter(Boolean).join("，");
+      return { focus: "提高" + title(primary), note: note ? note + "。" : primary.text };
+    }
+    if (review.length) return { focus: "待核对", note: review[0] };
+    if (maintain.length)
+      return { focus: "维持现有水平", note: "保留" + maintain.slice(0, 2).map(title).join("和") + "训练。" };
+    return { focus: "待确定", note: "目前的测试结果尚不足以确定训练重点。" };
+  }
   function summary(report) {
     const { record, stats: s } = report;
     const detailText = (item) => {
@@ -197,17 +218,8 @@
         items.length ? status : "gray",
       );
     }
-    const advantage = {...s.advantages, items:s.advantages.items.filter(item=>!item.relative)};
-    html += card(
-      "优势",
-      advantage.items.length ? advantage.items.length + "<small> 项</small>" : "待评价",
-      advantage.items.length
-        ? advantage.items
-            .map((x) => E(x.label || (x.ability ? T.abilityLabel(record, x.ability) : x.name)))
-            .join("、")
-        : E(advantage.reason || "暂无可判断项"),
-      !advantage.items.length ? "text gray" : "green",
-    );
+    const direction = trainingDirection(record, s);
+    html += card("训练方向", E(direction.focus), E(direction.note), "text");
     return html;
   }
   function overview(report) {
@@ -920,7 +932,7 @@
         showBand: view.bandExplicit ? view.showBand : selected.length === 1,
         showEstimate: view.showEstimate,
       };
-      const menu = `<details id="lvp-menu-${limb}" class="multi-select no-print"><summary>选择动作 ⌄</summary><div class="multi-options">${all.map((x) => `<label><input type="checkbox" aria-label="${E(x.label)}" data-lvp-limb="${limb}" data-lvp-id="${E(x.id)}" ${selected.some((item) => item.id === x.id) ? "checked" : ""}>${E(x.label)}${x.points.length ? "" : " · 未录入"}</label>`).join("")}</div></details>`;
+      const menu = `<details id="lvp-menu-${limb}" class="multi-select no-print"><summary>选择动作</summary><div class="multi-options">${all.map((x) => `<label><input type="checkbox" aria-label="${E(x.label)}" data-lvp-limb="${limb}" data-lvp-id="${E(x.id)}" ${selected.some((item) => item.id === x.id) ? "checked" : ""}>${E(x.label)}${x.points.length ? "" : " · 未录入"}</label>`).join("")}</div></details>`;
       const seriesGroups = (series) => s.repetitions.filter((g) => g.testId === series.testId && (!g.side || series.id === g.testId + g.side));
       const repeated = all.some((series) => hasStatistics(seriesGroups(series).flatMap((g) => g.statistics)));
       const loadCells = (series) => [0, 1].map((col) => seriesGroups(series).filter((g) => g.statistics[0]?.n >= 3).map((g) =>

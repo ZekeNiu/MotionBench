@@ -90,14 +90,14 @@ const artifact = (file, kind) => result.artifacts.push({ path: path.relative(roo
       assert.ok(evidence.actions.every(n => n.title && !n.h3 && n.size === "15px")); assert.equal(evidence.jump.charts, 1); assert.ok(evidence.jump.chart < evidence.jump.data);
       await shot("ability-actions", "#performanceDetail");
     });
-    await check("summary body and overview colors equal actual evaluation text while badge tint remains separate", async () => {
+    await check("body markers follow their own legend, overview and badges use the evaluation palette", async () => {
       const colors = await page.evaluate(() => {
         const reference = [...document.querySelectorAll('td[data-label="评价"] .pill.amber')].find(n => n.textContent.includes('关注')), ink = getComputedStyle(reference).color;
         const body = [...document.querySelectorAll('.viz-region')].find(n => JSON.parse(n.dataset.bodyDetail).status === 'amber').querySelector('.viz-hotspot');
         const overview = [...document.querySelectorAll('.card')].find(n => n.querySelector('h3')?.textContent === '运动表现概览');
-        return { ink, tint: getComputedStyle(reference).backgroundColor, dot: getComputedStyle(reference.querySelector('.dot')).backgroundColor, quick: getComputedStyle(document.querySelector('.micro-value.amber')).color, body: getComputedStyle(body).fill, bodyOpacity: getComputedStyle(body).opacity, overview: [...overview.querySelectorAll('[fill],.amber')].filter(n => getComputedStyle(n).fill === ink || n.classList.contains('amber')).map(n => n.classList.contains('amber') ? getComputedStyle(n).color : getComputedStyle(n).fill), gray: getComputedStyle(document.querySelector('td[data-label="评价"] .pill.gray')).color, vizGray: RingsideViz.C.gray };
+        return { ink, tint: getComputedStyle(reference).backgroundColor, dot: getComputedStyle(reference.querySelector('.dot')).backgroundColor, quick: getComputedStyle(document.querySelector('.micro-value.amber')).color, body: getComputedStyle(body).fill, bodyLegend: getComputedStyle(document.querySelector(".legend .body-amber")).backgroundColor, bodyOpacity: getComputedStyle(body).opacity, overview: [...overview.querySelectorAll('[fill],.amber')].filter(n => getComputedStyle(n).fill === ink || n.classList.contains('amber')).map(n => n.classList.contains('amber') ? getComputedStyle(n).color : getComputedStyle(n).fill), gray: getComputedStyle(document.querySelector('td[data-label="评价"] .pill.gray')).color, vizGray: RingsideViz.C.gray };
       });
-      assert.equal(colors.quick, colors.ink); assert.equal(colors.body, colors.ink); assert.equal(colors.dot, colors.ink); assert.equal(colors.bodyOpacity, "1");
+      assert.equal(colors.quick, colors.ink); assert.equal(colors.body, colors.bodyLegend); assert.equal(colors.dot, colors.ink); assert.equal(colors.bodyOpacity, "1");
       assert.ok(colors.overview.length); assert.ok(colors.overview.every(value => value === colors.ink)); assert.equal(colors.tint, "rgb(250, 244, 233)"); assert.equal(colors.vizGray, "#66707b"); assert.equal(colors.gray, "rgb(102, 112, 123)");
       result.colors = colors;
     });

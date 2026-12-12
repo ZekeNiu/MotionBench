@@ -121,7 +121,7 @@
       suggest(finding("jump", `${labelOf(jump)}，${statusText(jump)}。${message}`, [jump, base, efficiency]),
         jump.grade, good(base) || jumps.every(low));
     } else if (low(efficiency)) {
-      const message = good(height) ? "跳跃高度已有保障，可着重缩短起跳用时。" : "复测时同时观察起跳用时与跳跃高度。";
+      const message = good(height) ? "跳跃高度已有保障，可着重缩短起跳用时。" : "起跳时兼顾蹬伸速度与跳跃高度。";
       suggest(finding("jump", `${labelOf(efficiency)}，${statusText(efficiency)}。${message}`, [efficiency, height]), efficiency.grade);
     } else if (good(jump)) {
       keep(finding("jump", `${labelOf(jump)}，可保持起跳爆发力。`, [jump]));
@@ -134,7 +134,7 @@
     if (diverge || ungraded.length) {
       const supporting = diverge ? [lvp, max] : ungraded;
       const message = diverge ? "负重动作与等长大腿中部拉的评价不同，需分别安排练习。"
-        : "复测时可在相同负荷下比较杠铃速度。";
+        : "可结合杠铃速度选择合适的训练负荷。";
       observe(finding("lvp", `${describe(supporting)}。${message}`, supporting, "负荷与速度"));
     }
     const eur = stats.derived?.results?.find(r => r.id === "eur" && r.available);
@@ -342,15 +342,18 @@
 
   const escape = s => String(s).replace(/[&<>"']/g, c =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  function directionTitle(item) {
+    const side = item.side && (item.id.startsWith("iso_") || ["singleLegJump", "hamstringEccentric"].includes(item.id))
+      ? sideNames[item.side] : "";
+    const prefix = /^(iso_neck_|iso_trunk_)/.test(item.id) ? side.replace("侧", "向") : side;
+    return prefix + item.title;
+  }
   function render(assessment) {
     if (!assessment) return "";
     const { primary, secondary, maintain, observations, review } = assessment;
     const row = (label, item, focus = false) => {
-      const side = item.side && (item.id.startsWith("iso_") || ["singleLegJump", "hamstringEccentric"].includes(item.id))
-        ? sideNames[item.side] : "";
-      const prefix = /^(iso_neck_|iso_trunk_)/.test(item.id) ? side.replace("侧", "向") : side;
       return `<article class="mb-assessment-row${focus ? " mb-assessment-focus" : ""}" data-pdf-atomic>
-        <div class="mb-assessment-label">${label}</div><div><strong>${escape(prefix + item.title)}</strong><p>${escape(item.text)}</p></div>
+        <div class="mb-assessment-label">${label}</div><div><strong>${escape(directionTitle(item))}</strong><p>${escape(item.text)}</p></div>
       </article>`;
     };
     const sections = [["补充训练", secondary], ["维持", maintain], ["结合分析", observations]];
@@ -364,7 +367,7 @@
       <h3>能力综合判读</h3>${checks}${main}${detail}
     </section>`;
   }
-  const api = Object.freeze({ directions, dsi, analyze, render });
+  const api = Object.freeze({ directions, dsi, analyze, directionTitle, render });
   root.MBAssessment = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

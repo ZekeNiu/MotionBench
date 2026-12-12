@@ -109,7 +109,7 @@
         if (root.RingsidePDF.measureNarrative(M.textToHTML(privacy.restore(text))) <= 2) {
           return {text:privacy.restore(text),warnings:period ? root.MBAdvice.audit(text, period.record, period.stats) : []};
         }
-        messages.push({role:"assistant",content:text}, {role:"user",content:"请精简到两页 A4 以内，保留关键依据、训练优先级、侧别和剂量。"});
+        messages.push({role:"assistant",content:text}, {role:"user",content:"请精简到两页 A4 以内，保留关键依据、训练优先级、侧别、剂量和进阶条件，不安排复测。"});
       }
       throw Error("正文超过两页，请调整建议后重试");
     } finally {

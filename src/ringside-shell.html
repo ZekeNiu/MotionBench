@@ -134,8 +134,16 @@
           <div class="hero-status no-print">
             <div id="reportActions" class="report-actions" hidden>
               <span id="sampleLabel" class="pill hidden">示例</span>
-              <button id="editButton" type="button" class="icon-btn report-edit" onclick="App.editReportData()" title="编辑测试数据" aria-label="编辑测试数据"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l5 5M4 20l5-1L21 7l-5-5L4 14z"/></svg></button>
-              <details id="reportExportMenu" class="export-menu"><summary class="icon-btn" title="导出报告" aria-label="导出报告"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg></summary><div class="export-options"><button class="btn" onclick="App.previewPDF()">预览 A4 分页</button><button class="btn" data-pdf-action onclick="App.downloadPDF()">报告 PDF</button><button class="btn" onclick="App.downloadHTML()">报告 HTML（可编辑）</button><button class="btn" onclick="App.downloadJSON()">报告数据 JSON</button></div></details></div>
+              <button id="editButton" type="button" class="icon-btn report-edit" onclick="App.editReportData()" title="编辑测试数据" aria-label="编辑测试数据"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l4.6-1L20 7.6A2.85 2.85 0 0 0 16 3.5L4.9 14.9 4 20Zm10-14.5 4 4"/></svg></button>
+              <details id="reportExportMenu" class="export-menu"><summary class="icon-btn" title="导出报告" aria-label="导出报告"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>导出报告</span></summary>
+                <div class="export-options">
+                  <button class="btn" onclick="App.previewPDF()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5zM8.5 4v16M12 9h5.5M12 13h4"/></svg>预览 A4 分页</button>
+                  <button class="btn" data-pdf-action onclick="App.downloadPDF()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zm0 0v5h5M9 12h6m-6 4h4"/></svg><span data-pdf-label>报告 PDF</span></button>
+                  <button class="btn" onclick="App.downloadHTML()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm-1 4h18m-13-4v4m2 3.5L7.5 14l2.5 2.5m4-5 2.5 2.5-2.5 2.5"/></svg>报告 HTML（可编辑）</button>
+                  <button class="btn" onclick="App.downloadJSON()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1M10.5 12h3"/></svg>报告数据 JSON</button>
+                </div>
+              </details>
+            </div>
             <span id="saveStatus" class="save-status" role="status"></span><span id="pdfProgress" role="status" hidden></span>
           </div>
         </div>
@@ -165,9 +173,8 @@
               <div class="card-foot">
                 <div class="legend">
                   <span><i class="dot red"></i>预警</span
-                  ><span><i class="dot amber"></i>关注</span
-                  ><span><i class="dot green"></i>达标</span
-                  ><span><i class="dot gray"></i>已测未评</span>
+                  ><span><i class="dot amber body-amber"></i>关注</span
+                  ><span><i class="dot green"></i>达标</span>
                 </div>
               </div>
             </article>
@@ -216,7 +223,7 @@
                 <h2>解读与干预建议</h2>
               </div>
             </div>
-            <div class="row no-print"><span id="interpState" class="pill no-print" hidden></span><button id="reportNarrativeButton" type="button" class="btn small report-icon-button" aria-label="编辑解读" title="编辑解读" onclick="App.openEntry('narrative')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg></button><button id="reportAIButton" type="button" class="btn small report-icon-button report-ai-button" aria-label="生成AI分析" title="生成AI分析" onclick="App.ai()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z"/><path d="m20 2 .7 2.3L23 5l-2.3.7L20 8l-.7-2.3L17 5l2.3-.7Z"/></svg></button></div>
+            <div class="row no-print"><span id="interpState" class="pill no-print" hidden></span><button id="reportNarrativeButton" type="button" class="btn small report-icon-button" aria-label="编辑解读" title="编辑解读" onclick="App.openEntry('narrative')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l4.6-1L20 7.6A2.85 2.85 0 0 0 16 3.5L4.9 14.9 4 20Zm10-14.5 4 4"/></svg></button><button id="reportAIButton" type="button" class="btn small report-icon-button report-ai-button" aria-label="生成AI分析" title="生成AI分析" onclick="App.ai()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z"/><path d="m20 2 .7 2.3L23 5l-2.3.7L20 8l-.7-2.3L17 5l2.3-.7Z"/></svg></button></div>
           </div>
           <article class="card narrative-card">
             <div id="reportAIStatus" class="report-ai-status no-print" hidden></div>

@@ -4,14 +4,19 @@
   "use strict";
   const fields = {
     exercise: "动作名称", goal: "训练目标", side: "侧别", load: "强度", dose: "组次或时长",
-    rest: "休息", frequency: "频率与课次", execution: "动作要点", progression: "进阶或减量条件", retest: "复测安排",
+    rest: "休息", frequency: "频率与课次", execution: "动作要点", progression: "进阶或减量条件",
   };
   const keys = Object.keys(fields);
   const esc = value => String(value ?? "").replace(/[&<>"']/g,
     c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   function normalize(input) {
     return (Array.isArray(input) ? input : []).filter(card => card && typeof card === "object" && !Array.isArray(card))
-      .map(card => Object.fromEntries(keys.map(k => [k, typeof card[k] === "string" ? card[k] : ""])));
+      .map(card => {
+        const entry = Object.fromEntries(keys.map(k => [k, typeof card[k] === "string" ? card[k] : ""]));
+        // Preserve a previous version's field across edits, without showing or generating it.
+        if (typeof card.retest === "string" && card.retest) entry.retest = card.retest;
+        return entry;
+      });
   }
   const ranges = a => a.repsMin === a.repsMax ? a.repsMin : a.repsMin + "–" + a.repsMax;
   function fromPlan(plan) {
@@ -19,7 +24,8 @@
     for (const item of plan?.items || []) for (const a of item.actions || []) {
       if (a.weekly === 0 || !a.exercise) continue;
       if (a.dose) {
-        result.push({...a, frequency: a.weekly ? "每周 " + a.weekly + " 次" : ""});
+        const {retest, ...action} = a;
+        result.push({...action, frequency: a.weekly ? "每周 " + a.weekly + " 次" : ""});
         continue;
       }
       const interval = a.exercise === "直线间歇跑";
@@ -28,7 +34,7 @@
         dose: `${a.sets} 组 × ${ranges(a)} 次` + (a.holdSec ? `，每次 ${a.holdSec} 秒` : ""),
         rest: interval ? `次间 ${a.restSec} 秒，组间 3 分钟` : `${a.restSec} 秒`,
         frequency: a.weekly ? `每周 ${a.weekly} 次` : "",
-        execution: a.execution || item.note, retest: a.retest,
+        execution: a.execution || item.note,
         progression: interval ? a.progression.replace(/^组间休息3分钟。/, "") : a.progression,
       });
     }
@@ -50,9 +56,10 @@
       ["rest", /^(?:组间休息|休息|间歇|组间恢复|恢复时间)/],
       ["frequency", /^(?:频率|周频率|课次)/],
       ["execution", /^(?:执行要点|动作要点|要点)/],
-      ["progression", /^(?:进阶(?:条件)?|减量条件)/], ["retest", /^复测(?:安排)?/],
+      ["progression", /^(?:进阶(?:条件)?|减量条件)/],
     ];
-    for (const line of String(source || "").split(/\r?\n/)) {
+    const training = root.RingsideInterventions.withoutRetestPlans(String(source || ""));
+    for (const line of training.split(/\r?\n/)) {
       const match = line.trim().replace(/^(?:[-•●▪*]\s+|\d+[.)、]\s*)/, "").replace(/\*\*/g, "")
         .match(/^(?:动作[：:]\s*)?([^：:。；;]{1,46})[：:]\s*(.+)$/);
       if (!match) continue;
@@ -91,7 +98,7 @@
       const title = [card.exercise, card.side].filter(Boolean).join(" · ");
       const detail = ["load", "dose", "rest", "frequency"].filter(k => card[k])
         .map(k => `<span><b>${fields[k]}</b> ${esc(card[k])}</span>`).join("");
-      const notes = ["execution", "progression", "retest"].filter(k => card[k])
+      const notes = ["execution", "progression"].filter(k => card[k])
         .map(k => `<p><b>${fields[k]}</b> ${esc(card[k])}</p>`).join("");
       return `<article class="advice-card" data-pdf-atomic><h4>${esc(title)}</h4>` +
         (card.goal ? `<p class="advice-goal">${esc(card.goal)}</p>` : "") +
@@ -223,7 +230,7 @@
     const button = (op, label, disabled) =>
       `<button type="button" class="btn small" data-advice-op="${op}"${disabled ? " disabled" : ""}>${label}</button>`;
     const controls = keys.map(k => {
-      const long = ["execution", "progression", "retest"].includes(k);
+      const long = ["execution", "progression"].includes(k);
       const attrs = `data-advice-field="${k}" autocomplete="off"`;
       return `<label class="advice-${k}">${fields[k]}` + (long
         ? `<textarea ${attrs} rows="2">${esc(card[k])}</textarea>`
@@ -306,7 +313,7 @@
       const card = options[Number(choice.dataset.adviceChoice)];
       const next = [...current.cards];
       if (op === "replace") {
-        if (next[index].exercise && !root.confirm("替换当前动作及其剂量、执行要点和复测安排？")) return;
+        if (next[index].exercise && !root.confirm("替换当前动作及其剂量、动作要点和进阶条件？")) return;
         next[index] = card;
       } else {
         if (next.some(x => x.exercise === card.exercise && x.side === card.side) && !root.confirm("已存在同名同侧练习，仍要添加？")) return;

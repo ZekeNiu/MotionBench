@@ -1,0 +1,87 @@
+"use strict";
+// Screen controls must be accessible, remain usable on narrow screens and
+// survive reopening an editable report. Use a clean offline sample profile.
+const assert = require("node:assert/strict"), path = require("node:path"), fs = require("node:fs");
+const {pathToFileURL} = require("node:url");
+const {chromium} = require("./helpers/playwright.cjs");
+
+async function main() {
+  const browser = await chromium.launch({channel: process.env.MB_BROWSER || "chrome", headless:true});
+  const out = path.resolve(__dirname, "../output/v2301/controls/test");
+  fs.mkdirSync(out, {recursive:true});
+  try {
+    const page = await browser.newPage({locale:"zh-CN", offline:true, viewport:{width:1440,height:940}});
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.setDefaultTimeout(15000);
+    await page.goto(pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname,"../MotionBench.html"))).href);
+    await page.evaluate(async () => {
+      await App.ready;
+      if (!App.getState()) await App.importPayload(RingsideModel.recordEnvelope(RingsideModel.sampleRecord()));
+      await App.showReport(false);
+    });
+    const menu = page.locator("#reportExportMenu"), open = menu.locator(":scope > summary");
+    const settings = page.locator(".mb-coach-options > summary");
+    const checkMenu = async () => {
+      assert.equal(await menu.locator("summary svg[aria-hidden=true]").count(),1);
+      assert.equal(await menu.locator("button svg[aria-hidden=true]").count(),4);
+      assert.equal(await menu.getByRole("button",{name:"报告 PDF",exact:true}).count(),1);
+      assert.deepEqual(await menu.locator("summary,button").evaluateAll(nodes =>
+        nodes.filter(n=>{
+          const b = n.getBoundingClientRect();
+          return b.left < 0 || b.right > innerWidth + 0.5 || b.height < 34 ||
+            n.scrollWidth > n.clientWidth + 1 || !n.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+        }).map(n=>n.innerText)),[]);
+    };
+    const settle = async () => page.evaluate(async () => {
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      await Promise.allSettled(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished));
+    });
+    for (const width of [1440,980,768,650,390,320]) {
+      await page.setViewportSize({width,height:900});
+      await settle();
+      await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+      await open.focus(); await page.keyboard.press("Enter");
+      await menu.locator("button").first().waitFor();
+      await checkMenu();
+      await open.click();
+      await settings.click();
+      await page.locator(".mb-coach-options[open] form").waitFor(); await settle();
+      assert.equal(await settings.evaluate(n=>{
+        const b=n.getBoundingClientRect(),a=document.querySelector(".mb-coach-modes").getBoundingClientRect();
+        return b.left >= 0 && b.right <= innerWidth+0.5 && (a.bottom<=b.top || a.right<=b.left);
+      }),true,"settings overlap at "+width);
+      await settings.click();
+    }
+    console.log("PASS report toolbar, keyboard access, clickable export menu and coach settings at 320–1440 px");
+    await page.setViewportSize({width:1440,height:940});await settle();
+    const summary = await page.locator("#summary").innerText();
+    await page.locator('[data-coach-mode="coach"]').click();
+    await page.locator('[data-coach-mode="coach"][aria-pressed=true]').waitFor();
+    assert.equal(await page.locator("#summary").innerText(),summary);
+    await page.locator('[data-coach-mode="professional"]').click();
+    await page.locator('[data-coach-mode="professional"][aria-pressed=true]').waitFor();
+    await page.locator(".multi-select > summary").first().click();
+    assert.ok(await page.locator(".multi-select[open] input[type=checkbox]").first().isVisible());
+    await page.locator(".multi-select > summary").first().click();
+    await open.click();
+    await menu.getByRole("button",{name:"预览 A4 分页"}).click();
+    await page.locator(".mb-pdf-sheet").first().waitFor({timeout:60000});
+    assert.equal(await page.locator(".mb-pdf-sheet :is(#reportActions,.export-options,.mb-coach-tools,.report-icon-button)").count(),0);
+    await page.keyboard.press("Escape");
+    await page.locator(".mb-pdf-preview").waitFor({state:"hidden"});
+    await open.click();await checkMenu();
+    console.log("PASS coach and professional views, multi-select and PDF preview reset with no toolbars on PDF sheets");
+    const copy = path.join(out,"reopen.html");
+    fs.writeFileSync(copy,await page.evaluate(()=>App.exportHTMLString()),"utf8");
+    await page.goto(pathToFileURL(copy).href);
+    await page.waitForFunction(()=>window.App?.ready);await page.evaluate(async()=>{await App.ready;await App.showReport(false);});
+    await open.click();await checkMenu();
+    await page.emulateMedia({media:"print"});
+    assert.deepEqual(await page.locator("#reportActions,.mb-coach-tools,.report-icon-button,.lvp-controls").evaluateAll(nodes=>
+      nodes.filter(n=>n.getClientRects().length).map(n=>n.id||n.className)),[]);
+    assert.deepEqual(errors,[]);
+    console.log("PASS editable HTML reopens with all icons and a clean print projection");
+  } finally { await browser.close(); }
+}
+main().catch(e=>{ console.error(e);process.exitCode=1; });

@@ -110,7 +110,7 @@ fs.mkdirSync(out,{recursive:true});
   };
   try{
     await page.goto(pathToFileURL(file).href);await ready();
-    await check("body shows only measured regions including zero pain and a partial FMS result",async()=>{
+    await check("body shows recorded grades and pain only, keeping ungraded measurements in the record",async()=>{
       await page.evaluate(async()=>{
         await App.importPayload(RingsideModel.libraryDefaults(),"replace-library");const r=RingsideModel.defaults();r.recordId="body-empty-acceptance";r.athleteId="body-acceptance-athlete";r.athlete.name="人体圈验收（模拟）";r.demo=false;
         Object.keys(r.enabled).forEach(id=>r.enabled[id]=["iso","fms"].includes(id));await App.importPayload(RingsideModel.recordEnvelope(r));await App.showReport();
@@ -124,10 +124,11 @@ fs.mkdirSync(out,{recursive:true});
         const partial=r.data.fms.find(row=>row.bilateral);Object.assign(partial,{left:0,right:"",location:"scapula_l"});
         await App.importPayload(RingsideModel.recordEnvelope(r));await App.showReport();
       });
-      const keys=await body.locator(".viz-region").evaluateAll(nodes=>nodes.map(node=>node.dataset.region));assert.deepEqual(keys,["neck","shoulder_l","scapula_l"]);
-      assert.equal(await body.locator("circle").count(),6);assert.equal(await body.locator('line[stroke-dasharray="4 3"]').count(),1);
-      const recorded=await body.locator('[data-region="neck"]').getAttribute("data-body-detail");assert.equal(JSON.parse(recorded).hasMeasured,true);assert.equal(JSON.parse(recorded).status,"gray");
-      assert.match(await body.locator('[data-region="scapula_l"]').getAttribute("aria-label"),/已测/);await screenshot("body-recorded-regions","#bodyChart");
+      const keys=await body.locator(".viz-region").evaluateAll(nodes=>nodes.map(node=>node.dataset.region));assert.deepEqual(keys,["shoulder_l"]);
+      assert.equal(await body.locator("circle").count(),1);assert.equal(await body.locator('line[stroke-dasharray="4 3"]').count(),0);
+      const recorded=await body.locator('[data-region="shoulder_l"]').getAttribute("data-body-detail");assert.equal(JSON.parse(recorded).hasMeasured,true);assert.equal(JSON.parse(recorded).status,"red");
+      assert.deepEqual(await page.evaluate(()=>["neck","scapula_l"].map(key=>{const r=App.stats().signals.regions[key];return [r.hasMeasured,r.status]})),[[true,"gray"],[true,"gray"]]);
+      await screenshot("body-recorded-regions","#bodyChart");
     });
     await fixture();
     await check("overview shows both valid profiles first and EUR gives the intended training direction",async()=>{
@@ -139,10 +140,10 @@ fs.mkdirSync(out,{recursive:true});
     await check("body aggregates graded tests and uses the same solid amber as the global legend",async()=>{
       const body=await page.evaluate(()=>{
         const markers=[...document.querySelectorAll("#bodyChart .viz-region")],amber=markers.find(node=>JSON.parse(node.dataset.bodyDetail).status==="amber"),trunk=markers.find(node=>node.dataset.region==="trunk");
-        const inner=amber.querySelector(".viz-hotspot"),outer=amber.querySelector("circle"),dot=document.querySelector(".legend .dot.amber");
-        return {amberKey:amber.dataset.region,innerFill:getComputedStyle(inner).fill,innerOpacity:getComputedStyle(inner).opacity,outerOpacity:getComputedStyle(outer).opacity,dotFill:getComputedStyle(dot).backgroundColor,trunk:JSON.parse(trunk.dataset.bodyDetail),trunkFill:getComputedStyle(trunk.querySelector(".viz-hotspot")).fill,mixed:JSON.parse(markers.find(node=>node.dataset.region==="hip_r").dataset.bodyDetail)};
+        const inner=amber.querySelector(".viz-hotspot"),count=amber.querySelectorAll("circle").length,dot=document.querySelector(".legend .dot.amber");
+        return {amberKey:amber.dataset.region,innerFill:getComputedStyle(inner).fill,innerOpacity:getComputedStyle(inner).opacity,count,dotFill:getComputedStyle(dot).backgroundColor,trunk:JSON.parse(trunk.dataset.bodyDetail),trunkFill:getComputedStyle(trunk.querySelector(".viz-hotspot")).fill,mixed:JSON.parse(markers.find(node=>node.dataset.region==="hip_r").dataset.bodyDetail)};
       });
-      assert.equal(body.innerFill,body.dotFill);assert.equal(body.innerOpacity,"1");assert.equal(body.outerOpacity,"0");assert.equal(body.trunk.status,"green");assert.equal(body.trunk.label,"达标");assert.ok(body.trunk.tests.some(item=>item.testId==="fms"&&item.value===3&&item.status==="green"));
+      assert.equal(body.innerFill,body.dotFill);assert.equal(body.innerOpacity,"1");assert.equal(body.count,1);assert.equal(body.trunk.status,"green");assert.equal(body.trunk.label,"达标");assert.ok(body.trunk.tests.some(item=>item.testId==="fms"&&item.value===3&&item.status==="green"));
       assert.equal(body.mixed.status,"green");assert.ok(body.mixed.tests.some(item=>item.hasMeasured&&item.status==="green"));assert.ok(body.mixed.tests.some(item=>item.hasMeasured&&item.status==="gray"));result.bodyColors=body;await screenshot("body-graded-regions","#bodyChart");
     });
     await check("jump and IMTP assessments have separate cells and shared short labels without rewriting standards",async()=>{

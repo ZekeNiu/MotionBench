@@ -38,7 +38,7 @@ for name in ["ringside-calculations.js", "ringside-tests.js", "ringside-metric-s
 shell = (SRC / "ringside-shell.html").read_text(encoding="utf-8")
 assert shell.count("<!-- RINGSIDE_STYLES -->") == 1
 styles = ["ringside.css", "ringside-workflow.css", "ringside-management-refinement.css", "ringside-report-refinement.css", "ringside-generic-report-ui.css", "ringside-excel.css", "ringside-fvp.css", "ringside-longitudinal.css", "ringside-horizontal.css", "ringside-report-selection.css", "ringside-team.css", "ringside-team-selection.css",
-          "assessment.css", "team-training.css", "advice.css", "coach-view.css", "batch.css"]
+          "assessment.css", "team-training.css", "advice.css", "coach-view.css", "batch.css", "report-controls.css"]
 shell = shell.replace("<!-- RINGSIDE_STYLES -->", "<style>\n" + "\n".join((SRC / name).read_text(encoding="utf-8") for name in styles) + "\n</style>")
 assert shell.count("<!-- RINGSIDE_SCRIPTS -->") == 1
 script_tags = "\n".join("<script>\n" + code.replace("</script", "<\\/script") + "\n</script>" for code in pieces)

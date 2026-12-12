@@ -114,7 +114,7 @@ async function main() {
     });
     await check("real period edit during generation recomputes comparison and marks retained body for review", async () => {
       const before = await page.evaluate(() => ({ basis: App.getLongitudinal().basis, narrative: App.getLongitudinalDocument().narrative.text, originals: App.getLongitudinal().records.map(record => ({ id: record.recordId, narrative: record.narrative.text })) }));
-      await start("hold"); await page.locator("#editButton").click(); await page.locator(`[data-longitudinal-edit="${ids[0]}"]`).click(); await page.locator("#entryView").waitFor({ state: "visible" });
+      await start("hold"); await page.locator("#editButton").click(); await page.locator(`[data-report-source="${ids[0]}"]`).click(); await page.locator("#entryView").waitFor({ state: "visible" });
       await page.evaluate(() => App.entry("cmj")); await page.locator('[data-path="data.cmj.0.height"]').fill("50");
       result.editedPeriod = await page.evaluate(() => ({ id: App.getState().recordId, height: App.getState().data.cmj[0].height }));
       assert.equal(result.editedPeriod.id, ids[0]); assert.equal(Number(result.editedPeriod.height), 50); assert.equal(await page.evaluate(() => App.saveNow()), true);

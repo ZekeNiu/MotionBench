@@ -14,7 +14,7 @@ function finite(html) { assert.ok(!/NaN|Infinity/.test(html)); }
 test('body markers preserve region accessibility without white specular dots', () => {
   const html = V.body({ shoulder_l: { status: 'red', pain: true, tooltip: '疼痛' } });
   assert.equal((html.match(/class="viz-hotspot"/g) || []).length, 1);
-  assert.equal((html.match(/<circle /g) || []).length, 2);
+  assert.equal((html.match(/<circle /g) || []).length, 1);
   assert.equal((V.body({}).match(/<circle /g) || []).length, 0);
   assert.ok(html.includes('data-region="shoulder_l"'));
   assert.ok(html.includes('role="button" tabindex="0"'));
