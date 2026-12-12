@@ -8,6 +8,7 @@ const c = vm.createContext({ console, Intl, crypto: require("node:crypto").webcr
 for (const name of ["calc", "fvp", "sprint-fvp", "sprint-elasticity", "sources", "cpet-reference", "iso-reference", "definitions", "tests", "scoring", "model", "evaluation", "interventions", "viz", "report", "pairing", "assessment", "advice", "team-privacy"])
   vm.runInContext(fs.readFileSync(path.join(root, `src/ringside-${name}.js`), "utf8"), c, { filename: name });
 const M = c.RingsideModel, R = c.RingsideReport;
+vm.runInContext(fs.readFileSync(path.join(root,"src/ringside-sections.js"),"utf8"),c);
 vm.runInContext(fs.readFileSync(path.join(root,"src/ringside-report-owner.js"),"utf8"),c);
 c.reports=c.RingsideReportOwner.create({controllers:[c.team,c.horizontal,c.longitudinal],state:()=>c.state});
 const json = value => JSON.parse(JSON.stringify(value));
@@ -153,7 +154,7 @@ const snapshotStart = appSource.indexOf("  const snapshot = () =>"), snapshotEnd
 const transitions = [], requests = [], nodes = {};
 const element = id => nodes[id] ||= { textContent:"",innerHTML:"",innerText:"",className:"",classList:{ remove(){} },style:{},setAttribute(){},inert:false };
 Object.assign(c, { AbortController, state: fixture(), library:{ evaluationProfiles:[] }, job:null,jobSequence:0,pendingAI:null,
-  model:"synthetic-model", ui:{ sidebarCollapsed:false }, key:"", document:{ getElementById:()=>null, fonts:{ready:Promise.resolve()},activeElement:null,body:{style:{}},querySelector:()=>null },
+  model:"synthetic-model", ui:{ mode:"report", sidebarCollapsed:false }, entryTab:"narrative", key:"", document:{ getElementById:()=>null, fonts:{ready:Promise.resolve()},activeElement:null,body:{style:{}},querySelector:()=>null },
   $:element, now:()=>"2026-10-10T12:00:00.000Z", persist:()=>{c.persisted++;}, persisted:0,
   configuredAI:async()=>({ model:"synthetic-model" }),saveEditor:()=>{},openSettings:()=>{},
   isNarrativeView:()=>true,isAIView:()=>true,renderAIStatus:()=>{},focusContentTitle:()=>{},
@@ -251,9 +252,24 @@ async function main() {
     assert.equal(c.pendingAI,null);assert.equal(c.status.kind,"running");assert.equal(c.state.narrative.text,"原始人工正文");
   });
   await asyncTest("manual editing refreshes new selection binding while legacy narratives stay compatible",async()=>{
-    reset();await AI.ai();AI.applyAI();c.state.views.capabilitySelections.strength="eur";nodes.interpEditor.innerHTML="<p>重新审阅后的人工正文</p>";nodes.interpEditor.innerText="重新审阅后的人工正文";
-    AI.updateEditor();assert.equal(c.state.narrative.capabilityDirectionsBasis,AI.capabilityDirectionsBasis());assert.equal(c.state.narrative.origin,"manual");
-    reset();AI.updateEditor();assert.equal(c.state.narrative.capabilityDirectionsBasis,undefined);
+    reset();await AI.ai();AI.applyAI();
+    const original=json(c.state.narrative);
+    c.state.views.capabilitySelections.strength="eur";
+    assert.notEqual(original.capabilityDirectionsBasis,AI.capabilityDirectionsBasis());
+    nodes.interpEditor.innerHTML="<p>重新审阅后的人工正文</p>";
+    // A stale editor cannot change the record while viewing the report.
+    AI.updateEditor();assert.deepEqual(json(c.state.narrative),original);
+    c.ui.mode="entry";
+    AI.updateEditor();
+    assert.equal(c.state.narrative.text,"重新审阅后的人工正文");
+    assert.equal(c.state.narrative.capabilityDirectionsBasis,AI.capabilityDirectionsBasis());
+    assert.equal(c.state.narrative.origin,"manual");
+    reset();AI.renderNarrativeStatus();
+    nodes.trainingEditor.innerHTML="<p>人工补充的训练建议</p>";
+    AI.updateEditor();
+    assert.match(c.state.narrative.text,/原始人工正文/);
+    assert.match(c.state.narrative.text,/人工补充的训练建议/);
+    assert.equal(c.state.narrative.capabilityDirectionsBasis,undefined);
   });
   console.log(`${passed} capability direction model checks passed`);
   fs.writeFileSync(path.join(out,"ai-mock-transitions.json"),JSON.stringify({synthetic:true,externalAIRequested:false,transitions},null,2));

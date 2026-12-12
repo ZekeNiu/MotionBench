@@ -14,7 +14,7 @@
   const label = item => item.kind === "team" ? "团队报告" : `${String(item.index+1).padStart(2,"0")} · ${item.name}`;
   const filename = (item, ext) => `${String(item.index+1).padStart(2,"0")}_${stem(item.name)}${item.person?.date ? "_" + stem(item.person.date) : ""}.${ext}`;
   const errorText = e => String(e?.message || e || "操作未完成").slice(0, 220);
-  const sourceText = item => String((item.person ? item.person.record?.narrative : item.doc.narrative)?.text || "");
+  const sourceNarrative = item => (item.person ? item.person.record?.narrative : item.doc.narrative) || {};
   let checkClose;
 
   async function digest(data) {
@@ -29,8 +29,7 @@
     const {batch, detailOpen, reportScroll, ...views} = source.views || {};
     const doc = copy({...source, views});
     const people = doc.snapshot.participants || doc.snapshot.people || [];
-    // Every individual report can contain a team distribution. Replacing even
-    // one source record can therefore change every person's displayed results.
+    // A changed snapshot requires a fresh check before the batch can be shared.
     const common = await digest([root.RingsideBuild?.version, doc.configuration, doc.snapshot.fingerprint,
       doc.snapshot.profile, doc.snapshot.catalog, people.map(p => [p.athleteId, p.recordId, p.name, p.record])]);
     const teamBasis = await digest([common, doc.title, doc.narrative, views]);
@@ -56,13 +55,15 @@
       if (entry.draft) return entry.draft.basis === basis ? "review" : "changed";
       if (entry.approved) return entry.approved === basis ? "approved" : "changed";
       if (entry.basis && entry.basis !== basis) return "changed";
-      return (entry.text ?? sourceText(row)).trim() ? "review" : "empty";
+      const source = sourceNarrative(row);
+      return (entry.text ?? source.text ?? source.html ?? "").trim() ? "review" : "empty";
     }
     function material(row) {
       if (row.missing) throw Error("该运动员缺少本次测试记录。");
       const {entry, ...item} = row;
       const active = entry.draft || entry;
-      return {...item, text: active.text ?? null, origin: active.origin || "source"};
+      return {...item, text: active.text ?? null, html: typeof active.html === "string" ? active.html : "",
+        origin: active.origin || "source"};
     }
     async function commit(row, next) {
       const entries = rows.map(r => r === row ? next : r.entry).filter(entry => Object.keys(entry).length > 1);
@@ -74,12 +75,15 @@
       const text = typeof result === "string" ? result : result?.text;
       if (typeof text !== "string" || !text.trim()) throw Error("未生成有效正文。");
       const warnings = Array.isArray(result?.warnings) ? result.warnings.map(String) : [];
-      return commit(row, {...row.entry, draft: {text: text.trim(), origin, basis: row.basis, warnings}});
+      const pending = {text: text.trim(), origin, basis: row.basis, warnings};
+      if (origin === "manual" && typeof result?.html === "string") pending.html = result.html;
+      return commit(row, {...row.entry, draft: pending});
     }
     async function approve(row) {
       if (row.missing) throw Error("缺测记录不能确认。");
       const {draft, ...original} = row.entry;
       const next = draft ? {key: row.key, text: draft.text, origin: draft.origin} : original;
+      if (typeof draft?.html === "string") next.html = draft.html;
       return commit(row, {...next, basis: row.basis, approved: row.basis});
     }
     async function discard(row) {
@@ -219,7 +223,10 @@
         </div>
         <p class="batch-review-note" role="status"></p>
         <iframe class="batch-frame" sandbox="" title="报告预览"></iframe>
-        <textarea class="batch-editor" hidden aria-label="本批次报告正文" placeholder="填写数据解读与训练建议"></textarea>
+        <div class="batch-editors" hidden>
+          <label>数据解读<textarea class="batch-editor" name="interpretation" placeholder="填写数据解读"></textarea></label>
+          <label>训练建议<textarea class="batch-editor" name="training" placeholder="填写训练建议"></textarea></label>
+        </div>
       </div>
     </div>
     <footer class="batch-foot"><span class="batch-status" role="status" aria-live="polite"></span>
@@ -238,7 +245,26 @@
     dialog.innerHTML = layout();
     const $ = selector => dialog.querySelector(selector);
     const button = action => $(`[data-batch="${action}"]`);
-    const list = $(".batch-rows"), frame = $(".batch-frame"), editor = $(".batch-editor");
+    const list = $(".batch-rows"), frame = $(".batch-frame"), editors = $(".batch-editors");
+    const interpretation = $('textarea[name="interpretation"]'), training = $('textarea[name="training"]');
+    let original, sections;
+    const changed = field => field.value !== field.defaultValue;
+    const unsaved = () => editing && (changed(interpretation) || changed(training));
+    function beginEditing() {
+      const item = material(current);
+      original = item.text === null ? sourceNarrative(current) : {text:item.text, html:item.html};
+      sections = root.MBSections.split(original);
+      for (const field of [interpretation, training]) {
+        field.defaultValue = root.RingsideModel.htmlToText(sections[field.name]);
+        field.value = field.defaultValue;
+      }
+      editing = true;
+    }
+    function editedNarrative() {
+      // Reuse the original markup for the untouched section, including tables and lists.
+      const html = field => changed(field) ? root.RingsideModel.textToHTML(field.value) : sections[field.name];
+      return root.MBSections.merge(html(interpretation), html(training), original);
+    }
     const available = rows.filter(row => !row.missing), chosen = new Set(available);
     const passed = row => status(row) === "approved";
     let current = rows[0], editing = false, busy = false, shown = false;
@@ -302,8 +328,8 @@
       button("ai").disabled = locked || !canDraft || !host.ai;
       button("local").disabled = locked || !canDraft;
       frame.hidden = editing || !shown;
-      editor.hidden = !editing;
-      editor.disabled = busy;
+      editors.hidden = !editing;
+      interpretation.disabled = training.disabled = busy;
     }
     async function renderHTML(row) {
       const content = await host.html(material(row));
@@ -399,7 +425,6 @@
       catch (error) { message(errorText(error), true); }
       finally { busy = false; controller = null; update(); }
     }
-    const unsaved = () => editing && editor.value !== (material(current).text ?? sourceText(current));
     function beforeUnload(event) {
       if (unsaved()) { event.preventDefault(); event.returnValue = true; }
     }
@@ -446,13 +471,13 @@
         }
         switch (action) {
           case "edit":
-            editor.value = material(current).text ?? sourceText(current);
-            editing = true;
+            beginEditing();
             message("保存并预览后可确认，或舍弃草稿。");
             break;
           case "cancelEdit": editing = false; break;
           case "save":
-            await model.draft(current, editor.value, "manual");
+            if (!unsaved()) { editing = false; message("正文未修改。"); break; }
+            await model.draft(current, editedNarrative(), "manual");
             editing = false;
             await preview();
             message("编辑稿已保存，请核对预览。");
@@ -489,7 +514,7 @@
           case "export": await run($(".batch-format").value, selected()); break;
           case "retry": if (retry) await run(retry.action, retry.targets, retry.single); break;
         }
-      }).then(() => { if (editing) editor.focus(); });
+      }).then(() => { if (editing) interpretation.focus(); });
     });
     document.body.appendChild(dialog);
     update();

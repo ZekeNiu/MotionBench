@@ -21,7 +21,7 @@ async function seed(page) {
         r=structuredClone(r);
         Object.assign(r,{demo:false, recordId:id+"-r"+j,athleteId:id,evaluationProfileId:f.profile.id});
         Object.assign(r.athlete,{name,sex:"男",date:"2026-11-0"+(j+1),birthDate:"2000-01-01"});
-        r.narrative={text:"人工复核内容",html:"<p>人工复核内容</p>",origin:"manual",revision:2};
+        r.narrative={text:"人工复核内容\n训练建议\n分侧力量练习",html:"<p>人工复核内容</p><h3>训练建议</h3><p>分侧力量练习</p>",origin:"manual",revision:2};
         for(const k of Object.keys(r.enabled))r.enabled[k]=["iso","imtp","cmj","fms","sj","dj"].includes(k);
         r.data.cmj.forEach(t=>t.height+=i*2);
         return r;
@@ -77,8 +77,7 @@ async function capture(page){
 }
 capture.id=0;
 // Only the personal closing card and the body-map markers/neutral legend changed.
-// Compare everything else at full resolution, and also compare the current
-// coach/professional views without masking any part of the summary.
+// Compare everything else at full resolution against the 2.29.2 baseline.
 async function stableSummary(page) {
   const style=await page.addStyleTag({content:`
     #reportView:not([data-team="true"]) #summary #microCards > .micro-card:last-child > *,
@@ -90,7 +89,7 @@ async function stableSummary(page) {
   try {return await capture(page);}
   finally {await style.evaluate(node=>node.remove());}
 }
-async function run(browser,file,old,compareModes=false){
+async function run(browser,file,old,checkDetails=false){
   const page=await browser.newPage({viewport:{width:1440,height:1800},locale:"zh-CN"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(pathToFileURL(path.resolve(file)).href);
@@ -102,11 +101,14 @@ async function run(browser,file,old,compareModes=false){
   const headings=await page.locator("#microCards > .micro-card h3").allTextContents();
   assert.equal(headings.length,4);
   assert.equal(headings[3],old ? "优势" : "训练方向");
-  // Run the mode switch on a fresh, unmasked page. Adding or removing a
-  // style in the middle of a comparison repaints the body SVG, even when
-  // the report data is identical. Each comparison must use the same path.
-  if(compareModes){
-    assert.equal(await page.locator('[data-coach-mode="professional"]').getAttribute("aria-pressed"),"true");
+  // Check the unmasked summary on an independent page. Repainting an SVG
+  // after changing the comparison mask can change subpixel rasterization.
+  if(checkDetails){
+    assert.equal(await page.locator("#reportAssessment,.mb-assessment,[data-coach-mode],.mb-coach-options,.mb-coach-table").count(),0);
+    assert.equal(await page.evaluate(()=>typeof window.MBCoachView),"undefined");
+    assert.equal(await page.locator("#interpretation #narrativeView").innerText(),"人工复核内容");
+    assert.equal(await page.locator("#training #trainingView").innerText(),"分侧力量练习");
+    assert.doesNotMatch(await page.locator("#data").textContent(),/人工复核内容|分侧力量练习|综合能力判读|能力综合判读|成绩表设置|教练版/);
     const fullSummary=await capture(page);
     const initialSummaryMarkup=await page.locator("#summary").innerHTML();
     const result=await page.evaluate(()=>{
@@ -124,8 +126,15 @@ async function run(browser,file,old,compareModes=false){
     });
     assert.deepEqual(result.thresholds,{low:.5,high:.72,inclusive:true});
     assert.ok(result.rejected && result.assessment);assert.equal(result.after,result.raw);
-    await page.locator('[data-coach-mode="coach"]').click();
-    await page.locator('[data-coach-mode="coach"][aria-pressed="true"]').waitFor();
+    const details=page.locator("#performanceDetail");
+    const wasOpen=await details.evaluate(n=>n.open);
+    // Native activation keeps the summary in the same viewport, avoiding
+    // subpixel changes from scrolling the SVGs offscreen and back.
+    const toggle=()=>details.locator(":scope > summary").evaluate(node=>node.click());
+    await toggle();
+    assert.equal(await details.evaluate(n=>n.open),!wasOpen);
+    await toggle();
+    assert.equal(await details.evaluate(n=>n.open),wasOpen);
     const currentSummary=await capture(page);
     assert.equal(currentSummary.text,fullSummary.text);
     if (currentSummary.pixels!==fullSummary.pixels)
@@ -133,8 +142,8 @@ async function run(browser,file,old,compareModes=false){
     assert.deepEqual(currentSummary,fullSummary);
     const html=await page.evaluate(()=>App.exportHTMLString());
     assert.equal(html.includes("合成队员2"),false);
-    assert.ok(html.includes("人工复核内容"));
-    console.log("PASS evaluation settings, measurement preservation, single-report isolation, summary on mode change");
+    assert.ok(html.includes("人工复核内容") && html.includes("分侧力量练习"));
+    console.log("PASS evaluation settings, measurement preservation, single-report isolation, distinct narratives and summary after chart toggles");
     assert.deepEqual(errors,[]);
     await page.close();
     return;
@@ -145,8 +154,9 @@ async function run(browser,file,old,compareModes=false){
   await page.waitForFunction(()=>App.getTeam()?.people.length===3);
   const group=await stableSummary(page);
   if(!old){
-    assert.equal(await page.locator("#reportAssessment").innerText(),"");
-    assert.equal(await page.locator("#reportAssessment").isVisible(),false);
+    assert.equal(await page.locator("#reportAssessment,.mb-assessment,[data-coach-mode],.mb-coach-options,.mb-coach-table").count(),0);
+    assert.equal(await page.locator("#interpretation #narrativeView, #training #trainingView").count(),2);
+    assert.doesNotMatch(await page.locator("#interpretation,#training").allTextContents().then(t=>t.join("")),/人工复核内容|分侧力量练习/);
     assert.ok(await page.locator("[data-team-batch]").isVisible());
     assert.ok(await page.locator("[data-training-panel]").count()>0);
     const check=await page.evaluate(()=>{
@@ -162,7 +172,10 @@ async function run(browser,file,old,compareModes=false){
   return {person,group};
 }
 (async()=>{
-  const browser=await chromium.launch({channel:process.env.MB_BROWSER||"chrome",headless:true});
+  // Chrome's GPU rasterizer can round antialiased SVG marker edges differently
+  // on consecutive captures of an idle page. Use software rendering for both
+  // builds so we can compare every decoded pixel without a tolerance.
+  const browser=await chromium.launch({channel:process.env.MB_BROWSER||"chrome",headless:true,args:["--disable-gpu"]});
   try{
     const baseline=process.argv[2];
     await run(browser,path.join(root,"MotionBench.html"),false,true);

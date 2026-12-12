@@ -116,7 +116,10 @@ test("ungraded results, explicit none and missing values cannot become an automa
   assert.equal(a.primary, null);
   assert.equal(a.maintain.length, 0);
   assert.ok(find(a, "fdsi"));
-  assert.equal(A.render(analyze(fixture())), "");
+  const empty = analyze(fixture());
+  assert.equal(empty.primary, null);
+  for (const items of [empty.secondary, empty.maintain, empty.observations, empty.review])
+    assert.equal(items.length, 0);
 });
 test("bilateral weakness survives symmetry and a partially missing side never produces an asymmetry", () => {
   const r = fixture("iso");
@@ -168,9 +171,9 @@ test("an isolated outlying ratio or pain is not a muscle strength prescription",
 test("leftward and rightward trunk movements are reported as directions, not limb sides", () => {
   const r = fixture("iso");
   iso(r, "iso_trunk_rotation", { left: 200, right: 300 });
-  const html = A.render(analyze(r));
-  assert.match(html, /左向躯干旋转力量/);
-  assert.doesNotMatch(html, /左侧|右侧/);
+  const primary = analyze(r).primary;
+  assert.match(A.directionTitle(primary), /左向躯干旋转力量/);
+  assert.doesNotMatch(primary.text, /左侧|右侧/);
 });
 test("an explicitly graded asymmetry retains the movement-specific side, not a global weakness label", () => {
   const r = jumpCase(2200, 2500, 36, 4000);
@@ -233,17 +236,15 @@ test("load–velocity estimates stay labelled as estimates and require an active
   assert.equal(a.primary.id, "upperStrength");
   assert.match(a.primary.text, /预估/);
 });
-test("analysis is deterministic, preserves source records and escapes report input", () => {
+test("analysis is deterministic and does not generate a separate display panel", () => {
   const r = M.sampleRecord(), stats = M.stats(r);
   const before = JSON.stringify([r, stats]), a = A.analyze(r, stats);
   assert.equal(JSON.stringify(a), JSON.stringify(A.analyze(r, stats)));
   assert.equal(JSON.stringify([r, stats]), before);
-  const html = A.render(a);
-  assert.doesNotMatch(html, /NaN|Infinity|undefined|<script|跳高/);
-  assert.match(html, /data-pdf-section="assessment"/);
+  assert.equal(A.render, undefined);
   assert.ok(a.primary);
-  a.primary.text = "<img src=x onerror=oops()>";
-  assert.doesNotMatch(A.render(a), /<img/);
+  for (const item of [a.primary, ...a.secondary, ...a.maintain, ...a.observations])
+    assert.doesNotMatch(A.directionTitle(item) + item.text, /NaN|Infinity|undefined|<script|跳高/);
 });
 
 // Explicit custom metric bindings are exercised through the actual profile,

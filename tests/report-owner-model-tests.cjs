@@ -35,6 +35,8 @@ function harness({ actualPersist = false } = {}) {
     request:async()=>({choices:[{message:{content:"synthetic AI text"},finish_reason:"stop"}]}),showAIDraft:()=>{},
   });
   c.window = c;c.RingsideModel=c.M;
+  c.ui.mode="entry";c.entryTab="narrative";
+  vm.runInContext(source("sections"), c);
   vm.runInContext(source("calc"), c);
   vm.runInContext(source("team"), c);
   vm.runInContext(source("team-privacy"), c);

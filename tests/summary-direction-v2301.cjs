@@ -50,7 +50,7 @@ test("no usable data and disabled grading cannot prescribe a priority",()=>{
   const rec = jump(25,1600,1800);
   assert.match(summary(E.resolve({...rec,evaluationProfileId:""},null)),/待确定/);
 });
-test("side, movement direction and both-side weakness match the detailed assessment",()=>{
+test("side, movement direction and both-side weakness match the priority used for training",()=>{
   for(const [id,left,right,target,expected] of [
     ["iso_knee_flexion",110,180,150,"左侧屈膝力量"],
     ["iso_knee_extension",320,215,280,"右侧伸膝力量"],
@@ -59,8 +59,21 @@ test("side, movement direction and both-side weakness match the detailed assessm
     const rec=record("iso");
     Object.assign(rec.data.iso.find(row=>row.id===id), {left,right,target});
     assert.ok(summary(rec).includes(expected));
-    assert.ok(c.MBAssessment.render(c.MBAssessment.analyze(rec,M.stats(rec))).includes(expected));
+    const {primary} = c.MBAssessment.analyze(rec,M.stats(rec));
+    assert.equal(c.MBAssessment.directionTitle(primary),expected);
   }
+});
+test("the training card escapes both the training direction and its supporting text",()=>{
+  const assessment = c.MBAssessment;
+  const sample = jump(25,1600,1800), report = R.build(sample);
+  try {
+    const primary = {...assessment.analyze(sample, report.stats).primary, title:"<span>方向</span>", text:"<img src=x onerror=oops()>"};
+    c.MBAssessment = {...assessment, analyze:()=>({primary,secondary:[],maintain:[],review:[]})};
+    const html = R.summary(report);
+    assert.match(html,/&lt;span&gt;方向&lt;\/span&gt;/);
+    assert.match(html,/&lt;img src=x onerror=oops\(\)&gt;/);
+    assert.doesNotMatch(html,/<img|<span>方向/);
+  } finally { c.MBAssessment = assessment; }
 });
 test("current pain or training restrictions trigger review without a new prescription",()=>{
   const rec=record("iso");

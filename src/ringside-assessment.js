@@ -340,34 +340,13 @@
     };
   }
 
-  const escape = s => String(s).replace(/[&<>"']/g, c =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   function directionTitle(item) {
     const side = item.side && (item.id.startsWith("iso_") || ["singleLegJump", "hamstringEccentric"].includes(item.id))
       ? sideNames[item.side] : "";
     const prefix = /^(iso_neck_|iso_trunk_)/.test(item.id) ? side.replace("侧", "向") : side;
     return prefix + item.title;
   }
-  function render(assessment) {
-    if (!assessment) return "";
-    const { primary, secondary, maintain, observations, review } = assessment;
-    const row = (label, item, focus = false) => {
-      return `<article class="mb-assessment-row${focus ? " mb-assessment-focus" : ""}" data-pdf-atomic>
-        <div class="mb-assessment-label">${label}</div><div><strong>${escape(directionTitle(item))}</strong><p>${escape(item.text)}</p></div>
-      </article>`;
-    };
-    const sections = [["补充训练", secondary], ["维持", maintain], ["结合分析", observations]];
-    const main = (primary ? row("优先训练", primary, true) : "")
-      + sections.flatMap(([label, items]) => items.slice(0, 2).map(item => row(label, item))).join("");
-    const more = sections.flatMap(([label, items]) => items.slice(2).map(item => row(label, item)));
-    const detail = more.length ? `<details class="mb-assessment-more no-print"><summary>其余 ${more.length} 项</summary>${more.join("")}</details>` : "";
-    const checks = review.length ? `<aside class="mb-assessment-review no-print"><strong>待复核</strong>${review.map(t => `<p>${escape(t)}</p>`).join("")}</aside>` : "";
-    if (!main && !checks) return "";
-    return `<section class="mb-assessment${main ? "" : " no-print"}" data-pdf-section="assessment">
-      <h3>能力综合判读</h3>${checks}${main}${detail}
-    </section>`;
-  }
-  const api = Object.freeze({ directions, dsi, analyze, directionTitle, render });
+  const api = Object.freeze({ directions, dsi, analyze, directionTitle });
   root.MBAssessment = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -32,8 +32,8 @@ async function main() {
       const rows = Array.from({length:53}, (_,i) =>
         '<tr><td>髋关节等长外展 ' + (i + 1) + '</td><td>左右两侧</td><td>185 N</td><td>—</td><td>211 N</td><td>11/23</td><td>—</td><td>180 N</td><td>+5 N</td></tr>').join("");
       fixture.innerHTML =
-        '<section data-pdf-section="assessment"><h2>综合判读</h2><article data-pdf-atomic><p>保留当前最大力量训练量。</p></article></section>' +
-        '<article data-pdf-section="coach"><section class="test-block"><h3>具体测试结果</h3>' +
+        '<section data-pdf-section="summary"><h2>快速摘要</h2><article data-pdf-atomic><p>保留当前最大力量训练量。</p></article></section>' +
+        '<article data-pdf-section="results"><section class="test-block"><h3>具体测试结果</h3>' +
         '<table style="min-width:1250px"><thead><tr><th>指标</th><th>侧别</th><th>本次</th><th>标准</th><th>均值</th><th>名次</th><th>分布</th><th>上次</th><th>变化</th></tr></thead><tbody>' +
         rows + '</tbody></table></section><div class="no-print">内部编辑</div></article>' +
         '<section data-pdf-section="teams"><h3>训练分组</h3><p>膝关节屈肌力量组 · 2 人</p></section>' +
@@ -68,7 +68,7 @@ async function main() {
     await page.locator(".mb-pdf-preview").waitFor({state:"detached"});
     const failure = await page.evaluate(async () => {
       const fixture = document.createElement("main");
-      fixture.innerHTML = '<article data-pdf-atomic data-pdf-section="coach"><p style="position:relative;top:1030px">页脚越界</p></article>' +
+      fixture.innerHTML = '<article data-pdf-atomic data-pdf-section="results"><p style="position:relative;top:1030px">页脚越界</p></article>' +
         '<table><tbody><tr><td><strong style="white-space:nowrap">' + "数据".repeat(48) + '</strong></td><td>2 N</td></tr></tbody></table>';
       const {layoutIssues} = await RingsidePDF.preflight({},fixture);
       let message = "";

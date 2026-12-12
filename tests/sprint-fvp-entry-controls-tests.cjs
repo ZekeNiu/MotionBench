@@ -38,7 +38,7 @@ function harness(record = fixture()) {
     setPath:(key, value) => {const parts = key.split("."); let target = record; for (const part of parts.slice(0, -1)) target = target[part] ||= {}; target[parts.at(-1)] = value; counts.changes++;},
   }); c.window = c; c.draftStorage = c.sessionStorage; c.RingsideSprintFVPEntry = model.RingsideSprintFVPEntry;
   // Use the real App entry/change code; replace only rendering and browser storage boundaries.
-  for (const [start, end] of [["  function draftRecordKey(", "  function rememberInputError("], ["  function addRow(", "  function addIso("], ["  function inheritConfiguration(", "  async function createAthlete("], ['  document.addEventListener("change", (e) => {', '  $("interpEditor").addEventListener("paste",']])
+  for (const [start, end] of [["  function draftRecordKey(", "  function rememberInputError("], ["  function addRow(", "  function addIso("], ["  function inheritConfiguration(", "  async function createAthlete("], ['  document.addEventListener("change", (e) => {', '  function pasteNarrative(']])
     vm.runInContext(section(start, end), c);
   return {c, mode, messages, counts, storage, change:target => change({target})};
 }

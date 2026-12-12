@@ -84,8 +84,8 @@ async function main(){
           const messages=JSON.parse(init.body).messages;
           window.sent.push(messages);
           const team=messages[1].content.includes('"type":"team-report"');
-          const content=team ? "【队员01】优先改善快速发力。四周后复测。"+(messages.length===2?"核对同次训练情况。".repeat(900):"") :
-            "练习时保持动作幅度一致。";
+          const content=team ? "【数据解读】\n【队员01】优先改善快速发力。四周后复测。"+(messages.length===2?"核对同次训练情况。".repeat(900):"") +
+            "\n\n【训练建议】\n本组先做分腿蹲。" : "【数据解读】\n起跳用时偏长。\n\n【训练建议】\n练习时保持动作幅度一致。";
           return new Response(JSON.stringify({choices:[{message:{content},finish_reason:"stop"}]}));
         };
         await App.openSettings("ai");
@@ -105,6 +105,8 @@ async function main(){
         r.evaluationProfileId=f.profile.id;
         for(const key of Object.keys(r.enabled)) r.enabled[key]=["cmj","imtp","iso","sj"].includes(key);
         r.narrative.text="原始解读"+name;r.narrative.html=M.textToHTML(r.narrative.text);
+        r.views.coach={mode:"coach",showTable:true};
+        if(i===0)r.views.adviceCards=[{exercise:"双腿箱式深蹲",dose:"每组 5 次，共 3 组"}];
         return {id,name,profile:M.profileFromRecord(r),groupId:"bg",records:i===2?[]:[r],archived:false,deletedAt:null};
       });
       lib.activeAthleteId=lib.athletes[0].id;lib.activeRecordId=lib.athletes[0].records[0].recordId;
@@ -137,6 +139,10 @@ async function main(){
       assert.equal(/合成甲|合成乙|未测丙|birthDate|batch-record-|batch-person-/.test(JSON.stringify(audit.outgoing)),false);
       assert.match(audit.draft,/合成甲优先改善快速发力/);
       assert.doesNotMatch(audit.draft,/四周后复测/);
+      await click("edit");
+      assert.match(await page.locator('.batch-editor[name="interpretation"]').inputValue(),/合成甲优先改善快速发力/);
+      assert.equal(await page.locator('.batch-editor[name="training"]').inputValue(),"本组先做分腿蹲。");
+      await click("cancelEdit");
       for(const i of [0,1,2]){
         await page.locator('[data-batch-row="'+i+'"]').click();
         await settled();
@@ -152,7 +158,8 @@ async function main(){
     console.log("PASS frozen team, two records and one missing member, offline drafts");
     await click("approve");
     await click("edit");
-    await page.locator(".batch-editor").fill("合成甲专属复核稿。跳跃高度与相对力量结合判断。");
+    await page.locator('.batch-editor[name="interpretation"]').fill("合成甲专属复核稿。跳跃高度与相对力量结合判断。");
+    await page.locator('.batch-editor[name="training"]').fill("本次建议先安排低负荷练习。");
     await click("save");
     await click("approve");
     await click("approve");
@@ -169,7 +176,35 @@ async function main(){
     assert.equal(html.length,3);
     assert.match(html[0],/合成甲/);assert.match(html[0],/合成乙/);
     assert.match(html[1],/合成甲专属复核稿/);
-    assert.match(html[1],/<table class="mb-coach-table"/);
+    assert.match(html[1],/本次建议先安排低负荷练习/);
+    const sections=await page.evaluate(files=>files.map(file=>{
+      const doc=new DOMParser().parseFromString(file,"text/html");
+      return {
+        ids:[...doc.querySelectorAll("#reportView > section")].map(s=>s.id),
+        figures:doc.querySelectorAll("#data .test-block .chart-wrap svg").length,
+        removed:doc.querySelectorAll("#reportAssessment,.mb-coach-table,.mb-coach-tools,[data-coach-mode]").length,
+        teamArea:doc.querySelectorAll("#training #teamTrainingContent").length,
+        teamGroups:[...doc.querySelectorAll("#training #teamTrainingContent .mb-training-card .test-title h4")].map(h=>h.textContent),
+        misplaced:doc.querySelectorAll("#data .mb-training,#data .advice-card").length,
+        interpretation:doc.querySelector("#interpretation #narrativeView")?.textContent,
+        training:doc.querySelector("#training #trainingView")?.textContent,
+        cards:doc.querySelector("#training #adviceCardView")?.textContent
+      };
+    }),html);
+    for(const part of sections){
+      assert.deepEqual(part.ids,["summary","data","interpretation","training"]);
+      assert.equal(part.removed,0);
+      assert.equal(part.misplaced,0);
+    }
+    assert.deepEqual(sections.map(part=>part.teamArea),[1,0,0]);
+    assert.ok(sections[0].teamGroups.length>0);
+    assert.ok(sections[1].figures>0 && sections[2].figures>0);
+    assert.match(sections[1].interpretation,/合成甲专属复核稿/);
+    assert.doesNotMatch(sections[1].interpretation,/先安排低负荷练习|箱式深蹲/);
+    assert.match(sections[1].training,/先安排低负荷练习/);
+    assert.doesNotMatch(sections[1].training,/合成甲专属复核稿/);
+    assert.match(sections[1].cards,/双腿箱式深蹲/);
+    assert.doesNotMatch(html[2],/先安排低负荷练习|双腿箱式深蹲/);
     assert.doesNotMatch(html[1],/合成乙|未测丙|batch-record-1|原始解读|<script\b/);
     assert.doesNotMatch(html[2],/合成甲|未测丙|batch-record-0|原始解读|<script\b/);
     const viewer=await context.newPage();
@@ -177,11 +212,25 @@ async function main(){
     await viewer.selectOption("select","1");
     const frame=viewer.frameLocator("iframe");
     await frame.locator("#narrativeView").filter({hasText:"合成甲专属复核稿"}).waitFor({timeout:10000});
-    assert.ok(await frame.locator(".mb-coach-table").count()>0);
+    await frame.locator("#trainingView").filter({hasText:"先安排低负荷练习"}).waitFor({timeout:10000});
+    assert.ok(await frame.locator("#data .test-block .chart-wrap svg").count()>0);
     await viewer.selectOption("select","2");
     await frame.locator("#reportTitle").filter({hasText:"合成乙"}).waitFor({timeout:10000});
     await viewer.close();
     console.log("PASS three separate HTML files, athlete isolation and merged offline switching");
+    await page.evaluate(()=>{
+      const capture=window.html2canvas;
+      window.batchPages=[];
+      window.html2canvas=(node,options)=>{
+        window.batchPages.push({
+          headings:[...node.querySelectorAll(".section-number")].map(el=>el.textContent.trim()),
+          trainingGroups:[...node.querySelectorAll('.test-title[data-pdf-narrative-section="training"] h4')].map(h=>h.textContent),
+          actions:node.querySelectorAll(".advice-card").length,
+          text:node.textContent
+        });
+        return capture(node,options);
+      };
+    });
     const pdf=unpack(await exportAs("pdf"));
     assert.equal(pdf.length,3);
     const pages=pdf.map(bytes=>{
@@ -190,6 +239,20 @@ async function main(){
       return bytes.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length||0;
     });
     assert.ok(pages.every(n=>n>0));
+    const captured=await page.evaluate(()=>window.batchPages);
+    assert.equal(captured.length,pages.reduce((a,b)=>a+b,0));
+    const byReport=pages.map(n=>captured.splice(0,n));
+    const teamPages=byReport[0];
+    const start=teamPages.findIndex(p=>p.headings.includes("04"));
+    assert.ok(start>=0);
+    assert.equal(teamPages.slice(0,start).some(p=>p.trainingGroups.length),false);
+    assert.deepEqual(teamPages.slice(start).flatMap(p=>p.trainingGroups),sections[0].teamGroups);
+    assert.equal(byReport.slice(1).flat().some(p=>p.trainingGroups.length),false);
+    const personal=byReport[1];
+    assert.deepEqual(personal.flatMap(p=>p.headings),["01","02","03","04"]);
+    assert.equal(personal.reduce((sum,p)=>sum+p.actions,0),1);
+    const body=personal.map(p=>p.text).join("");
+    assert.ok(body.includes("合成甲专属复核稿") && body.includes("先安排低负荷练习") && body.includes("双腿箱式深蹲"));
     console.log("PASS real PDF ZIP, team and individual page counts "+pages.join(", "));
     await click("close");
     const after=await page.evaluate(async()=>Promise.all([0,1].map(i=>App.getRepository().loadRecord("batch-record-"+i))));

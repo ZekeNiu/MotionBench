@@ -1307,6 +1307,42 @@ td .pill {
   background: #fff;
   border: 0;
 }
+/* Only the two authored sections use these subheadings and empty states. */
+.narrative-card .narrative > :last-child { margin-bottom: 0; }
+.narrative-card .narrative > :is(h2,h3) {
+  color: var(--report-chart-accent, var(--blue));
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--line);
+  margin: 22px 0 12px;
+  padding: 8px 14px;
+  border-radius: 6px 6px 0 0;
+  font-size: 1.1em;
+  line-height: 1.55;
+  font-weight: 650;
+}
+.narrative-card .narrative > :is(h2,h3):first-child { margin-top: 0; }
+.narrative-card .narrative > h4 { margin: 16px 0 4px; font-size: 1em; }
+.narrative-card .narrative > h4:first-child { margin-top: 0; }
+#teamTrainingContent:empty,
+#reportView .narrative-card:has(.narrative:empty):not(:has(.report-ai-status:not([hidden]), #adviceCardView:not(:empty))) {
+  display: none;
+}
+#narrativeEditorPanel .section-editor-title {
+  font-size: 16px;
+  color: var(--ink);
+  margin: 20px 0 8px;
+}
+#narrativeEditorPanel .editor {
+  min-height: 160px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 14px 16px;
+  scroll-margin-top: 96px;
+}
+#narrativeEditorPanel .editor:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-soft);
+}
 .workspace-view {
   margin-top: 0;
 }
