@@ -69,6 +69,23 @@ jobs:
           $env:MOTIONBENCH_EXECUTABLE = (Resolve-Path 'output/release/2.30.1-local/desktop/win-unpacked/MotionBench.exe').Path
           node tests/desktop-smoke.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Validate desktop channel metadata against the actual installer
+        shell: pwsh
+        run: |
+          @'
+          const fs = require("node:fs"), crypto = require("node:crypto"), assert = require("node:assert/strict");
+          const { validateUpdateInfo } = require("./desktop/update-service.cjs");
+          const dir = "output/release/2.30.1-local/desktop/";
+          const info = validateUpdateInfo(require("js-yaml").load(fs.readFileSync(dir+"desktop.yml", "utf8")));
+          assert.equal(info.version, "2.30.1-desktop.1");
+          const setup = fs.readFileSync(dir+info.filename);
+          assert.equal(info.size, setup.length);
+          assert.equal(info.sha512, crypto.createHash("sha512").update(setup).digest("base64"));
+          console.log("Verified", info.filename, info.size, info.sha512);
+          '@ | node
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item MotionBench.html output/release/2.30.1-local/desktop/
+          Copy-Item output/release/2.30.1-local/desktop/win-unpacked/resources/app.asar output/release/2.30.1-local/desktop/
       - name: Keep verified packages separate from test evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -78,6 +95,8 @@ jobs:
             output/release/2.30.1-local/desktop/MotionBench-*-Portable-x64.exe
             output/release/2.30.1-local/desktop/MotionBench-*-Setup-x64.exe.blockmap
             output/release/2.30.1-local/desktop/desktop.yml
+            output/release/2.30.1-local/desktop/MotionBench.html
+            output/release/2.30.1-local/desktop/app.asar
           if-no-files-found: error
           retention-days: 14
       - name: Preserve synthetic verification artifacts
@@ -90,3 +109,68 @@ jobs:
             output/release/2.30.1-local/package-check.json
           if-no-files-found: warn
           retention-days: 14
+
+  publish:
+    needs: verify
+    if: >-
+      github.repository == 'ZekeNiu/MotionBench' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release MotionBench 2.30.1-desktop.1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: v2.30.1-desktop.1
+    steps:
+      - name: Publish only the verified Windows files from this run
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh run download "$GITHUB_RUN_ID" -n "MotionBench-Windows-x64-$GITHUB_RUN_NUMBER" -D packages
+          cd packages
+          setup="MotionBench-${TAG#v}-Setup-x64.exe"
+          files=("$setup" "$setup.blockmap" "MotionBench-${TAG#v}-Portable-x64.exe" desktop.yml MotionBench.html app.asar)
+          for f in "${files[@]}"; do test -s "$f" && test ! -L "$f" || exit 1; done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          files+=(SHA256SUMS.txt)
+          gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "MotionBench 2.30.1" \
+            --notes '个人报告新增教练版成绩对照表和综合判读。人体图只保留有评价依据的红、黄、绿色标记，快速摘要末卡改为训练方向。训练建议取消复测安排，优化图标、菜单和窄屏操作。已安装桌面版可在应用中检查更新，手动安装请选择 Setup-x64.exe。' "${files[@]}"
+          repo="repos/$GH_REPO/releases"
+          id=$(gh api "$repo?per_page=10" | jq -er --arg tag "$TAG" '.[] | select(.draft and .tag_name == $tag) | .id')
+          gh api "$repo/$id/assets" > ../assets.json
+          for f in "${files[@]}"; do
+            digest=$(jq -er --arg f "$f" '.[] | select(.name == $f and .state == "uploaded") | .digest' ../assets.json)
+            test "$digest" = "sha256:$(sha256sum "$f" | cut -d' ' -f1)"
+          done
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh api -X PATCH "$repo/$id" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$GITHUB_SHA"
+
+  check-channel:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Verify public update discovery and installer checksum with the desktop provider
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          setup=MotionBench-2.30.1-desktop.1-Setup-x64.exe
+          curl --retry 5 --retry-all-errors -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v2.30.1-desktop.1/$setup" -o "$setup"
+          for attempt in {1..10}; do
+            if node scripts/check-desktop-release-channel.cjs --installer "$setup" --output output/channel.json; then
+              node -e "console.log(require('./output/channel.json').installer)"
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
