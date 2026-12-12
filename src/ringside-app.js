@@ -892,8 +892,8 @@
     return projects.sort((a,b) => ranks.get(a.id)-ranks.get(b.id));
   }
   function entryTabs() {
-    if(reports.active())return [["narrative","解读与干预建议"]];
-    return [["athlete", "本次背景"], ["plan", "测试项目与标准"], ...orderedEntryProjects().map(t=>[t.id,t.name]), ["review", "核对本次结果"], ["narrative", "解读与干预建议"]];
+    if(reports.active())return [["narrative","数据解读与训练建议"]];
+    return [["athlete", "本次背景"], ["plan", "测试项目与标准"], ...orderedEntryProjects().map(t=>[t.id,t.name]), ["review", "核对本次结果"], ["narrative", "数据解读与训练建议"]];
   }
   function workflowSteps(step,{report=false,disabled=false}={}) {
     const names=report?["选择报告类型","选择分析方式与对象","选择测试记录","核对并查看报告"]:["选择运动员","设置本次测试","按项目录入","核对并查看报告"];
@@ -954,10 +954,10 @@
       const title=currentReportTitle();
       if($("entryIdentity"))$("entryIdentity").textContent=title;
       $("entryAthleteControls")?.replaceChildren();
-      $("entryProjectTitle").textContent="解读与干预建议";
+      $("entryProjectTitle").textContent="数据解读与训练建议";
       $("entryPrevious").disabled=true;$("entryNext").hidden=true;
       document.querySelectorAll("[data-entry-excel-action]").forEach(el=>{el.disabled=true;el.title="打开测试录入后使用 Excel";});
-      if(ui.mode==="entry")$("workspaceLabel").textContent="解读与干预建议";
+      if(ui.mode==="entry")$("workspaceLabel").textContent="数据解读与训练建议";
       return;
     }
     if (!state) return;
@@ -2473,8 +2473,7 @@
       preserveUI && ui.mode === "report" && !$("reportView").hidden;
     const previousScroll = visible ? window.scrollY : null;
     if (visible) captureReportUI();
-    $("reportAssessment").replaceChildren();
-    $("reportAssessment").hidden = true;
+    if (!team.active()) $("teamTrainingContent").replaceChildren();
     renderSelectors();
     if (reports.active()) {
       if(!horizontal.active())$("horizontalReportControls").hidden=true;
@@ -2564,10 +2563,6 @@
       `<span class="red">${E(Def.assessmentLabel("red"))}</span> · <span class="amber">${E(Def.assessmentLabel("amber"))}</span> · <span class="green">${E(Def.assessmentLabel("green"))}</span>`;
     $("directionMetrics").innerHTML = window.RingsideReport.overview(report);
   }
-  function fillAssessment(report, node) {
-    node.innerHTML = MBAssessment.render(MBAssessment.analyze(report.record, report.stats));
-    node.hidden = !node.innerHTML.trim();
-  }
   function renderDetails(report) {
     delete $("reportView").dataset.reportRecordId;
     const menus = [...document.querySelectorAll(".multi-select[open]")].map(
@@ -2578,24 +2573,7 @@
     const active = document.activeElement;
     const fvpFocus = ["data-fvp-view", "data-fvp-angle", "data-fvp-protocol", "data-capability-selection", "data-sprint-target-distance", "data-sprint-fvp-view", "data-sprint-fvp-metric"].find(attribute => active?.hasAttribute(attribute));
     const fvpFocusId = active?.dataset?.fvpId, fvpFocusValue = fvpFocus && active.getAttribute(fvpFocus);
-    fillAssessment(report, $("reportAssessment"));
-    $("detailContent").innerHTML = MBCoachView.render(report);
-    const target = state, currentView = () => state === target && !reports.active() && ui.mode === "report";
-    MBCoachView.bind($("detailContent"), report, {
-      library, loadRecord: id => repository.loadRecord(id),
-      loadSources: options => repository.loadHorizontalSources(options), isCurrent: currentView, error: toast,
-      onSave: async settings => {
-        if (!currentView()) throw Error("当前报告已切换，请重新选择参照");
-        const prior = target.views.coach;
-        target.views.coach = settings;
-        if (!await persist()) {
-          if (prior === undefined) delete target.views.coach;
-          else target.views.coach = prior;
-          throw Error("参照设置未能保存，请重试");
-        }
-        if (currentView()) renderReport();
-      }
-    });
+    $("detailContent").innerHTML = window.RingsideReport.render(report);
     reportEditControls().forEach(control=>control.dataset.reportRecordId=state.recordId);
     restoreReportEdits();
     window.RingsideReport.observeCharts($("detailContent"));
@@ -2645,13 +2623,14 @@
     $("interpUpdated").textContent = n.updated
       ? new Date(n.updated).toLocaleString("zh-CN", { hour12: false })
       : "";
-    if (document.activeElement !== $("interpEditor"))
-      $("interpEditor").innerHTML = M.sanitizeHTML(
-        n.html || M.textToHTML(n.text || ""),
-      );
-    $("narrativeView").innerHTML = n.text
-      ? M.sanitizeHTML(n.html || M.textToHTML(n.text))
-      : "";
+    const parts = MBSections.split(n);
+    $("narrativeView").innerHTML = parts.interpretation;
+    $("trainingView").innerHTML = parts.training;
+    for (const [id, content] of [["interpEditor", parts.interpretation], ["trainingEditor", parts.training]]) {
+      const editor = $(id);
+      if (document.activeElement !== editor && editor.innerHTML !== content)
+        editor.innerHTML = content;
+    }
     const owner = state;
     MBAdvice.mount(reports.active() || !owner ? null : {
       record: effectiveRecord(), narrative: n, cards: owner.views.adviceCards,
@@ -2663,19 +2642,18 @@
     });
   }
   function saveEditor() {
-    const ed = $("interpEditor");
-    if (!ed || ui.mode !== "entry" || entryTab !== "narrative") return;
-    const html = M.sanitizeHTML(ed.innerHTML);
-    if (html !== narrativeOwner().narrative.html) updateEditor();
+    if (ui.mode === "entry" && entryTab === "narrative") updateEditor();
   }
   function updateEditor() {
-    const ed = $("interpEditor"),
-      html = M.sanitizeHTML(ed.innerHTML);
     const owner = narrativeOwner();
+    if (!owner || ui.mode !== "entry" || entryTab !== "narrative") return;
+    const { html, text } = MBSections.merge($("interpEditor").innerHTML,
+      $("trainingEditor").innerHTML, owner.narrative);
+    if (html === M.sanitizeHTML(owner.narrative.html || M.textToHTML(owner.narrative.text || "")) &&
+        text === (owner.narrative.text || "")) return;
     owner.narrative = {
       ...owner.narrative,
-      html,
-      text: ed.innerText,
+      html, text,
       updated: now(),
       basis: recordBasis(),
       origin: "manual",
@@ -2686,7 +2664,7 @@
     changed(false);
   }
   function format(command, value) {
-    $("interpEditor").focus();
+    $(activeEditor).focus();
     document.execCommand(command, false, value || null);
     updateEditor();
   }
@@ -2891,7 +2869,8 @@
     });
     modal("longitudinalEditModal");return true;
   }
-  function openEntry(tab) {
+  let activeEditor = "interpEditor";
+  function openEntry(tab, section) {
     if (managementNavigationBlocked()) return false;
     if (window.RingsideManagement.beforeLeave?.("entry") === false) return false;
     if (creation?.submitting) return;
@@ -2909,6 +2888,12 @@
     closeMobileSidebar();
     window.scrollTo({ top: 0, behavior: "instant" });
     focusContentTitle();
+    if (entryTab === "narrative") {
+      activeEditor = section === "training" ? "trainingEditor" : "interpEditor";
+      const editor = $(activeEditor);
+      editor.focus({ preventScroll:true });
+      if (section === "training") editor.scrollIntoView({block:"center"});
+    }
   }
   function renderEntry() {
     if (!reports.hasContent()) return showReport();
@@ -4834,7 +4819,7 @@
   function aiMessages(kind, data) {
       return [
         { role: "system", content: window.RingsideInterventions.systemPrompt + (kind === 'team' ? "\n引用已编号的队员时，请原样保留【队员01】这样的编号，不编造姓名。当前任务为团队报告，先根据analysisMode区分单次、纵向、横向。单次描述逐人成绩、分布和实际关注人数。纵向将各日期有效均值与同人配对变化分开，变化仅使用提供的配对结果和人数，缺测不算恢复。横向依据所选重点和基准比较群体代表结果；参考群体关注人数未知，不从群体等级推算。保留每项有效人数和取样方式，不把缺测当零，不编造统计检验，不把统计代表值写成一次真实个人测量。" : kind === 'horizontal' ? "\n当前任务为横向比较或群体统计报告。以 presentation.focus 为解读重点，以 presentation.activeReferenceId 指定的当前群体及 presentation.baseline 为比较依据，采用提供的统一差值；无基准时不生成相对优势或不足。使用各指标实际人数、最近可比测试／期间最佳成绩／期间均值的取样口径及来源。群体评价依据先汇总后评价的结果；数据库参照不等于常模或评价标准。不同人的差异不写成时间上的改善或下降。根据实际数值与已有评价提出具体建议，不编造统计检验或把群体参数拼成真实个人。" : kind === 'longitudinal' ? "\n当前任务为同一运动员的纵向比较。逐期对照所给统一计算结果，使用程序提供的变化值。缺测不能作为零；不得自行计算或编造显著性、p值、MDC、标准化效果量、改善方向。分清测量变化、评价条件变化和训练推断。" : "") },
-        { role: "user", content: (kind === 'team'?"生成团队解读：先讲全队的训练重点和依据。涉及训练分组时，按提供的分组说明共同练习、个人差异和例外，区分专项及位置需求，不用位置均值充当标准。使用实际有效人数，不重复描述图形外观。\n":"生成解读与干预建议：先核对 assessment 的综合判断和证据，再结合已选指标、最大力量和实际跳跃表现确定优先级。单项方向提示有冲突时解释取舍。EUR 与 CMJ–SJ 增益直接采用输入中的同一训练方向规则：EUR＞1.1 强调向心能力，EUR≤1.1 强调利用 SSC 的能力。用具体实测、发展方向、训练动作与安排、进阶或减量条件组织正文。跳跃 FVP 弹性绑定选定 SJ/CMJ 协议；冲刺 FVP 弹性绑定目标距离和适用条件。ER 比较两端等比例变化的模型响应，EN 表示响应大小。将实测和情景结果分别准确称为实测值与模型预测值；协议与假设用于核对依据，避免在正文重复泛泛的边界说明。\n") + JSON.stringify(data) },
+        { role: "user", content: (kind === 'team'?"生成团队解读：先讲全队的训练重点和依据。涉及训练分组时，按提供的分组说明共同练习、个人差异和例外，区分专项及位置需求，不用位置均值充当标准。使用实际有效人数，不重复描述图形外观。\n":"生成数据解读与训练建议：先核对 assessment 的综合判断和证据，再结合已选指标、最大力量和实际跳跃表现确定优先级。单项方向提示有冲突时解释取舍。EUR 与 CMJ–SJ 增益直接采用输入中的同一训练方向规则：EUR＞1.1 强调向心能力，EUR≤1.1 强调利用 SSC 的能力。用具体实测、发展方向、训练动作与安排、进阶或减量条件组织正文。跳跃 FVP 弹性绑定选定 SJ/CMJ 协议；冲刺 FVP 弹性绑定目标距离和适用条件。ER 比较两端等比例变化的模型响应，EN 表示响应大小。将实测和情景结果分别准确称为实测值与模型预测值；协议与假设用于核对依据，避免在正文重复泛泛的边界说明。\n") + JSON.stringify(data) },
       ];
   }
   async function ai() {
@@ -4966,10 +4951,9 @@
       "radarChart",
       "screenItems",
       "directionMetrics",
-      "reportAssessment",
-      "detailContent",
-      "interpEditor",
-      "narrativeView",
+      "detailContent", "teamTrainingContent",
+      "interpEditor", "trainingEditor",
+      "narrativeView", "trainingView",
       "reportNav",
       "recordContext",
       "editorState",
@@ -5331,7 +5315,7 @@
       ensureExportable();
       if (!team.active() || job || pdfJob) return toast("请先等待当前任务完成");
       if (!await persist()) throw Error("请先保存当前报告");
-      await MBDelivery.open({team, download, configuredAI, request, individualFacts, aiMessages, fillSummary, fillAssessment});
+      await MBDelivery.open({team, download, configuredAI, request, individualFacts, aiMessages, fillSummary});
     } catch (error) { toast(error.message || String(error)); }
   }
   function previewPDF() { return downloadPDF(true); }
@@ -5791,7 +5775,12 @@
       markAISettingsDirty();
       return;
     }
-    if (t.id === "interpEditor") {
+    if (t.id === "interpEditor" || t.id === "trainingEditor") {
+      // Chromium leaves the first heading behind when the entire editor is cleared.
+      // Do not carry that heading into the next paragraph or interrupt an IME.
+      if (!e.isComposing && e.inputType?.startsWith("delete") && !t.textContent &&
+          t.childNodes.length === 1 && t.firstElementChild?.matches("h2,h3,h4,ol,ul"))
+        t.replaceChildren();
       updateEditor();
       return;
     }
@@ -5965,7 +5954,7 @@
       t.value = "";
     }
   });
-  $("interpEditor").addEventListener("paste", (e) => {
+  function pasteNarrative(e) {
     e.preventDefault();
     const html = e.clipboardData.getData("text/html");
     document.execCommand(
@@ -5976,7 +5965,11 @@
         : M.textToHTML(e.clipboardData.getData("text/plain")),
     );
     updateEditor();
-  });
+  }
+  for (const id of ["interpEditor", "trainingEditor"]) {
+    $(id).addEventListener("focus", () => { activeEditor = id; });
+    $(id).addEventListener("paste", pasteNarrative);
+  }
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-sprint-target-follow]")) {
       if (!state) return; (state.sprintFvpAnalysis ||= {}).targetDistanceM = "";

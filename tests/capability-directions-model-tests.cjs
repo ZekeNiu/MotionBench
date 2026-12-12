@@ -8,6 +8,7 @@ const c = vm.createContext({ console, Intl, crypto: require("node:crypto").webcr
 for (const name of ["calc", "fvp", "sprint-fvp", "sprint-elasticity", "sources", "cpet-reference", "iso-reference", "definitions", "tests", "scoring", "model", "evaluation", "interventions", "viz", "report", "pairing", "assessment", "advice", "team-privacy"])
   vm.runInContext(fs.readFileSync(path.join(root, `src/ringside-${name}.js`), "utf8"), c, { filename: name });
 const M = c.RingsideModel, R = c.RingsideReport;
+vm.runInContext(fs.readFileSync(path.join(root,"src/ringside-sections.js"),"utf8"),c);
 vm.runInContext(fs.readFileSync(path.join(root,"src/ringside-report-owner.js"),"utf8"),c);
 c.reports=c.RingsideReportOwner.create({controllers:[c.team,c.horizontal,c.longitudinal],state:()=>c.state});
 const json = value => JSON.parse(JSON.stringify(value));

@@ -271,7 +271,8 @@
     const people = model.participants || [], configuration = model.configuration || {}, risk = model.risk || {}, regions = risk.regions || [],
       summary = summaryHTML(model),
       riskRadar = radarHTML(regions, [{id:"risk",label:"需关注人数",values:regions.map(region => region.assessedCount ? region.flaggedCount : null)}], {risk:true,total:risk.total || people.length});
-    return {controls:"", summary, body:`<div class="team-radar">${riskRadar}</div><p class="team-risk-key"><span><i class="dot red"></i>预警</span><span><i class="dot amber"></i>关注</span></p>`, screenItems:print ? "" : riskLists(risk), screenPill:"各部位需关注人数", overview:overviewHTML(model,views,print), referenceLabel:model.profile?.name || configuration.profileName || "团队平均评分", legend:"", details:(print ? riskLists(risk,true) : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button><button type="button" class="btn small" data-team-batch>批量审核与导出</button></div>') + (root.MBTeamTraining?.render(model, views, print) || "") + detailsHTML(model,views,print)};
+    return {controls:"", summary, body:`<div class="team-radar">${riskRadar}</div><p class="team-risk-key"><span><i class="dot red"></i>预警</span><span><i class="dot amber"></i>关注</span></p>`, screenItems:print ? "" : riskLists(risk), screenPill:"各部位需关注人数", overview:overviewHTML(model,views,print), referenceLabel:model.profile?.name || configuration.profileName || "团队平均评分", legend:"", details:(print ? riskLists(risk,true) : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button><button type="button" class="btn small" data-team-batch>批量审核与导出</button></div>') + detailsHTML(model,views,print),
+      training:root.MBTeamTraining?.render(model, views, print) || ""};
   }
   function layout(container, {print = false} = {}) {
     if (!container) return;
@@ -325,6 +326,8 @@
     const output = render(model,{views,print:true}); container.dataset.team = "true";
     for (const [id, key] of [["microCards","summary"],["bodyChart","body"],["screenItems","screenItems"],["radarChart","overview"]]) { const node = container.querySelector("#" + id); if (node) { node.innerHTML = output[key]; if (id === "microCards") node.classList.toggle("team-summary-multiple", !!node.querySelector(".team-summary-set")); } }
     const data = container.querySelector("#detailContent,#testDetails,[data-team-details]");
+    const training = container.querySelector("#teamTrainingContent");
+    if (training) training.innerHTML = output.training || "";
     if (data) data.innerHTML = output.details;
     else { const first = container.querySelector(".team-details"); if (first) { const parent = first.parentElement; parent.querySelectorAll(".team-details,.team-risk-print").forEach(node=>node.remove()); parent.insertAdjacentHTML("beforeend",output.details); } }
     container.querySelectorAll(".team-tooltip,.team-overlay-control,.team-chart-controls,.team-comparison-controls").forEach(node=>node.remove());

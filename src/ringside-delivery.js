@@ -3,7 +3,6 @@
   // Batch rendering is deliberately detached. Never switch the active record,
   // pull latest measurements or copy live editor DOM into a shareable file.
   const template = document.getElementById("reportView").cloneNode(true);
-  const copy = v => JSON.parse(JSON.stringify(v));
   const M = root.RingsideModel;
   const titleOf = doc => doc.views.reportTitle || doc.title || "团队测试报告";
 
@@ -11,17 +10,16 @@
     const model = item.doc.snapshot, source = item.person?.record;
     if (!source || source.recordId !== item.person.recordId || source.athleteId !== item.person.athleteId)
       throw Error("本批次没有匹配的个人记录");
-    const period = root.RingsideComparison.prepareRecord(source, {
+    return root.RingsideComparison.prepareRecord(source, {
       mode: model.mode, catalog: model.catalog,
       profile: root.RingsideTeam.profileForRecord(model.profile, source)
     });
-    period.record.views.coach = root.MBCoachView.forTeam(period.report, model);
-    return period;
   }
 
   function render(item, host) {
     const {doc, kind, text} = item, model = doc.snapshot;
     const view = template.cloneNode(true), find = id => view.querySelector("#" + id);
+    root.RingsideReportAppearance.apply(view);
     view.hidden = false;
     view.removeAttribute("inert");
     view.removeAttribute("data-report-record-id");
@@ -35,33 +33,35 @@
       view.dataset.team = "true";
       view.dataset.reportKind = "team";
       for (const [id,key] of Object.entries({microCards:"summary",bodyChart:"body",screenItems:"screenItems",
-          radarChart:"overview",radarLegend:"legend",detailContent:"details"}))
+          radarChart:"overview",radarLegend:"legend",detailContent:"details",teamTrainingContent:"training"}))
         find(id).innerHTML = out[key] || "";
       find("referenceLabel").textContent = out.referenceLabel || "";
       find("screenPill").textContent = out.screenPill || "";
       find("directionMetrics").hidden = true;
-      find("reportAssessment").hidden = true;
     } else {
+      find("teamTrainingContent").remove();
       const {record, report} = individual(item);
       snapshot = record;
       snapshot.reportTitle = item.name + " · " + (item.person.date || "") + " 运动表现测试报告";
       find("directionMetrics").hidden = false;
       host.fillSummary(report, find);
-      host.fillAssessment(report, find("reportAssessment"));
-      find("detailContent").innerHTML = root.MBCoachView.render(report, {print:true});
-      const cards = root.MBAdvice.html(root.MBAdvice.normalize(record.views.adviceCards));
+      find("detailContent").innerHTML = root.RingsideReport.render(report);
+      const cards = root.MBAdvice.html(record.views.adviceCards);
       if (cards) {
-        const node = document.createElement("div");
+        const node = find("adviceCardView") || document.createElement("div");
         node.id = "adviceCardView";
         node.dataset.pdfSection = "advice";
         node.innerHTML = cards;
-        find("narrativeView").after(node);
+        find("trainingView").after(node);
       }
     }
     find("reportTitle").textContent = snapshot.reportTitle;
-    if (typeof text === "string") snapshot.narrative = {text, html:M.textToHTML(text), origin:item.origin};
-    const n = snapshot.narrative || {};
-    find("narrativeView").innerHTML = M.sanitizeHTML(n.html || M.textToHTML(n.text || ""));
+    if (typeof text === "string") snapshot.narrative = {
+      text, html: item.html ? M.sanitizeHTML(item.html) : M.textToHTML(text), origin:item.origin
+    };
+    const parts = root.MBSections.split(snapshot.narrative || {});
+    find("narrativeView").innerHTML = parts.interpretation;
+    find("trainingView").innerHTML = parts.training;
     find("aggMode").value = snapshot.mode || model.mode;
     view.querySelectorAll("details").forEach(d => d.open = true);
     return {snapshot,view};

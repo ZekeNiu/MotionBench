@@ -39,7 +39,15 @@ body:has(#batchDialog[open]) { overflow: hidden; }
 #batchDialog .batch-subject { margin-right: auto; overflow-wrap: anywhere; }
 #batchDialog .batch-review-note:not(:empty) { padding: 6px 14px; border-bottom: 1px solid var(--line); background: #fcf8ed; max-height: 14dvh; overflow: auto; }
 #batchDialog .batch-frame { width: 100%; min-height: 0; flex: 1; border: 0; background: var(--bg); }
-#batchDialog .batch-editor { margin: 14px; flex: 1; resize: none; min-height: 0; line-height: 1.8; font-size: 14px; padding: 16px; }
+#batchDialog .batch-editors:not([hidden]) {
+  display: grid; grid-template-rows: repeat(2,minmax(130px,1fr)); gap: 16px;
+  flex: 1; min-height: 0; padding: 16px; overflow-y: auto;
+}
+#batchDialog .batch-editors label {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  color: var(--ink); font-size: 14px; font-weight: 600;
+}
+#batchDialog .batch-editor { flex: 1; width: 100%; resize: none; min-height: 0; line-height: 1.8; font-size: 14px; font-weight: 400; padding: 12px; }
 #batchDialog .batch-foot { padding: 10px 20px; justify-content: space-between; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 #batchDialog .batch-status { color: var(--ink); overflow-wrap: anywhere; }
 #batchDialog .batch-error, #batchDialog .batch-row .batch-error { color: var(--red); }

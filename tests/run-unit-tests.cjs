@@ -22,7 +22,7 @@ const availableSuites = [
   "assessment-v230-model-tests.cjs",
   "batch-v230-privacy.cjs",
   "batch-v230-tests.cjs",
-  "coach-view-v230.cjs",
+  "report-sections-v2302.cjs",
   "team-training-v230-tests.cjs",
   "report-navigation-state-tests.cjs",
   "longitudinal-navigation-state-tests.cjs",

@@ -94,7 +94,7 @@
   function html(cards) {
     const entries = normalize(cards).filter(card => card.exercise.trim());
     if (!entries.length) return "";
-    return "<h3>针对性训练建议</h3>" + entries.map(card => {
+    return "<h3>训练动作</h3>" + entries.map(card => {
       const title = [card.exercise, card.side].filter(Boolean).join(" · ");
       const detail = ["load", "dose", "rest", "frequency"].filter(k => card[k])
         .map(k => `<span><b>${fields[k]}</b> ${esc(card[k])}</span>`).join("");
@@ -191,7 +191,7 @@
     if (focus && root.MBAssessment.directions) {
       for (const direction of Object.values(root.MBAssessment.directions)) {
         if (direction !== focus.title && ["首要训练方向为","首要方向是","最先发展","首要目标是","第一优先级为"].some(prefix => compact.includes(prefix + direction))) {
-          note(`正文优先安排${direction}，综合判读建议优先发展${focus.title}。请核对取舍。`);
+          note(`正文优先安排${direction}，根据本次测试结果，可优先发展${focus.title}。请核对取舍。`);
         }
       }
     }
@@ -282,7 +282,7 @@
     if (op === "draft") {
       // The parent may defer rendering while a coach types. The visible
       // editor is authoritative if extraction follows an edit immediately.
-      options = parseDraft(byId("interpEditor")?.innerText ?? narrative?.text);
+      options = parseDraft(byId("trainingEditor")?.innerText?.trim() || byId("interpEditor")?.innerText || narrative?.text);
       intro = "选择正文中要添加的动作";
     } else {
       const plan = root.RingsideInterventions.build(record);
@@ -342,7 +342,7 @@
   }
   function mount(context) {
     if (!root.document) return;
-    const editor = byId("narrativeEditorPanel"), text = byId("narrativeView");
+    const editor = byId("narrativeEditorPanel"), text = byId("trainingView");
     if (!context?.record || !editor || !text) {
       byId("adviceEditor")?.remove(); byId("adviceCardView")?.remove();
       current = null; editorKey = ""; return;

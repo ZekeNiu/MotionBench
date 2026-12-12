@@ -24,30 +24,30 @@ async function main() {
         for (const key of Object.keys(r.enabled)) r.enabled[key] = ["iso","cmj","imtp","dj"].includes(key);
         if (i === 0) {
           r.views.adviceCards = [{exercise:"单腿屈膝",dose:"3 组 × 4 次",execution:"保持动作幅度一致，组间充分休息。"}];
-          r.narrative = {html:"<p>复核训练前准备动作。</p>",text:"复核训练前准备动作。"};
+          const text = "【数据解读】\n起跳时的发力速度有待提高。\n\n【训练建议】\n热身后先练习低负荷快速起跳。";
+          r.narrative = {html:RingsideModel.textToHTML(text),text};
+          // Old display preferences may be present in a previously saved case.
+          r.views.coach = {mode:"coach",columns:["value","rank"]};
         }
         await App.importPayload(RingsideModel.recordEnvelope(RingsideModel.normalizeRecord(r)));
       }
       await App.showReport();
       return document.querySelector("#reportView .micro-cards").textContent;
     });
-    await page.locator('[data-coach-mode="coach"]').click();
-    await page.locator('[data-coach-mode="coach"][aria-pressed="true"]').waitFor();
-    await page.locator(".mb-coach-options summary").click();
-    await page.locator('.mb-coach-options select[name="scope"]').selectOption("all");
-    await page.locator('.mb-coach-form button[type="submit"]').click();
-    await page.locator("#reportView .mb-coach-spread").first().waitFor({state:"attached"});
+    assert.equal(await page.locator("#reportView :is([data-coach-mode],.mb-coach-options,.mb-coach-table,.mb-assessment-row,#reportAssessment)").count(),0);
+    assert.match(await page.locator("#narrativeView").innerText(),/起跳时的发力速度有待提高/);
+    assert.match(await page.locator("#trainingView").innerText(),/热身后先练习低负荷快速起跳/);
+    assert.equal(await page.locator("#training .advice-card").count(),1);
     await openExport(page);
     await page.locator('#reportExportMenu button[onclick="App.previewPDF()"]').click();
     await page.locator("dialog.mb-pdf-preview").waitFor();
     const view = await page.evaluate(() => {
       const content = root => ({
-        tables:root.querySelectorAll(".mb-coach-table tbody tr").length,
-        points:root.querySelectorAll(".mb-coach-spread").length,
-        findings:root.querySelectorAll(".mb-assessment-row").length,
+        sections:[...root.querySelectorAll(".section-heading .section-number")].map(el=>el.textContent.trim()),
+        details:[...root.querySelectorAll(".test-title h4")].map(el=>el.textContent.trim()),
         actions:root.querySelectorAll(".advice-card").length,
         summary:root.querySelector(".micro-cards").textContent,
-        text:root.textContent.includes("复核训练前准备动作。") && root.textContent.includes("单腿屈膝"),
+        text:["起跳时的发力速度有待提高。","热身后先练习低负荷快速起跳。","单腿屈膝"].map(t=>root.textContent.split(t).length-1),
       });
       const p = document.querySelector("dialog.mb-pdf-preview");
       return {screen:content(document.getElementById("reportView")), print:content(p),
@@ -55,7 +55,9 @@ async function main() {
     });
     assert.equal(view.screen.summary,before);
     assert.deepEqual(view.print,view.screen);
-    assert.ok(view.print.points > 0 && view.print.findings > 0 && view.print.text);
+    assert.deepEqual(view.print.sections,["01","02","03","04"]);
+    assert.ok(view.print.details.length > 0);
+    assert.deepEqual(view.print.text,[1,1,1]);
     assert.equal(view.print.actions,1);
     assert.deepEqual(view.issues,[]);
     await page.locator(".mb-pdf-bar button").last().click();
@@ -68,8 +70,10 @@ async function main() {
     assert.equal(diagnostics.bytes,bytes.length);
     assert.equal(diagnostics.pageCount,view.pages);
     assert.deepEqual(diagnostics.layoutIssues,[]);
+    assert.ok(diagnostics.rowCount > 0 && diagnostics.rowCount === diagnostics.renderedRowCount);
+    assert.ok(diagnostics.chartCount > 0 && diagnostics.chartCount === diagnostics.sourceChartCount);
     assert.deepEqual(errors,[]);
-    console.log("PASS coach A4 preview and PDF match", view.pages, "pages,", view.print.points, "distributions,", bytes.length, "bytes");
+    console.log("PASS four-section A4 preview and PDF match",view.pages,"pages,",diagnostics.rowCount,"rows,",diagnostics.chartCount,"charts,",bytes.length,"bytes");
   } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

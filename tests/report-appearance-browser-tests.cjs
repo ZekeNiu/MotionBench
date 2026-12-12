@@ -72,6 +72,15 @@ async function main(){
    const actual=await reopened.evaluate(()=>{const v=RingsideReportAppearance.project(App.getLongitudinal());return{colors:v.periods.map(p=>p.color),basis:v.basis,narrative:App.getLongitudinalDocument().narrative};});assert.deepEqual(actual,expected);await reopened.close();
   });
   await check("actual PDF redraw retains chart theme while restoring original text and surfaces without mutating facts",async()=>{
+   // Full-report screenshots can leave the viewport at the bottom. Start the
+   // export at a stable scroll position so temporary progress-bar height does
+   // not trigger a saved scroll revision during the strict document comparison.
+   await page.evaluate(async()=>{
+    window.scrollTo({top:0,behavior:"instant"});
+    App.renderReport();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   });
+   await page.waitForFunction(()=>scrollY===0 && App.getLongitudinalDocument().views.reportScroll===0);
    const before=await page.evaluate(()=>JSON.stringify({model:RingsideLongitudinal.facts(App.getLongitudinal()),doc:App.getLongitudinalDocument()}));
    const raw=await page.evaluate(async()=>Promise.all(App.getLibrary().athletes.flatMap(a=>a.records.map(r=>App.getRepository().loadRecord(r.recordId)))));
    await page.evaluate(()=>{window.__appearancePDFPages=[];const original=window.html2canvas;window.html2canvas=async function(node,...args){if(node.classList?.contains('ringside-pdf-page')){const style=getComputedStyle(node);window.__appearancePDFPages.push({theme:node.dataset.reportAppearance,ink:style.getPropertyValue('--report-appearance-ink').trim(),foreground:style.color,headings:[...node.querySelectorAll('.quality-heading,.pdf-group-heading')].map(heading=>({background:getComputedStyle(heading).backgroundColor,ink:getComputedStyle(heading.querySelector('h3')||heading).color})),numbers:[...node.querySelectorAll('.section-number')].map(number=>({foreground:getComputedStyle(number).color,background:getComputedStyle(number).backgroundColor}))});}return original.call(this,node,...args);};});

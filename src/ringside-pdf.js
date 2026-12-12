@@ -240,6 +240,11 @@
     // must never reach the document on the export clone, or opening cloned
     // details could be mistaken for user edits to the real report.
     clone.removeAttribute("id");
+    // Chart freezing removes every id before pagination. Keep the section
+    // identity on this detached copy for page breaks and text checks.
+    clone.querySelectorAll("#interpretation,#training").forEach(section => {
+      section.dataset.pdfNarrativeSection = section.id;
+    });
     clone
       .querySelectorAll(
         ".no-print,.sidebar,.app-sidebar,.modal-backdrop,.editor-toolbar,.editor-meta,.selector-bar,.section-nav,.hero-actions,.footer,.btn,.lvp-controls,.multi-select,.ai-menu,button,input,select,textarea,script,iframe,object,embed,template,[data-pdf-ignore]",
@@ -533,7 +538,7 @@
       ".section-heading,.quality-heading,.test-title,.pdf-group-heading,.capability-parameter-heading,.longitudinal-chart-title,.longitudinal-table-caption,.longitudinal-period-heading,.team-chart-caption";
     const atomicSelectors =
       ".hero,.micro-cards,.summary-grid,.stat-row,.empty,.aux-metrics,.card-foot,.longitudinal-print-panel,.longitudinal-direction-period,[data-pdf-atomic]";
-    function push(node, kind, keepWithNext) {
+    function push(node, kind, keepWithNext, origin = node) {
       if (
         !node.textContent.trim() &&
         !node.querySelector("img") &&
@@ -541,10 +546,13 @@
       )
         return;
       const copy = node.cloneNode(true);
-      const section = node.closest("[data-pdf-section]");
+      const section = origin.closest("[data-pdf-section]");
       if (section) copy.dataset.pdfSection = section.dataset.pdfSection;
-      const narrative = !!node.closest('#interpretation,[data-pdf-narrative-section]');
-      if (narrative) copy.dataset.pdfNarrative = "true";
+      const narrative = origin.closest("[data-pdf-narrative-section]");
+      if (narrative) {
+        copy.dataset.pdfNarrative = "true";
+        copy.dataset.pdfNarrativeSection = narrative.dataset.pdfNarrativeSection;
+      }
       copy.classList.add("ringside-pdf-block");
       copy.dataset.pdfBlockIndex = String(blocks.length);
       if (kind === "pair")
@@ -555,7 +563,6 @@
         element: copy,
         kind,
         keepWithNext: !!keepWithNext,
-        startsNarrative: narrative && node.matches(".section-heading"),
         group:
           node.closest(".test-block,.lvp-card,.fvp-analysis-card")?.dataset.pdfTestGroup ?? null,
       });
@@ -563,10 +570,21 @@
     function walk(node) {
       if (node.nodeType !== 1) {
         if (node.nodeType === 3 && node.textContent.trim())
-          push(element("p", "", node.textContent), "text");
+          push(element("p", "", node.textContent), "text", false, node.parentElement);
         return;
       }
       if (node.hidden || node.classList.contains("hidden")) return;
+      if (node.matches("section[data-pdf-narrative-section]")) {
+        const first = blocks.length;
+        [...node.childNodes].forEach(walk);
+        const count = blocks.length - first;
+        // An empty editor must not attach its title to the next section or
+        // the appendix. A heading typed by the author is still reader text.
+        if (count === 1 && blocks[first].element.matches(".section-heading"))
+          blocks.pop();
+        else if (count) blocks[blocks.length - 1].keepWithNext = false;
+        return;
+      }
       if (options.keepCardHead && node.matches(".card-head"))
         return push(node, "text", true);
       if (node.matches(headingSelectors) || /^H[1-6]$/.test(node.tagName))
@@ -576,7 +594,7 @@
         heading.innerHTML = node.innerHTML;
         if (node.dataset.pdfPairText !== undefined)
           heading.dataset.pdfPairText = node.dataset.pdfPairText;
-        return push(heading, "text", true);
+        return push(heading, "text", true, node);
       }
       // An expanded capability summary identifies the following parameter
       // table. Keep it with that table's first row rather than orphaning a
@@ -608,7 +626,7 @@
           const list = node.cloneNode(false);
           if (node.tagName === "OL") list.setAttribute("start", number++);
           list.append(child.cloneNode(true));
-          push(list, "text");
+          push(list, "text", false, node);
         });
         return;
       }
@@ -864,7 +882,19 @@
       last = boundary(end);
     range.setStart(first.node, first.offset);
     range.setEnd(last.node, last.offset);
-    result.append(range.cloneContents());
+    // A range within a single text node omits the surrounding emphasis or
+    // list item. Rebuild those ancestors when a narrative crosses a page.
+    let fragment = range.cloneContents();
+    if (node.hasAttribute("data-pdf-narrative")) {
+      let parent = range.commonAncestorContainer;
+      if (parent.nodeType === Node.TEXT_NODE) parent = parent.parentNode;
+      for (; parent && parent !== node; parent = parent.parentNode) {
+        const wrapper = parent.cloneNode(false);
+        wrapper.append(fragment);
+        fragment = wrapper;
+      }
+    }
+    result.append(fragment);
     return result;
   }
 
@@ -1351,7 +1381,10 @@
     return {
       add: addBlock,
       addGroup,
-      startSection() { if (content.childElementCount) newPage(); },
+      startSection() {
+        headings.length = 0;
+        if (content.childElementCount) newPage();
+      },
       finish() {
         // A section with no reader content must not leave an orphan title at
         // the bottom of the report. Empty-state content is supplied by the UI.
@@ -1538,9 +1571,12 @@
       });
       const blocks = collectBlocks(source);
       const paginator = makePaginator(stage, captured);
+      // Both narrative sections share one flow, just as in the AI page
+      // budget. Only the first populated section starts on a fresh page.
+      const firstNarrative = blocks.find(block => block.element.hasAttribute("data-pdf-narrative"));
       for (let index = 0; index < blocks.length;) {
         const block = blocks[index];
-        if (block.startsNarrative && captured.narrative?.text) paginator.startSection();
+        if (block === firstNarrative) paginator.startSection();
         if (block.group == null) {
           paginator.add(block);
           index++;
@@ -1674,13 +1710,20 @@
   function measureNarrative(html) {
     const stage = element("div", "ringside-pdf-stage"), style = element("style");
     stage.setAttribute("aria-hidden", "true"); style.textContent = CSS;
-    const section = document.getElementById("interpretation");
-    const source = cleanClone(section);
-    // Measure only the AI draft being validated, not independently edited
-    // exercise cards already saved below the narrative.
-    source.querySelectorAll('[data-pdf-section="advice"]').forEach(card => card.remove());
-    source.dataset.pdfNarrativeSection = "true";
-    source.querySelector(".narrative").innerHTML = root.RingsideModel.sanitizeHTML(html);
+    // Measure the same two headings and draft paragraphs as the final PDF.
+    // Independently edited exercise cards do not count against the AI limit.
+    const draft = root.MBSections.split(html);
+    const container = element("div");
+    for (const id of ["interpretation", "training"]) {
+      if (!draft[id]) continue;
+      const section = element("section");
+      section.id = id;
+      const body = element("div", "narrative");
+      body.innerHTML = draft[id];
+      section.append(document.getElementById(id).querySelector(".section-heading").cloneNode(true), body);
+      container.append(section);
+    }
+    const source = cleanClone(container);
     stage.append(style, source); document.body.append(stage);
     try {
       const paginator = makePaginator(stage, {});

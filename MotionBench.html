@@ -1322,6 +1322,42 @@ td .pill {
   background: #fff;
   border: 0;
 }
+/* Only the two authored sections use these subheadings and empty states. */
+.narrative-card .narrative > :last-child { margin-bottom: 0; }
+.narrative-card .narrative > :is(h2,h3) {
+  color: var(--report-chart-accent, var(--blue));
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--line);
+  margin: 22px 0 12px;
+  padding: 8px 14px;
+  border-radius: 6px 6px 0 0;
+  font-size: 1.1em;
+  line-height: 1.55;
+  font-weight: 650;
+}
+.narrative-card .narrative > :is(h2,h3):first-child { margin-top: 0; }
+.narrative-card .narrative > h4 { margin: 16px 0 4px; font-size: 1em; }
+.narrative-card .narrative > h4:first-child { margin-top: 0; }
+#teamTrainingContent:empty,
+#reportView .narrative-card:has(.narrative:empty):not(:has(.report-ai-status:not([hidden]), #adviceCardView:not(:empty))) {
+  display: none;
+}
+#narrativeEditorPanel .section-editor-title {
+  font-size: 16px;
+  color: var(--ink);
+  margin: 20px 0 8px;
+}
+#narrativeEditorPanel .editor {
+  min-height: 160px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 14px 16px;
+  scroll-margin-top: 96px;
+}
+#narrativeEditorPanel .editor:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-soft);
+}
 .workspace-view {
   margin-top: 0;
 }
@@ -4100,42 +4136,6 @@ body.sidebar-collapsed .workspace {
 .team-review-settings{margin:0}.team-review-settings>.team-selection-settings{margin-top:24px;padding-top:20px;border-top:1px solid var(--line,#dfe3e8)}
 @media(max-width:650px){.team-analysis-field{max-width:none}.team-object-list{grid-template-columns:minmax(0,1fr)}.team-object-actions>.field{flex-basis:100%}.team-date-options{gap:6px 16px}}
 
-.mb-assessment {
-  min-width: 0;
-  margin: 0 0 16px;
-  background: var(--surface, #fff);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel, 12px);
-  overflow-wrap: anywhere;
-}
-.mb-assessment > h3 { margin: 0; padding: 14px 18px; font-size: 16px; }
-.mb-assessment-row {
-  display: grid;
-  grid-template-columns: 5em minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px 18px;
-  font-size: 14px;
-  line-height: 1.6;
-  border-top: 1px solid var(--line);
-  break-inside: avoid;
-}
-.mb-assessment-label { color: var(--muted); }
-.mb-assessment-focus { background: var(--surface-soft, #f8f9fb); }
-.mb-assessment-focus .mb-assessment-label { color: var(--blue); font-weight: 600; }
-.mb-assessment-row p, .mb-assessment-review p { margin: 2px 0 0; line-height: 1.6; }
-.mb-assessment-more > summary, .mb-assessment-review {
-  padding: 10px 18px;
-  color: var(--muted);
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-}
-.mb-assessment-more > summary { cursor: pointer; }
-.mb-assessment-review strong { color: var(--amber); }
-.ringside-pdf-document .mb-assessment-row { font-size: inherit; padding: 8px 10px; }
-@media screen and (max-width: 540px) {
-  .mb-assessment-row { grid-template-columns: 1fr; gap: 2px; padding: 10px 14px; }
-}
-
 .mb-training .quality-group { overflow-wrap:anywhere; font-size:13px; line-height:1.7; }
 .mb-training-count { margin:0 0 10px; font-variant-numeric:tabular-nums; }
 .mb-training-panel { border-top:1px solid var(--line); padding:10px 0; }
@@ -4246,90 +4246,6 @@ body.sidebar-collapsed .workspace {
 }
 @media print { .advice-card { font-size:12px; padding:10px 12px; } }
 
-/* Scope the optional report controls to the data section. Comparison tables
-   keep their own styles when the PDF paginator moves them onto another page. */
-.mb-coach-tools, .mb-coach-actions, .mb-coach-checks, .mb-coach-modes {
-  display:flex; flex-wrap:wrap; align-items:center; gap:10px;
-}
-.mb-coach-tools { justify-content:space-between; margin:0 0 14px; }
-.mb-coach-tools [hidden] { display:none!important; }
-.mb-coach-modes { background:#edf2f5; padding:3px; border-radius:9px; gap:2px; }
-.mb-coach-modes button {
-  background:transparent; border:1px solid transparent; border-radius:7px;
-  color:#455867; font:inherit; font-size:13px; padding:6px 14px; cursor:pointer;
-}
-.mb-coach-modes button[aria-pressed="true"] {
-  color:#124d54; background:white; border-color:#d4e0e3; font-weight:600;
-}
-.mb-coach-tools button:disabled { opacity:.6; cursor:wait; }
-.mb-coach-options { margin:0; border:0; background:none; }
-.mb-coach-options[open] { width:100%; }
-.mb-coach-options > summary {
-  display:list-item; padding:6px 2px; font-size:13px; color:#245667;
-  font-weight:600; cursor:pointer; width:fit-content;
-}
-.mb-coach-options > summary::after { display:none; }
-.mb-coach-form {
-  display:grid; grid-template-columns:minmax(0,1fr); gap:14px;
-  margin:5px 0 0; padding:16px; border-radius:10px; border:1px solid #d7e1e5;
-  background:#fff; font-size:13px; color:#354c59;
-}
-.mb-coach-form fieldset { margin:0; padding:0; border:none; min-width:0; }
-.mb-coach-form legend { padding:0; margin-bottom:7px; font-weight:600; }
-.mb-coach-checks { gap:8px 18px; }
-.mb-coach-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(192px,100%),1fr)); gap:12px; }
-.mb-coach-form label { display:grid; gap:5px; color:inherit; font-weight:500; min-width:0; }
-.mb-coach-form label.mb-coach-checkbox { display:inline-flex; gap:6px; align-items:center; align-self:center; }
-.mb-coach-form input[type="checkbox"] { accent-color:#15666d; width:16px; height:16px; margin:0; }
-.mb-coach-form input[type="date"], .mb-coach-form select {
-  width:100%; min-width:0; max-width:100%; border:1px solid #cdd9df;
-  border-radius:7px; padding:7px 8px; background:#fff; font-size:13px; color:#263f4b;
-}
-.mb-coach-actions { justify-content:flex-end; }
-.mb-coach-actions [role="status"] { margin-right:auto; color:#954b25; }
-.mb-coach-help, .mb-coach-caption, .mb-coach-notice { margin:0; font-size:12px; line-height:1.7; color:#566f7c; }
-.mb-coach-caption, .mb-coach-notice { margin:0 0 12px; }
-.mb-coach-notice { color:#945423; }
-.mb-coach-results { min-width:0; margin-bottom:14px; }
-.mb-coach-results > .test-block { padding:18px; background:#fff; border:1px solid #dde6eb; border-radius:12px; }
-.mb-coach-wrap { min-width:0; width:100%; max-width:100%; overflow-x:auto; }
-table.mb-coach-table {
-  display:table; width:100%; table-layout:fixed; min-width:var(--coach-width,360px);
-  font-size:13px; font-variant-numeric:tabular-nums; color:#223b48; border-collapse:collapse;
-}
-.mb-coach-table thead { display:table-header-group; }
-.mb-coach-table tbody { display:table-row-group; }
-.mb-coach-table tr { display:table-row; break-inside:avoid; }
-.mb-coach-table tr > :is(th,td) {
-  display:table-cell; vertical-align:middle; border-bottom:1px solid #dfe8ea; line-height:1.6;
-  white-space:normal; text-align:right; padding:9px 7px; overflow-wrap:anywhere;
-}
-.mb-coach-table tr > :is(th,td).mb-coach-label, .mb-coach-table tr > :is(th,td).mb-coach-formula { text-align:left; }
-.mb-coach-table tr > :is(th,td).mb-coach-distribution { text-align:center; }
-.mb-coach-table tr > th { color:#4b6572; background:#f2f6f7; font-weight:600; }
-.mb-coach-table td:before { display:none; }
-.mb-coach-table td small { display:block; color:#526d76; font-size:11px; font-weight:400; }
-.mb-coach-table td.mb-coach-value { font-weight:650; color:#0d5658; }
-.mb-coach-table td small.mb-coach-pain { color:#a13a31; font-weight:600; }
-.mb-coach-spread { display:block; position:relative; margin:4px 6px; height:18px; }
-.mb-coach-spread::before {
-  content:""; display:block; position:absolute; left:0; right:0; top:50%; border-top:1px solid #b7cdd2;
-}
-.mb-coach-spread i, .mb-coach-spread b {
-  display:block; position:absolute; top:50%; transform:translate(-50%,-50%);
-  width:4px; border-radius:4px; background:#8aa9b2;
-}
-.mb-coach-spread b { border:1px solid white; border-radius:50%; background:#075c62; width:10px; height:10px; }
-.ringside-pdf-document table.mb-coach-table { min-width:0!important; }
-.ringside-pdf-document table.mb-coach-table tr > :is(td,th) { padding:6px 4px!important; vertical-align:middle!important; }
-@media print {
-  .mb-coach-tools { display:none!important; }
-  .mb-coach-wrap { overflow:visible; }
-  table.mb-coach-table { min-width:0; font-size:12px; }
-  .mb-coach-table tr > :is(th,td) { padding:6px 4px; }
-  .mb-coach-spread { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
-}
-
 /* The review workspace is a modal over the current, frozen team report. */
 #batchDialog {
   width: min(1500px, 96vw); height: 94dvh; max-width: 100vw; max-height: 100dvh;
@@ -4371,7 +4287,15 @@ body:has(#batchDialog[open]) { overflow: hidden; }
 #batchDialog .batch-subject { margin-right: auto; overflow-wrap: anywhere; }
 #batchDialog .batch-review-note:not(:empty) { padding: 6px 14px; border-bottom: 1px solid var(--line); background: #fcf8ed; max-height: 14dvh; overflow: auto; }
 #batchDialog .batch-frame { width: 100%; min-height: 0; flex: 1; border: 0; background: var(--bg); }
-#batchDialog .batch-editor { margin: 14px; flex: 1; resize: none; min-height: 0; line-height: 1.8; font-size: 14px; padding: 16px; }
+#batchDialog .batch-editors:not([hidden]) {
+  display: grid; grid-template-rows: repeat(2,minmax(130px,1fr)); gap: 16px;
+  flex: 1; min-height: 0; padding: 16px; overflow-y: auto;
+}
+#batchDialog .batch-editors label {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  color: var(--ink); font-size: 14px; font-weight: 600;
+}
+#batchDialog .batch-editor { flex: 1; width: 100%; resize: none; min-height: 0; line-height: 1.8; font-size: 14px; font-weight: 400; padding: 12px; }
 #batchDialog .batch-foot { padding: 10px 20px; justify-content: space-between; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 #batchDialog .batch-status { color: var(--ink); overflow-wrap: anywhere; }
 #batchDialog .batch-error, #batchDialog .batch-row .batch-error { color: var(--red); }
@@ -4403,7 +4327,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
     --action-lift: 0 1px 2px #1d39500f, inset 0 1px #ffffff80;
     --action-menu: 0 12px 32px #1b374619, 0 3px 6px #1b374609;
   }
-  #reportView :is(.icon-btn,.report-icon-button,.mb-coach-options>summary,.multi-select>summary,
+  #reportView :is(.icon-btn,.report-icon-button,.multi-select>summary,
       .no-print button.btn:not(.primary,.danger,.text-btn)) {
     border: 1px solid var(--action-line);
     border-radius: var(--radius-control);
@@ -4413,7 +4337,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
     font-weight: 550;
     transition: color 140ms, background-color 140ms, box-shadow 140ms, border-color 140ms;
   }
-  #reportView :is(.icon-btn,.report-icon-button,.mb-coach-options>summary,.multi-select>summary,
+  #reportView :is(.icon-btn,.report-icon-button,.multi-select>summary,
       .no-print button.btn:not(.primary,.danger,.text-btn)):hover:not(:disabled) {
     color: var(--blue-hover);
     background: var(--action-soft);
@@ -4426,8 +4350,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   #reportView :is(button,.icon-btn):active:not(:disabled) { box-shadow: inset 0 1px 3px #1c405222; }
   #reportView :is(.icon-btn,.btn):disabled { box-shadow:none; opacity:.55; }
   #reportView .ui-icon { width:18px; height:18px; flex:none; stroke-width:1.8; }
-  #reportView :is(.hero-status,.mb-coach-tools) { min-width:0; }
-  #reportView .hero-status { padding-top: 0; }
+  #reportView .hero-status { min-width:0; padding-top:0; }
   #reportView .hero #reportActions { display:flex; align-items:center; gap:8px; }
   #reportView #reportActions .icon-btn { display:inline-flex; align-items:center; justify-content:center; height:38px; }
   #reportView #editButton { width:38px; }
@@ -4455,25 +4378,11 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   #reportView #reportAIButton { color:#16585b; border-color:#bed7d5; background:#eff8f6; }
   #reportView #reportAIButton:hover:not(:disabled) { background:#e3f1ef; border-color:#97c3bf; color:#104f50; }
 
-  /* Keep settings anchored at the right even while its form is open. */
-  #reportView .mb-coach-tools { position:relative; margin-block:18px; }
-  #reportView .mb-coach-modes { padding:3px; background:#e7edf2; border-radius:10px; gap:2px; }
-  #reportView .mb-coach-modes button { min-height:34px; padding:5px 15px; color:#4a6173; font-weight:500; }
-  #reportView .mb-coach-modes button:hover:not([aria-pressed=true]) { background:#ffffff80; color:var(--blue-hover); }
-  #reportView .mb-coach-modes button[aria-pressed=true] {
-    border-color:#d1dde5; background:#fff; color:#29485e; font-weight:650;
-    box-shadow:0 1px 3px #19324313;
-  }
-  #reportView :is(.mb-coach-options,.multi-select)>summary {
+  #reportView .multi-select>summary {
     display:inline-flex; align-items:center; min-height:36px; gap:8px;
     padding:6px 12px; list-style:none; cursor:pointer; font-size:13px;
   }
-  #reportView :is(.mb-coach-options,.multi-select)[open]>summary { background:var(--action-soft); border-color:#adc2d1; }
-  #reportView .mb-coach-options[open]>summary { position:absolute; right:0; top:2px; }
-  #reportView .mb-coach-form { margin:0; border-color:var(--line); box-shadow:var(--shadow-panel); }
-  #reportView .mb-coach-checks { gap:4px 18px; }
-  #reportView .mb-coach-actions button { min-height:36px; padding-inline:15px; }
-
+  #reportView .multi-select[open]>summary { background:var(--action-soft); border-color:#adc2d1; }
   /* Match native controls across the personal, longitudinal and team charts. */
   #reportView select:not([multiple]):not([size]) {
     appearance:none;
@@ -4487,39 +4396,39 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   #reportView select:disabled { opacity:.66; cursor:not-allowed; }
   #reportView .aggregation { gap:10px; font-size:13px; }
   #reportView .lvp-controls { gap:6px 16px; }
-  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools,.team-chart-controls,.mb-training-panel) label:has(input[type=checkbox]) {
+  #reportView :is(.lvp-controls,.fvp-controls,.team-chart-controls,.mb-training-panel) label:has(input[type=checkbox]) {
     display:inline-flex; align-items:center; gap:7px; min-height:30px; color:var(--action-ink);
     cursor:pointer; font-size:13px;
   }
   #reportView .multi-options label:has(input[type=checkbox]) { width:100%; padding:7px 10px; border-radius:6px; }
   #reportView .multi-options label:hover { background:var(--action-soft); }
-  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools,.team-chart-controls,.mb-training-panel) input[type=checkbox] {
+  #reportView :is(.lvp-controls,.fvp-controls,.team-chart-controls,.mb-training-panel) input[type=checkbox] {
     appearance:none; margin:0; padding:0; width:16px; height:16px; flex:0 0 16px;
     border:1px solid #94aaba; border-radius:4px; background-color:var(--surface); cursor:pointer;
   }
-  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools,.team-chart-controls,.mb-training-panel) input[type=checkbox]:checked {
+  #reportView :is(.lvp-controls,.fvp-controls,.team-chart-controls,.mb-training-panel) input[type=checkbox]:checked {
     border-color:var(--blue); background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.25 8.1 3.1 3.1 6.4-6.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;
   }
-  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools,.team-chart-controls,.mb-training-panel) input[type=checkbox]:disabled {
+  #reportView :is(.lvp-controls,.fvp-controls,.team-chart-controls,.mb-training-panel) input[type=checkbox]:disabled {
     opacity:.50; cursor:not-allowed;
   }
 
   /* Use one disclosure shape without changing the accessible summary labels. */
-  #reportView :is(.attempt-details,.mb-assessment-more,.mb-training-panel)>summary {
+  #reportView :is(.attempt-details,.mb-training-panel)>summary {
     display:flex; align-items:center; gap:9px; cursor:pointer; list-style:none; min-height:38px;
   }
-  #reportView :is(.attempt-details,.mb-assessment-more,.mb-training-panel)>summary::before,
-  #reportView :is(.details-group,.multi-select,.mb-coach-options,.capability-card-parameters)>summary::after {
+  #reportView :is(.attempt-details,.mb-training-panel)>summary::before,
+  #reportView :is(.details-group,.multi-select,.capability-card-parameters)>summary::after {
     content:""; display:inline-block; width:7px; height:7px; flex:none; box-sizing:border-box;
     border:solid currentColor; border-width:0 2px 2px 0; border-bottom-right-radius:1px;
     opacity:.85; transform:rotate(-45deg); margin-inline:1px 4px; transition:transform .14s ease;
   }
   #reportView .details-group>summary::after { margin-left:auto; width:9px; height:9px; }
   #reportView .capability-card-parameters>summary::after { margin-left:4px; }
-  #reportView :is(.attempt-details,.mb-assessment-more,.mb-training-panel)[open]>summary::before,
+  #reportView :is(.attempt-details,.mb-training-panel)[open]>summary::before,
   #reportView :is(.details-group,.capability-card-parameters)[open]>summary::after,
-  #reportView :is(.multi-select,.mb-coach-options)>summary::after { transform:translateY(-1.5px) rotate(45deg); }
-  #reportView :is(.multi-select,.mb-coach-options)[open]>summary::after { transform:translateY(1.5px) rotate(-135deg); }
+  #reportView .multi-select>summary::after { transform:translateY(-1.5px) rotate(45deg); }
+  #reportView .multi-select[open]>summary::after { transform:translateY(1.5px) rotate(-135deg); }
   #reportView .team-report-tools { flex-wrap:wrap; }
 }
 @media screen and (max-width:760px) {
@@ -4531,18 +4440,11 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   #reportView .hero #reportActions .icon-btn,
   #reportView #reportExportMenu .export-options button,
   #reportView select:not([multiple]):not([size]),
-  #reportView :is(.mb-coach-options,.multi-select)>summary { min-height:44px; }
-  #reportView .mb-coach-options[open]>summary { top:0; }
-  #reportView .mb-coach-modes button { min-height:38px; padding-inline:10px; }
-  #reportView .mb-coach-tools { gap:8px; }
-  #reportView .mb-coach-checks { gap:5px 12px; }
+  #reportView .multi-select>summary { min-height:44px; }
   #reportView .lvp-controls { gap:4px 12px; }
   #reportView .lvp-controls > .multi-select { width:100%; }
   #reportView .lvp-controls .multi-options { width:fit-content; max-width:100%; }
-  #reportView :is(.lvp-controls,.fvp-controls,.mb-coach-tools) label:has(input[type=checkbox]) { min-height:36px; }
-}
-@media screen and (max-width:320px) {
-  #reportView .mb-coach-options[open]>summary { position:static; margin-bottom:8px; }
+  #reportView :is(.lvp-controls,.fvp-controls) label:has(input[type=checkbox]) { min-height:36px; }
 }
 @media screen and (forced-colors:active) {
   #reportView select:not([multiple]):not([size]), #reportView input[type=checkbox] { appearance:auto!important; background-image:none!important; }
@@ -4752,7 +4654,6 @@ body:has(#batchDialog[open]) { overflow: hidden; }
               </select></label
             >
           </div>
-          <div id="reportAssessment" hidden></div>
           <div id="detailContent"></div>
         </section>
         <section id="interpretation">
@@ -4760,7 +4661,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
             <div class="section-title">
               <span class="section-number">03</span>
               <div>
-                <h2>解读与干预建议</h2>
+                <h2>数据解读</h2>
               </div>
             </div>
             <div class="row no-print"><span id="interpState" class="pill no-print" hidden></span><button id="reportNarrativeButton" type="button" class="btn small report-icon-button" aria-label="编辑解读" title="编辑解读" onclick="App.openEntry('narrative')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l4.6-1L20 7.6A2.85 2.85 0 0 0 16 3.5L4.9 14.9 4 20Zm10-14.5 4 4"/></svg></button><button id="reportAIButton" type="button" class="btn small report-icon-button report-ai-button" aria-label="生成AI分析" title="生成AI分析" onclick="App.ai()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z"/><path d="m20 2 .7 2.3L23 5l-2.3.7L20 8l-.7-2.3L17 5l2.3-.7Z"/></svg></button></div>
@@ -4769,6 +4670,19 @@ body:has(#batchDialog[open]) { overflow: hidden; }
             <div id="reportAIStatus" class="report-ai-status no-print" hidden></div>
             <div id="narrativeView" class="narrative"></div>
           </article>
+        </section>
+        <section id="training">
+          <div class="section-heading">
+            <div class="section-title">
+              <span class="section-number">04</span>
+              <div><h2>训练建议</h2></div>
+            </div>
+            <div class="row no-print"><button id="reportTrainingButton" type="button" class="btn small report-icon-button" aria-label="编辑训练建议" title="编辑训练建议" onclick="App.openEntry('narrative', 'training')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l4.6-1L20 7.6A2.85 2.85 0 0 0 16 3.5L4.9 14.9 4 20Zm10-14.5 4 4"/></svg></button></div>
+          </div>
+          <article class="card narrative-card">
+            <div id="trainingView" class="narrative"></div>
+          </article>
+          <div id="teamTrainingContent"></div>
         </section>
       </main>
       <section
@@ -4805,14 +4719,14 @@ body:has(#batchDialog[open]) { overflow: hidden; }
             <div class="operation-ui">
             <div class="editor-heading">
               <div>
-                <p class="intro">写下主要发现、训练优先级与具体执行方式。</p>
+                <p class="intro">分别编辑数据解读和训练建议。</p>
               </div>
             </div>
             <div class="draft-options">
               <div><button class="btn small" data-local-draft onclick="App.localDraft()">生成离线摘要</button><p>无需联网。按已有规则整理测试发现与基础建议，适合作为手写解读的起点。</p></div>
               <div><button class="btn small primary" data-ai-generate onclick="App.ai()">生成 AI 综合建议</button><p>联网综合测试、专项和训练背景，提出训练重点、具体剂量与周安排。需要配置 AI 服务。</p></div>
             </div>
-            <p class="note">草稿可先预览和编辑；点击“应用草稿”后才替换下方正文。背景越完整，AI 建议越有针对性。</p>
+            <p class="note">可先预览和编辑草稿。点击“应用草稿”会替换下方两段正文。</p>
             <div class="editor-toolbar">
               <button
                 class="btn small"
@@ -4861,14 +4775,25 @@ body:has(#batchDialog[open]) { overflow: hidden; }
               </button>
             </div>
             </div>
+            <h3 class="section-editor-title">数据解读</h3>
             <div
               id="interpEditor"
               class="editor"
               contenteditable="true"
               role="textbox"
-              aria-label="编辑解读与干预建议"
+              aria-label="编辑数据解读"
               aria-multiline="true"
-              data-placeholder="连接测试结果与训练决策，写清要先处理什么、怎么练、如何保证执行质量。"
+              data-placeholder="写下主要发现和支持判断的测试结果。"
+            ></div>
+            <h3 class="section-editor-title">训练建议</h3>
+            <div
+              id="trainingEditor"
+              class="editor"
+              contenteditable="true"
+              role="textbox"
+              aria-label="编辑训练建议"
+              aria-multiline="true"
+              data-placeholder="写下训练重点、动作、组次和执行要点。"
             ></div>
             <div class="operation-ui">
             <div class="editor-meta">
@@ -5083,7 +5008,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
       null
     </script>
     <script>
-window.RingsideBuild=Object.freeze({"version": "2.30.1"});
+window.RingsideBuild=Object.freeze({"version": "2.30.2"});
 </script>
 <script>
 (function (root) {
@@ -16643,7 +16568,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 用教练会当面说的话。先说哪项任务完成得好、哪个环节受限，再用最能解释判断的结果说明理由。纵跳的高度一律写“跳跃高度”。专业缩写初次出现先写中文全称，后文可用通行缩写，不自造缩写或标签。能说“起跳用时较长”，就直接说清楚，不用“转化效率欠佳”等宽泛描述。
 个人单次报告中，先核对 assessment 的首要问题、补充方向及保留能力。综合判断优先于单个比值的方向提示。动态力量指数需结合动态与等长峰值力、相对力量、快速发力和起跳表现。反应力量指数要区分跳跃高度与触地时间，修正反应力量指数要结合起跳用时。肌力比要看同侧两个动作的实测力量。分别说明每个动作的侧别，不把双侧接近写成力量达标，不从缺侧数据推算双侧差异。实测、参考标准、队内位置及预期目标分开表述，估计值要注明。给出训练优先顺序时说明取舍。
 个人单次报告的每个练习各占一个项目符号，先写动作名，再写强度、组次、组间休息与动作要点。写法可用“- **动作名称**：强度 …；组次 …；组间休息 …；要点 …；每周 …；进阶 …”。只写有实际内容的项目，不出现省略号。
-直接返回可编辑的中文 Markdown 教练建议，不输出 JSON、代码围栏或候选动作清单合同。根据资料自主选择训练方法、动作和剂量，不受本地建议库限制。正文应在正常字号下放进最多两页 A4，目标900–1400个汉字，通常2–3个简短小标题；信息少时更短。开头用一段150–220字给出最重要的综合判断与关键依据，至少三分之二篇幅用于训练执行。不要复述运动员档案、完整测试清单或另写一份长篇周计划。最多一张精简表格，避免在段落、表格和总量核对中重复同一安排。
+直接返回可编辑的中文 Markdown 教练建议，不输出 JSON、代码围栏或候选动作清单合同。根据资料自主选择训练方法、动作和剂量，不受本地建议库限制。正文应在正常字号下放进最多两页 A4，目标900–1400个汉字，信息少时更短。按顺序使用两个一级标题“## 数据解读”和“## 训练建议”。数据解读用一段150–220字说明最重要的发现与关键依据，训练建议从第二个标题开始，至少三分之二篇幅用于训练执行。不要复述运动员档案、完整测试清单或另写一份长篇周计划。最多一张精简表格，避免在段落、表格和总量核对中重复同一安排。
 按专项需求和当前训练阶段筛选重点。EUR按提供的未舍入结果判定，大于1.1需要强调向心能力，小于或等于1.1需要强调利用伸展缩短循环的能力。CMJ–SJ增益使用同一方向。把相互支持或矛盾的结果放在一起考虑。有效次数、波动和疼痛应影响结论的把握程度。只串联测量口径允许关联的结果，不强行建立因果关系。按运动员实际需要解决的问题组织正文。
 通常安排2–3个重点，按实际需要取舍。每个重点用一句话说明训练目的与动作选择理由，给出能执行的强度或负荷、组次或时长、休息、周频率与现有课次的衔接，并给出关键进阶、减量或换动作条件。兼顾专项课疲劳和优势维持。建议剂量不得表述成已测结果。每个重点优先1–2个主要训练手段，只在器械或疼痛实际需要时给一个替代，避免堆砌选做动作。自行核对逐动作组次与每周总量、接触次数及用时是否一致；正文只保留便于执行的必要总量，不展开计算过程。
 使用已提供的专项、水平、周期、经历、器械、可训练时间、周安排、相关既往伤病、本次症状与限制、比赛间隔和备注。competition中的天数以本次测试日期为基准；距上一场与距下一场分别用于恢复和备赛安排。未填写的伤病或比赛信息不等于无伤病或无比赛。信息不足时给出明确的条件式起点与替代选择，并指出影响安排的少数关键信息，不编造经历、设备、赛期或可用训练日。
@@ -20955,6 +20880,11 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     // must never reach the document on the export clone, or opening cloned
     // details could be mistaken for user edits to the real report.
     clone.removeAttribute("id");
+    // Chart freezing removes every id before pagination. Keep the section
+    // identity on this detached copy for page breaks and text checks.
+    clone.querySelectorAll("#interpretation,#training").forEach(section => {
+      section.dataset.pdfNarrativeSection = section.id;
+    });
     clone
       .querySelectorAll(
         ".no-print,.sidebar,.app-sidebar,.modal-backdrop,.editor-toolbar,.editor-meta,.selector-bar,.section-nav,.hero-actions,.footer,.btn,.lvp-controls,.multi-select,.ai-menu,button,input,select,textarea,script,iframe,object,embed,template,[data-pdf-ignore]",
@@ -21248,7 +21178,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       ".section-heading,.quality-heading,.test-title,.pdf-group-heading,.capability-parameter-heading,.longitudinal-chart-title,.longitudinal-table-caption,.longitudinal-period-heading,.team-chart-caption";
     const atomicSelectors =
       ".hero,.micro-cards,.summary-grid,.stat-row,.empty,.aux-metrics,.card-foot,.longitudinal-print-panel,.longitudinal-direction-period,[data-pdf-atomic]";
-    function push(node, kind, keepWithNext) {
+    function push(node, kind, keepWithNext, origin = node) {
       if (
         !node.textContent.trim() &&
         !node.querySelector("img") &&
@@ -21256,10 +21186,13 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       )
         return;
       const copy = node.cloneNode(true);
-      const section = node.closest("[data-pdf-section]");
+      const section = origin.closest("[data-pdf-section]");
       if (section) copy.dataset.pdfSection = section.dataset.pdfSection;
-      const narrative = !!node.closest('#interpretation,[data-pdf-narrative-section]');
-      if (narrative) copy.dataset.pdfNarrative = "true";
+      const narrative = origin.closest("[data-pdf-narrative-section]");
+      if (narrative) {
+        copy.dataset.pdfNarrative = "true";
+        copy.dataset.pdfNarrativeSection = narrative.dataset.pdfNarrativeSection;
+      }
       copy.classList.add("ringside-pdf-block");
       copy.dataset.pdfBlockIndex = String(blocks.length);
       if (kind === "pair")
@@ -21270,7 +21203,6 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         element: copy,
         kind,
         keepWithNext: !!keepWithNext,
-        startsNarrative: narrative && node.matches(".section-heading"),
         group:
           node.closest(".test-block,.lvp-card,.fvp-analysis-card")?.dataset.pdfTestGroup ?? null,
       });
@@ -21278,10 +21210,21 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     function walk(node) {
       if (node.nodeType !== 1) {
         if (node.nodeType === 3 && node.textContent.trim())
-          push(element("p", "", node.textContent), "text");
+          push(element("p", "", node.textContent), "text", false, node.parentElement);
         return;
       }
       if (node.hidden || node.classList.contains("hidden")) return;
+      if (node.matches("section[data-pdf-narrative-section]")) {
+        const first = blocks.length;
+        [...node.childNodes].forEach(walk);
+        const count = blocks.length - first;
+        // An empty editor must not attach its title to the next section or
+        // the appendix. A heading typed by the author is still reader text.
+        if (count === 1 && blocks[first].element.matches(".section-heading"))
+          blocks.pop();
+        else if (count) blocks[blocks.length - 1].keepWithNext = false;
+        return;
+      }
       if (options.keepCardHead && node.matches(".card-head"))
         return push(node, "text", true);
       if (node.matches(headingSelectors) || /^H[1-6]$/.test(node.tagName))
@@ -21291,7 +21234,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         heading.innerHTML = node.innerHTML;
         if (node.dataset.pdfPairText !== undefined)
           heading.dataset.pdfPairText = node.dataset.pdfPairText;
-        return push(heading, "text", true);
+        return push(heading, "text", true, node);
       }
       // An expanded capability summary identifies the following parameter
       // table. Keep it with that table's first row rather than orphaning a
@@ -21323,7 +21266,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
           const list = node.cloneNode(false);
           if (node.tagName === "OL") list.setAttribute("start", number++);
           list.append(child.cloneNode(true));
-          push(list, "text");
+          push(list, "text", false, node);
         });
         return;
       }
@@ -21579,7 +21522,19 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       last = boundary(end);
     range.setStart(first.node, first.offset);
     range.setEnd(last.node, last.offset);
-    result.append(range.cloneContents());
+    // A range within a single text node omits the surrounding emphasis or
+    // list item. Rebuild those ancestors when a narrative crosses a page.
+    let fragment = range.cloneContents();
+    if (node.hasAttribute("data-pdf-narrative")) {
+      let parent = range.commonAncestorContainer;
+      if (parent.nodeType === Node.TEXT_NODE) parent = parent.parentNode;
+      for (; parent && parent !== node; parent = parent.parentNode) {
+        const wrapper = parent.cloneNode(false);
+        wrapper.append(fragment);
+        fragment = wrapper;
+      }
+    }
+    result.append(fragment);
     return result;
   }
 
@@ -22066,7 +22021,10 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     return {
       add: addBlock,
       addGroup,
-      startSection() { if (content.childElementCount) newPage(); },
+      startSection() {
+        headings.length = 0;
+        if (content.childElementCount) newPage();
+      },
       finish() {
         // A section with no reader content must not leave an orphan title at
         // the bottom of the report. Empty-state content is supplied by the UI.
@@ -22253,9 +22211,12 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       });
       const blocks = collectBlocks(source);
       const paginator = makePaginator(stage, captured);
+      // Both narrative sections share one flow, just as in the AI page
+      // budget. Only the first populated section starts on a fresh page.
+      const firstNarrative = blocks.find(block => block.element.hasAttribute("data-pdf-narrative"));
       for (let index = 0; index < blocks.length;) {
         const block = blocks[index];
-        if (block.startsNarrative && captured.narrative?.text) paginator.startSection();
+        if (block === firstNarrative) paginator.startSection();
         if (block.group == null) {
           paginator.add(block);
           index++;
@@ -22389,13 +22350,20 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   function measureNarrative(html) {
     const stage = element("div", "ringside-pdf-stage"), style = element("style");
     stage.setAttribute("aria-hidden", "true"); style.textContent = CSS;
-    const section = document.getElementById("interpretation");
-    const source = cleanClone(section);
-    // Measure only the AI draft being validated, not independently edited
-    // exercise cards already saved below the narrative.
-    source.querySelectorAll('[data-pdf-section="advice"]').forEach(card => card.remove());
-    source.dataset.pdfNarrativeSection = "true";
-    source.querySelector(".narrative").innerHTML = root.RingsideModel.sanitizeHTML(html);
+    // Measure the same two headings and draft paragraphs as the final PDF.
+    // Independently edited exercise cards do not count against the AI limit.
+    const draft = root.MBSections.split(html);
+    const container = element("div");
+    for (const id of ["interpretation", "training"]) {
+      if (!draft[id]) continue;
+      const section = element("section");
+      section.id = id;
+      const body = element("div", "narrative");
+      body.innerHTML = draft[id];
+      section.append(document.getElementById(id).querySelector(".section-heading").cloneNode(true), body);
+      container.append(section);
+    }
+    const source = cleanClone(container);
     stage.append(style, source); document.body.append(stage);
     try {
       const paginator = makePaginator(stage, {});
@@ -26849,7 +26817,8 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const people = model.participants || [], configuration = model.configuration || {}, risk = model.risk || {}, regions = risk.regions || [],
       summary = summaryHTML(model),
       riskRadar = radarHTML(regions, [{id:"risk",label:"需关注人数",values:regions.map(region => region.assessedCount ? region.flaggedCount : null)}], {risk:true,total:risk.total || people.length});
-    return {controls:"", summary, body:`<div class="team-radar">${riskRadar}</div><p class="team-risk-key"><span><i class="dot red"></i>预警</span><span><i class="dot amber"></i>关注</span></p>`, screenItems:print ? "" : riskLists(risk), screenPill:"各部位需关注人数", overview:overviewHTML(model,views,print), referenceLabel:model.profile?.name || configuration.profileName || "团队平均评分", legend:"", details:(print ? riskLists(risk,true) : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button><button type="button" class="btn small" data-team-batch>批量审核与导出</button></div>') + (root.MBTeamTraining?.render(model, views, print) || "") + detailsHTML(model,views,print)};
+    return {controls:"", summary, body:`<div class="team-radar">${riskRadar}</div><p class="team-risk-key"><span><i class="dot red"></i>预警</span><span><i class="dot amber"></i>关注</span></p>`, screenItems:print ? "" : riskLists(risk), screenPill:"各部位需关注人数", overview:overviewHTML(model,views,print), referenceLabel:model.profile?.name || configuration.profileName || "团队平均评分", legend:"", details:(print ? riskLists(risk,true) : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button><button type="button" class="btn small" data-team-batch>批量审核与导出</button></div>') + detailsHTML(model,views,print),
+      training:root.MBTeamTraining?.render(model, views, print) || ""};
   }
   function layout(container, {print = false} = {}) {
     if (!container) return;
@@ -26903,6 +26872,8 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const output = render(model,{views,print:true}); container.dataset.team = "true";
     for (const [id, key] of [["microCards","summary"],["bodyChart","body"],["screenItems","screenItems"],["radarChart","overview"]]) { const node = container.querySelector("#" + id); if (node) { node.innerHTML = output[key]; if (id === "microCards") node.classList.toggle("team-summary-multiple", !!node.querySelector(".team-summary-set")); } }
     const data = container.querySelector("#detailContent,#testDetails,[data-team-details]");
+    const training = container.querySelector("#teamTrainingContent");
+    if (training) training.innerHTML = output.training || "";
     if (data) data.innerHTML = output.details;
     else { const first = container.querySelector(".team-details"); if (first) { const parent = first.parentElement; parent.querySelectorAll(".team-details,.team-risk-print").forEach(node=>node.remove()); parent.insertAdjacentHTML("beforeend",output.details); } }
     container.querySelectorAll(".team-tooltip,.team-overlay-control,.team-chart-controls,.team-comparison-controls").forEach(node=>node.remove());
@@ -28799,7 +28770,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const $=id=>root.document.getElementById(id),m=model(),out=root.RingsideTeamView.render(m,{views:document.views}),view=$("reportView");
       for(const key of ["horizontal","horizontalOwner","horizontalLayout","longitudinal","longitudinalOwner"])delete view.dataset[key];
       view.dataset.team="true";view.dataset.teamOwner=owner();view.dataset.reportKind="team";
-      for(const [element,key]of[["microCards","summary"],["bodyChart","body"],["screenItems","screenItems"],["radarChart","overview"],["radarLegend","legend"],["detailContent","details"]])if($(element))$(element).innerHTML=out[key]||"";
+      for(const [element,key]of[["microCards","summary"],["bodyChart","body"],["screenItems","screenItems"],["radarChart","overview"],["radarLegend","legend"],["detailContent","details"],["teamTrainingContent","training"]])if($(element))$(element).innerHTML=out[key]||"";
       const people=m.participants||m.people||[],group=m.groups?.find(g=>g.id===document.configuration.groupId),groupName=group?.name||m.groupName||"团队";
       $("reportTitle").textContent=root.RingsideReportTitle?.resolve({views:document.views,legacyTitle:document.title,legacyTitleAuto:document.configuration.titleAuto})||"损伤风险筛查与运动表现测试报告";
       if($("horizontalReportControls")){$("horizontalReportControls").innerHTML=out.controls||"";$("horizontalReportControls").hidden=!out.controls;}
@@ -29379,34 +29350,13 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     };
   }
 
-  const escape = s => String(s).replace(/[&<>"']/g, c =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   function directionTitle(item) {
     const side = item.side && (item.id.startsWith("iso_") || ["singleLegJump", "hamstringEccentric"].includes(item.id))
       ? sideNames[item.side] : "";
     const prefix = /^(iso_neck_|iso_trunk_)/.test(item.id) ? side.replace("侧", "向") : side;
     return prefix + item.title;
   }
-  function render(assessment) {
-    if (!assessment) return "";
-    const { primary, secondary, maintain, observations, review } = assessment;
-    const row = (label, item, focus = false) => {
-      return `<article class="mb-assessment-row${focus ? " mb-assessment-focus" : ""}" data-pdf-atomic>
-        <div class="mb-assessment-label">${label}</div><div><strong>${escape(directionTitle(item))}</strong><p>${escape(item.text)}</p></div>
-      </article>`;
-    };
-    const sections = [["补充训练", secondary], ["维持", maintain], ["结合分析", observations]];
-    const main = (primary ? row("优先训练", primary, true) : "")
-      + sections.flatMap(([label, items]) => items.slice(0, 2).map(item => row(label, item))).join("");
-    const more = sections.flatMap(([label, items]) => items.slice(2).map(item => row(label, item)));
-    const detail = more.length ? `<details class="mb-assessment-more no-print"><summary>其余 ${more.length} 项</summary>${more.join("")}</details>` : "";
-    const checks = review.length ? `<aside class="mb-assessment-review no-print"><strong>待复核</strong>${review.map(t => `<p>${escape(t)}</p>`).join("")}</aside>` : "";
-    if (!main && !checks) return "";
-    return `<section class="mb-assessment${main ? "" : " no-print"}" data-pdf-section="assessment">
-      <h3>能力综合判读</h3>${checks}${main}${detail}
-    </section>`;
-  }
-  const api = Object.freeze({ directions, dsi, analyze, directionTitle, render });
+  const api = Object.freeze({ directions, dsi, analyze, directionTitle });
   root.MBAssessment = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -30037,7 +29987,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   function html(cards) {
     const entries = normalize(cards).filter(card => card.exercise.trim());
     if (!entries.length) return "";
-    return "<h3>针对性训练建议</h3>" + entries.map(card => {
+    return "<h3>训练动作</h3>" + entries.map(card => {
       const title = [card.exercise, card.side].filter(Boolean).join(" · ");
       const detail = ["load", "dose", "rest", "frequency"].filter(k => card[k])
         .map(k => `<span><b>${fields[k]}</b> ${esc(card[k])}</span>`).join("");
@@ -30134,7 +30084,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if (focus && root.MBAssessment.directions) {
       for (const direction of Object.values(root.MBAssessment.directions)) {
         if (direction !== focus.title && ["首要训练方向为","首要方向是","最先发展","首要目标是","第一优先级为"].some(prefix => compact.includes(prefix + direction))) {
-          note(`正文优先安排${direction}，综合判读建议优先发展${focus.title}。请核对取舍。`);
+          note(`正文优先安排${direction}，根据本次测试结果，可优先发展${focus.title}。请核对取舍。`);
         }
       }
     }
@@ -30225,7 +30175,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if (op === "draft") {
       // The parent may defer rendering while a coach types. The visible
       // editor is authoritative if extraction follows an edit immediately.
-      options = parseDraft(byId("interpEditor")?.innerText ?? narrative?.text);
+      options = parseDraft(byId("trainingEditor")?.innerText?.trim() || byId("interpEditor")?.innerText || narrative?.text);
       intro = "选择正文中要添加的动作";
     } else {
       const plan = root.RingsideInterventions.build(record);
@@ -30285,7 +30235,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   }
   function mount(context) {
     if (!root.document) return;
-    const editor = byId("narrativeEditorPanel"), text = byId("narrativeView");
+    const editor = byId("narrativeEditorPanel"), text = byId("trainingView");
     if (!context?.record || !editor || !text) {
       byId("adviceEditor")?.remove(); byId("adviceCardView")?.remove();
       current = null; editorKey = ""; return;
@@ -30313,582 +30263,159 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
 
 </script>
 <script>
-/* A personal report can use a compact results table or keep the analysis view.
- * Measurements, standards and comparability come from the existing report models.
- * A saved view holds no other participant's identity or source record.
- */
 (function (root) {
   "use strict";
-  const C = root.RingsideComparison, M = root.RingsideModel;
-  const escape = value => String(value ?? "").replace(/[&<>"']/g, key => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[key]);
-  const number = value => root.Calc.num(value);
-  const valid = Number.isFinite;
-  const columns = {
-    value: "本次成绩", asym: "左右不对称性", standard: "参考值", mean: "群体均值",
-    rank: "群体名次", distribution: "群体分布", previous: "上次成绩", change: "变化值"
-  };
-  const groupColumns = ["mean", "rank", "distribution"];
-  const personalColumns = ["value", "asym", "standard"];
-  const scopes = { off: "不使用群体参照", team: "队伍", sport: "相同专项", subdivision: "相同专项及位置", all: "全部运动员", batch: "本批参测人员" };
-  const samplings = { latest: "最近可比测试", "period-record": "期间最佳成绩", "period-mean": "期间均值" };
-  const isAvailable = row => row && !row.deletedAt && !row.deleted && !row.sample && !row.demo;
-  const valuesOf = value => Array.isArray(value) ? value : [];
-  const normalizeSex = sex => ({ male: "男", female: "女", any: "" })[sex] || sex;
-  // Importing an independent report may remap local IDs and evaluation profiles.
-  // The comparison belongs to the athlete, test protocol and observed results.
-  function basis(report) {
-    const { athlete, mode } = report.record;
-    return C.contentHash(JSON.stringify([athlete.name, athlete.sex, athlete.date, athlete.birthDate || "", mode]));
-  }
-  function observationBasis(cell) {
-    return C.contentHash(JSON.stringify([cell.testId, cell.id, cell.unit, cell.value, cell.contextKey,
-      cell.definition?.direction, cell.definition?.directionStatus]));
-  }
-  function normalize(input = {}) {
-    input ||= {};
-    const requested = Array.isArray(input.columns) ? input.columns : personalColumns;
-    return {
-      mode: input.mode === "coach" ? "coach" : "professional",
-      showTable: input.showTable === true,
-      columns: Object.keys(columns).filter(key => key === "value" || requested.includes(key)),
-      scope: Object.hasOwn(scopes, input.scope) ? input.scope : "off",
-      teamId: String(input.teamId || ""), sameSex: input.sameSex !== false,
-      sampling: Object.hasOwn(samplings, input.sampling) ? input.sampling : "latest",
-      ageBandId: String(input.ageBandId || ""), from: String(input.from || ""), to: String(input.to || ""),
-      previousId: String(input.previousId || ""), snapshot: input.snapshot?.version === 1 ? input.snapshot : null
-    };
+  const M = root.RingsideModel;
+
+  // The stored narrative is still one rich-text field. Only its presentation
+  // is split. An unlabeled paragraph, even one mentioning an exercise, stays
+  // in the original position until its author moves it.
+  // Use markup retained by the existing sanitizer, distinct from markdown's
+  // h3 and the editor's ordinary headings. No new database field is required.
+  const interpretation = "<h2><strong>数据解读</strong></h2>";
+  const training = "<h2><strong>训练建议</strong></h2>";
+  const source = value => editorHTML(typeof value === "string"
+    ? value : value?.html || M.textToHTML(value?.text || ""));
+
+  // Scan only the model's sanitized, attribute-free vocabulary. Tables, quotes
+  // and lists are indivisible, so a column or an exercise cannot become a title.
+  function blocks(html) {
+    let offset = 0, depth = 0;
+    const result = [];
+    function emit(end) {
+      if (end > offset) result.push(html.slice(offset, end));
+      offset = end;
+    }
+    for (const match of html.matchAll(/<(\/?)(?:h[234]|p|table|blockquote|ol|ul)>/g)) {
+      if (!match[1]) {
+        if (depth++ === 0) emit(match.index);
+      } else if (depth && --depth === 0) emit(match.index + match[0].length);
+    }
+    emit(html.length);
+    return result;
   }
 
-  // Each cell keeps its stable identity, including side, load and time window.
-  // Never pair columns by a translated name or the order of their rows.
-  function observations(report, catalog) {
-    const period = { record: report.record, source: report.record, report, stats: report.stats };
-    const cells = new Map();
-    for (const [key, raw] of C.observations(period)) {
-      if (["scenario", "optimum"].includes(raw.sourceKind) || raw.section === "elasticity" ||
-          key.startsWith("lvp-zone:")) continue;
-      const cell = C.horizontalCell(raw, period, catalog);
-      cells.set(key, cell);
-    }
-    return cells;
-  }
-  function previousTests(person, current) {
-    return valuesOf(person?.records).filter(row => isAvailable(row) && row.recordId !== current.recordId &&
-      C.validDate(row.athlete?.date) && row.athlete.date < current.athlete.date)
-      .sort((a, b) => b.athlete.date.localeCompare(a.athlete.date) || a.recordId.localeCompare(b.recordId));
-  }
-  function referenceSpec(settings, library, owner, record) {
-    const scope = settings.scope, profile = owner?.profile || record.athlete;
-    const kind = scope === "batch" ? "all" : scope === "subdivision" ? "sport" : scope;
-    const spec = { id: "coach", label: scopes[scope], scope: kind, sampling: settings.sampling };
-    if (scope === "batch") return spec;
-    if (scope === "team") {
-      spec.teamId = settings.teamId || owner?.groupId;
-      const group = valuesOf(library.groups).find(item => item.id === spec.teamId && !item.deletedAt);
-      if (!spec.teamId || !group) throw Error("请选择可用的参照队伍。");
-      spec.label = group.name;
-    }
-    if (kind === "sport") {
-      spec.sportId = profile.sportId;
-      if (!spec.sportId) throw Error("请先在运动员档案中设置专项。");
-      spec.label = library.classifications?.sports?.find(item => item.id === spec.sportId)?.name || profile.sport || scopes.sport;
-      if (scope === "subdivision") {
-        if (!profile.subdivisionId) throw Error("这名运动员还未设置专项细分或位置。");
-        spec.subdivisionId = profile.subdivisionId;
-        spec.label += " · " + (library.classifications?.subdivisions?.find(item => item.id === spec.subdivisionId)?.name || "相同位置");
-      }
-    }
-    if (settings.sameSex) {
-      spec.sex = normalizeSex(profile.sex);
-      if (!["男", "女"].includes(spec.sex)) throw Error("请先设置运动员性别，或取消仅比较同性别运动员。");
-      spec.label += " · " + spec.sex + "子";
-    }
-    if (settings.ageBandId) {
-      const band = library.classifications?.ageBands?.find(item => item.id === settings.ageBandId && !item.disabled);
-      if (!band) throw Error("参照年龄段已变更，请重新选择。");
-      Object.assign(spec, { ageBandId: band.id, ageMin: band.min, ageMax: band.max });
-      spec.label += " · " + band.name;
-    }
-    return spec;
-  }
-  // Project only the chosen subject's comparisons. Sorted values discard the
-  // original roster order, so rows cannot be joined into another athlete's file.
-  function projectComparison(cell, own, metric, values, member, rankable) {
-    const factor = root.RingsideTeam.unitFactor(metric.unit || "", cell.unit || "");
-    if (!own || factor === null || cell.testId !== metric.testId || own.id !== cell.id ||
-        own.value == null || cell.value == null ||
-        Math.abs(own.value * factor - cell.value) > 1e-8 * Math.max(1, Math.abs(cell.value))) return null;
-    const sample = values.filter(valid).map(n => n * factor).filter(valid).sort((a, b) => a - b);
-    if (!sample.length) return null;
-    const direction = rankable && member && metric.meaning !== "category" &&
-      !own.semantics?.conflict && ["higher", "lower"].includes(metric.direction) ? metric.direction : null;
-    return { values: sample, direction, member, numeric: metric.meaning === "numeric" };
-  }
-  function comparisons(report, catalog, model, previous, teamIndex = -1) {
-    const cells = observations(report, catalog), rows = new Map();
-    for (const project of model?.projects || []) for (const metric of project.metrics) {
-      const own = metric.cells[Math.max(0, teamIndex)], cell = own && cells.get(own.id);
-      if (!cell || cell.section === "asymmetry") continue;
-      const team = teamIndex !== -1;
-      const participants = team ? metric.cells : metric.benchmark?.contributors;
-      const member = team || participants?.some(entry => entry.athleteId === report.record.athleteId);
-      const rankable = team ? metric.rankable : !own.evaluation?.scoreContributions?.some(item => item.transform?.shape === "range");
-      const result = projectComparison(cell, own, metric, valuesOf(participants).map(row => row?.value), member, rankable);
-      if (result) {
-        // The team report orders the original measurements. Retain that exact
-        // rank and show more digits when two close results would otherwise tie.
-        if (team && result.direction) result.teamRank = metric.ranking?.find(item =>
-          item.athleteId === report.record.athleteId)?.rank || null;
-        rows.set(cell.id, result);
-      }
-    }
-    if (previous) {
-      const prev = C.prepareRecord(previous, { mode: report.record.mode, catalog });
-      prev.source = previous;
-      const prior = C.observations(prev);
-      for (const [key, cell] of cells) {
-        if (!prior.has(key) || !valid(cell.value) || cell.section === "asymmetry") continue;
-        const old = C.horizontalCell(prior.get(key), prev, catalog, cell.unit);
-        if (old.contextKey === cell.contextKey && old.testId === cell.testId && valid(old.value)) {
-          rows.set(key, { ...rows.get(key), previous: old.value });
-        }
-      }
-    }
-    return [...rows.entries()].map(([id, data]) => ({ id, basis: observationBasis(cells.get(id)), ...data }));
-  }
-  function forTeam(report, teamModel, options = {}) {
-    const record = report.record;
-    const index = teamModel.participants.findIndex(p => p.recordId === record.recordId && p.athleteId === record.athleteId);
-    if (index < 0 || teamModel.mode !== record.mode) throw Error("个人记录或代表成绩与所选批次不一致。");
-    const settings = normalize({ mode: "coach", columns: [...personalColumns, ...groupColumns], ...options,
-      scope: "batch", sameSex: false, sampling: "latest" });
-    settings.snapshot = { version: 1, basis: basis(report), label: scopes.batch,
-      rows: comparisons(report, teamModel.catalog, teamModel, null, index) };
-    return settings;
+  function heading(line) {
+    const name = M.htmlToText(line).replace(/^(?:#{1,6}\s*|[一二三四五六七八九十0-9]+[.．、)）]\s*)/, "")
+      .replace(/^【(.+?)】$/, "$1").replace(/[：:]$/, "").trim();
+    if (name === "数据解读") return {section:"interpretation", omit:true};
+    if (name === "训练建议" || name === "干预建议") return {section:"training", omit:true};
+    if (name === "主要发现") return {section:"interpretation"};
+    if (/^(?:训练优先级|执行建议|训练安排|针对性训练建议|训练干预建议)$/.test(name)) return {section:"training"};
+    // Only an explicit line prefix counts. Keep a hand-written inline label
+    // together with the original formatting of its accompanying text.
+    if (/^(?:训练建议|干预建议)[：:]/.test(name)) return {section:"training"};
+    return null;
   }
 
-  async function buildSettings(report, options, host) {
-    const record = report.record, settings = normalize(options);
-    const group = settings.scope !== "off" && settings.columns.some(key => groupColumns.includes(key));
-    const wantsPrevious = settings.columns.some(key => key === "previous" || key === "change");
-    settings.snapshot = null;
-    if (!group && !wantsPrevious) return settings;
-    const lib = host.library;
-    const current = () => !host.isCurrent || host.isCurrent();
-    const guard = () => { if (!current()) throw Error("当前报告已切换，本次计算已取消。"); };
-    guard();
-    if (!C.validDate(record.athlete.date)) throw Error("请先填写有效的测试日期。");
-    if (!isAvailable(record)) throw Error("示例或已删除的记录不能参与群体比较。");
-    const owner = lib.athletes.find(item => item.id === record.athleteId);
-    const history = wantsPrevious ? previousTests(owner, record) : [];
-    const latest = history.filter(item => item.athlete.date === history[0]?.athlete.date);
-    const chosen = settings.previousId ? history.find(item => item.recordId === settings.previousId) : latest[0];
-    if (wantsPrevious && settings.previousId && !chosen) throw Error("上次测试已不可用，请重新选择。");
-    if (!settings.previousId && latest.length > 1) throw Error("上次测试日期有多条记录，请指定其中一条。");
-    const spec = group ? referenceSpec(settings, lib, owner, record) : null;
-    const from = group ? settings.from || null : null;
-    const to = group ? settings.to || (settings.scope === "batch" ? null : record.athlete.date) : null;
-    const window = root.RingsideHorizontal.normalizeWindow({ kind: "all", from, to });
-    const selectedIds = chosen ? [chosen.recordId] : [];
-    let catalog = lib.catalog, athletes = lib.athletes, candidates = [];
-    if (group && host.loadSources && settings.scope !== "batch") {
-      const read = await host.loadSources({ window, recordIds: selectedIds });
-      guard();
-      catalog = read.library.catalog;
-      athletes = read.library.athletes;
-      candidates = read.records;
-    } else {
-      const ids = new Set(selectedIds);
-      if (group) for (const person of athletes.filter(isAvailable)) {
-        if (person.id === record.athleteId || spec.teamId && person.groupId !== spec.teamId ||
-            spec.sportId && person.profile?.sportId !== spec.sportId) continue;
-        for (const row of valuesOf(person.records).filter(isAvailable)) {
-          if ((!from || row.athlete.date >= from) && (!to || row.athlete.date <= to)) ids.add(row.recordId);
-        }
-      }
-      for (const id of ids) {
-        const item = await host.loadRecord(id);
-        guard();
-        if (!item || item.recordId !== id) throw Error("参照记录已变更，请重新计算。");
-        candidates.push(item);
-      }
+  function fragments(block) {
+    if (/^<(?:table|blockquote|ul|ol)>/.test(block)) {
+      // textToHTML converts a numbered heading such as “2. 训练建议” to one li.
+      const single = /^<ol><li>([^<]+)<\/li><\/ol>$/.exec(block);
+      return [{html:block, ...(single && heading(single[1]))}];
     }
-    const previous = chosen && candidates.find(item => item.recordId === chosen.recordId);
-    if (chosen && (!isAvailable(previous) || previous.athleteId !== record.athleteId ||
-        previous.athlete?.date !== chosen.athlete.date)) throw Error("上次测试已变更，请重新选择。");
-    let model = null;
-    if (group) {
-      // The displayed test is always the only observation allowed for the focal
-      // participant. Other athletes are sampled by the selected horizontal rule.
-      const records = [record, ...candidates.filter(row => row.athleteId !== record.athleteId)];
-      model = await root.RingsideHorizontal.buildAsync(records, {
-        participants: [{ athleteId: record.athleteId, recordId: record.recordId }], references: [spec],
-        athletes, catalog, window, mode: record.mode
-      }, { isCancelled: () => !current(), yieldControl: () => root.setTimeout ?
-          new Promise(resolve => root.setTimeout(resolve, 0)) : Promise.resolve() });
-      guard();
-      if (!model) throw Error("未完成参照计算。");
+    const parts = block.split("<br>"), markers = parts.map(heading);
+    if (parts.length === 1 || !markers.some(Boolean)) return [{html:block, ...markers[0]}];
+
+    // A legacy plain-text draft can put both sections in a single paragraph.
+    // Close and reopen inline formatting only at a real section break.
+    const result = [], stack = [];
+    let start = 0, prefix = "";
+    for (let i = 0; i < parts.length; i++) {
+      for (const tag of parts[i].matchAll(/<(\/?)([a-z0-9]+)>/g)) {
+        if (tag[1]) stack.pop();
+        else stack.push(tag[2]);
+      }
+      if (i + 1 < parts.length && !markers[i + 1] && !markers[i]?.omit) continue;
+      const suffix = stack.slice().reverse().map(tag => "</" + tag + ">").join("");
+      const html = prefix + parts.slice(start, i + 1).join("<br>") + suffix;
+      result.push({html, lineBreak:start > 0 && !/^<(?:p|h[234])>/.test(block), ...markers[start]});
+      prefix = stack.map(tag => "<" + tag + ">").join("");
+      start = i + 1;
     }
-    const rows = comparisons(report, catalog, model, previous);
-    const label = spec ? [spec.label, settings.scope === "batch" ? "" : samplings[spec.sampling],
-      from && to ? (from === to ? from : from + " 至 " + to) : to ? "截至 " + to : ""].filter(Boolean).join(" · ") : "";
-    settings.teamId = spec?.teamId || settings.teamId;
-    settings.snapshot = { version: 1, basis: basis(report), label, previousDate: previous?.athlete.date || "", rows };
-    return settings;
+    return result;
   }
 
-  // Display rounding never changes the reference assessment. Increase precision
-  // when a target, boundary or genuine change would otherwise be indistinguishable.
-  function decimals(cell, previous) {
-    const declared = cell.definition?.digits;
-    let digits = Number.isInteger(declared) ? Math.min(6, Math.max(0, declared))
-      : cell.meaning === "ordinal" ? 0 : /rsi|dsi/i.test(cell.id) || cell.unit === "比值" ? 3
-      : ["cm", "%", "N", "ms", "N/s"].includes(cell.unit) ? 1 : 2;
-    const ref = cell.display?.reference;
-    const boundaries = [0, previous, ref?.target, ...valuesOf(ref?.ranges).flatMap(r => [r.min, r.max])];
-    if (valid(cell.value)) while (digits < 6 && boundaries.some(n => valid(n) && n !== cell.value &&
-      Math.abs(n - cell.value) > 1e-9 && n.toFixed(digits) === cell.value.toFixed(digits))) digits++;
-    return digits;
-  }
-  const format = (n, digits = 2) => !valid(n) ? "—" : n !== 0 && Number(n.toFixed(digits)) === 0
-    ? n.toPrecision(2) : n.toFixed(digits);
-  function referenceLabel(cell, digits) {
-    const ref = cell.display?.reference;
-    if (!ref || cell.resolvedStandard?.enabled === false || cell.resolvedStandard?.applicable === false) return "";
-    const nice = n => valid(n) ? String(Number(format(n, digits))) : "";
-    if (valid(ref.target)) {
-      const qualifier = ref.basis?.kind === "reference-mean" ? "均值 " : ref.direction === "lower" ? "≤" :
-        ref.direction === "higher" ? "≥" : "";
-      return qualifier + nice(ref.target);
-    }
-    const ranges = [];
-    for (const row of valuesOf(ref.ranges).filter(r => r.status === "green")) {
-      const last = ranges.at(-1);
-      if (last && last.max === row.min && (last.includeMax || row.includeMin)) {
-        last.max = row.max; last.includeMax = row.includeMax;
-      } else ranges.push({ ...row });
-    }
-    return ranges.map(row => {
-      if (row.max == null) return (row.includeMin ? "≥" : ">") + nice(row.min);
-      if (row.min == null) return (row.includeMax ? "≤" : "<") + nice(row.max);
-      return (row.includeMin ? "[" : "(") + nice(row.min) + ", " + nice(row.max) + (row.includeMax ? "]" : ")");
-    }).join(" 或 ");
-  }
-  function comparison(cell, data) {
-    const previous = valid(data?.previous) ? data.previous : null;
-    let digits = decimals(cell, previous);
-    const values = valuesOf(data?.values).filter(valid);
-    const mean = data?.numeric && values.length ? root.Calc.descriptive(values, false).mean : null;
-    let rank = null;
-    if (valid(cell.value) && values.length > 1 && data?.member && ["higher", "lower"].includes(data.direction)) {
-      const sign = data.direction === "higher" ? 1 : -1;
-      const own = Number(format(cell.value, digits));
-      rank = 1 + values.filter(value => sign * (Number(format(value, digits)) - own) > 0).length;
-      if (Number.isInteger(data.teamRank) && data.teamRank > 0 && data.teamRank <= values.length) {
-        rank = data.teamRank;
-        while (digits < 6 && values.some(v => Math.abs(v - cell.value) > 1e-9 &&
-            format(v, digits) === format(cell.value, digits))) digits++;
-      }
-    }
-    const delta = cell.meaning === "category" ? null : C.difference(cell.value, previous, cell.measurementScale, cell.unit);
-    const change = delta?.available ? (delta.delta > 0 ? "+" : "") + format(delta.delta, digits) +
-      (delta.kind === "percentage-point" ? " 个百分点" : "") : "";
-    return { digits, previous, change, mean, rank, values, standard: referenceLabel(cell, digits) };
-  }
-  function distribution(values, current, digits) {
-    if (!values.length || !valid(current)) return "—";
-    const sorted = [...values].sort((a, b) => a - b);
-    const low = sorted[0], high = sorted.at(-1), min = Math.min(low, current), max = Math.max(high, current);
-    const position = n => min === max ? "50" : (100 * (n - min) / (max - min)).toFixed(2);
-    const label = `${values.length} 人，最低 ${format(low, digits)}，最高 ${format(high, digits)}，本人 ${format(current, digits)}`;
-    const bins = new Map();
-    for (const v of sorted) {
-      const x = Math.round(Number(position(v)));
-      bins.set(x, (bins.get(x) || 0) + 1);
-    }
-    const dots = [...bins].map(([x, count]) =>
-      `<i style="left:${x}%;height:${Math.min(12, 4 + (count - 1) * 2)}px"></i>`).join("");
-    return `<span class="mb-coach-spread" role="img" aria-label="${label}" title="${label}">${dots}<b style="left:${position(current)}%"></b></span>`;
-  }
-  function metricLabel(cell, report) {
-    const labels = {
-      cmj_height: "跳跃高度", sj_height: "跳跃高度", cmj_rsi_modified: "修正反应力量指数",
-      sj_rsi_modified: "修正反应力量指数", dj_rsi: "反应力量指数", hop_rsi: "反应力量指数",
-      cmrj_rsi: "反应力量指数", imtp_relative_force: "相对峰值力", imtp_peak_force: "峰值力"
-    };
-    if (cell.section === "balance") {
-      const find = id => report.stats.isoAnalyses.find(row => row.id === id)?.direction;
-      const left = find(cell.balance?.numeratorId), right = find(cell.balance?.denominatorId);
-      if (left && right) return (M.REG[cell.region] || cell.region) + " · " + left + "／" + right + "力量比";
-    }
-    const original = String(cell.name || cell.id);
-    if (!root.RingsideTests.isNative(report.record, cell.testId)) return original;
-    if (Object.hasOwn(labels, cell.id)) return labels[cell.id];
-    if (cell.section === "force") return original.replace(/ · (L|R|左侧|右侧|中线|单项)$/, "");
-    return original.replace(/^(DJ|HOP|CMJ|SJ|CMRJ|IMTP) /, "").replace("RSI-modified", "修正反应力量指数");
-  }
-  function projectRows(report, cells, map) {
-    const projects = new Map(report.projects.map(test => [test.id, { ...test, rows: [] }]));
-    for (const cell of cells.values()) {
-      if (cell.section === "asymmetry" || !projects.has(cell.testId)) continue;
-      if (cell.section === "balance" && !valid(cell.value) && ![...cells.values()].some(other =>
-          other.pairId === cell.pairId && valid(other.value))) continue;
-      const summary = comparison(cell, map.get(cell.id));
-      let side = cell.context?.side === "L" ? "左侧" : cell.context?.side === "R" ? "右侧" : "";
-      let asymmetry = "";
-      if (cell.section === "force") {
-        const direction = report.stats.isoAnalyses.find(row => row.id === cell.directionId);
-        if (direction?.paired && valid(direction.left) && valid(direction.right) && valid(direction.asym)) {
-          asymmetry = format(direction.asym, 1) + "% " + (direction.weakSide === "L" ? "左侧较低" :
-            direction.weakSide === "R" ? "右侧较低" : "左右相同");
-        }
-        const label = direction?.sides?.find(item => item.side === cell.context.side)?.sideLabel;
-        if (label && !["L", "R", "中线", "单项"].includes(label)) side = label;
-      }
-      const fms = cell.testId === "fms" && cell.id.startsWith("fms:") ? report.stats.raw.fms?.items?.[Number(cell.id.split(":")[1])] : null;
-      const detail = fms?.bilateral ? `左侧 ${format(number(fms.left), 0)} · 右侧 ${format(number(fms.right), 0)}` : "";
-      const label = metricLabel(cell, report) + (side ? " · " + side : "");
-      projects.get(cell.testId).rows.push({ cell, summary, label, asymmetry, detail });
-    }
-    return [...projects.values()].filter(project => project.rows.length).flatMap(project => {
-      if (project.id !== "iso") return [project];
-      const regions = new Map();
-      for (const row of project.rows) {
-        const key = row.cell.region || "";
-        if (!regions.has(key)) {
-          const region = M.REG[key] || key;
-          const joint = ["hip", "knee", "shoulder", "elbow", "wrist"].includes(key) ? "关节" : "";
-          regions.set(key, { ...project, id: regions.size ? "iso-" + key : "iso",
-            name: region ? region + joint + "等长力量" : project.name, rows: [] });
-        }
-        regions.get(key).rows.push(row);
-      }
-      return [...regions.values()];
-    });
-  }
-  const widths = { label: 26, value: 13, asym: 14, standard: 12, mean: 13, rank: 10, distribution: 17, previous: 12, change: 11 };
-  function table(project, requested) {
-    const rows = project.rows;
-    const visible = ["label", ...requested].filter(key => {
-      if (key === "asym") return rows.some(row => row.asymmetry);
-      if (key === "standard") return rows.some(row => row.summary.standard);
-      if (key === "rank") return rows.some(row => row.summary.rank);
-      if (key === "mean") return rows.some(row => valid(row.summary.mean));
-      if (key === "distribution") return rows.some(row => row.summary.values.length);
-      if (key === "previous" || key === "change") return rows.some(row => valid(row.summary.previous));
-      return true;
-    });
-    const weight = visible.reduce((sum, key) => sum + widths[key], 0);
-    const colgroup = visible.map(key => `<col style="width:${(widths[key] / weight * 100).toFixed(2)}%">`).join("");
-    const title = visible.map(key => `<th scope="col" class="mb-coach-${key}">${key === "label" ? "指标及单位" : columns[key]}</th>`).join("");
-    const body = rows.map(({ cell, summary, label, asymmetry, detail }) => {
-      const { values, digits, previous, standard, change, mean, rank } = summary;
-      const n = values.length, sample = n ? `<small>${n} 人</small>` : "";
-      const output = {
-        label: escape(label) + (cell.unit && cell.unit !== "比值" ? `<small>${escape(cell.unit)}</small>` : "") +
-          (detail ? `<small>${escape(detail)}</small>` : ""),
-        value: format(cell.value, digits) + (cell.pain ? '<small class="mb-coach-pain">疼痛</small>' : ""),
-        asym: escape(asymmetry), standard: escape(standard),
-        mean: valid(mean) ? format(mean, digits) + (rank && visible.includes("rank") ? "" : sample) : "",
-        rank: rank ? rank + "/" + n : "",
-        distribution: distribution(values, cell.value, digits) +
-          ((!valid(mean) || !visible.includes("mean")) && (!rank || !visible.includes("rank")) ? sample : ""),
-        previous: format(previous, digits), change
+  function split(value) {
+    const html = source(value);
+    // Our own saved boundary takes precedence over any subheadings the author
+    // typed in either editor. Never infer a new boundary inside such content.
+    if (html.startsWith(training)) return {interpretation:"", training:html.slice(training.length)};
+    if (html.startsWith(interpretation)) {
+      const boundary = html.indexOf(training);
+      if (boundary >= 0) return {
+        interpretation:html.slice(interpretation.length, boundary).replace(/\n$/, ""),
+        training:html.slice(boundary + training.length)
       };
-      return `<tr data-coach-metric="${escape(cell.id)}">${visible.map(key =>
-        `<td class="mb-coach-${key}">${output[key] || "—"}</td>`).join("")}</tr>`;
-    }).join("");
-    return `<div class="table-wrap mb-coach-wrap"><table class="mb-coach-table" style="--coach-width:${Math.max(360, weight * 6)}px"><colgroup>${colgroup}</colgroup><thead><tr>${title}</tr></thead><tbody>${body}</tbody></table></div>`;
-  }
-  const testNames = { CMJ: "反向纵跳（CMJ）", SJ: "静蹲跳（SJ）", IMTP: "等长大腿中部拉（IMTP）" };
-  function matchedRows(report, cells, snapshot) {
-    const changed = !!snapshot && snapshot.basis !== basis(report);
-    const rows = changed ? [] : valuesOf(snapshot?.rows).filter(item =>
-      item && cells.has(item.id) && observationBasis(cells.get(item.id)) === item.basis);
-    return { rows, changed, stale: changed || rows.length !== valuesOf(snapshot?.rows).length };
-  }
-  function results(report, settings) {
-    const snapshot = settings.snapshot, cells = observations(report);
-    const { rows: comparisonRows, stale, changed } = matchedRows(report, cells, snapshot);
-    const map = new Map(comparisonRows.map(item => [item.id, item]));
-    const projects = projectRows(report, cells, map);
-    const coach = settings.mode === "coach";
-    const intro = [];
-    if (!changed && snapshot?.label) {
-      const available = comparisonRows.some(row => row?.values?.length);
-      intro.push(escape(snapshot.label) + (!available ? " · 暂无可比成绩" : ""));
-      if (available && !comparisonRows.some(row => row.member)) intro.push("本人不在参照群体内，不列名次");
-      if (available && settings.columns.includes("distribution")) intro.push("深色圆点为本人，数值从左向右递增");
+      return {interpretation:html.slice(interpretation.length), training:""};
     }
-    if (!changed && settings.columns.some(key => ["previous", "change"].includes(key))) {
-      intro.push(snapshot?.previousDate ? "上次测试 " + escape(snapshot.previousDate) +
-        (comparisonRows.some(row => valid(row.previous)) ? "" : " · 无同条件成绩") : "暂无可比的上次测试");
+    const result = {interpretation:"", training:""};
+    let section = "interpretation", period = "";
+    const parts = blocks(html).flatMap(fragments);
+    const explicitTraining = parts.some(p => p.omit && p.section === "training");
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      // Old longitudinal drafts repeat “date / findings / priorities” per test.
+      // Carry that same date to the second section to avoid mixing time points.
+      if (/^<h3>\d{4}-\d\d-\d\d<\/h3>$/.test(part.html) && parts[i + 1]?.section === "interpretation") {
+        section = "interpretation";
+        period = part.html;
+      }
+      if (part.section && (part.omit || !explicitTraining)) section = part.section;
+      if (section === "training" && period) {
+        result.training += period;
+        period = "";
+      }
+      if (!part.omit) {
+        if (part.lineBreak && result[section]) result[section] += "<br>";
+        result[section] += part.html;
+      }
     }
-    const sections = ["screen", "performance"].map(category => {
-      const selected = projects.filter(item => (item.category === "screen") === (category === "screen"));
-      if (!selected.length) return "";
-      const id = (coach ? "" : "coach-") + category + "Detail";
-      const cards = selected.map(project => {
-        const title = Object.hasOwn(testNames, project.name) ? testNames[project.name] : project.name;
-        return `<article class="test-block"${coach ? ` id="detail-${escape(project.id)}" data-test-ids="${escape(project.id)}"` : ""}><div class="test-title"><h4>${escape(title)}</h4></div>${table(project, settings.columns)}</article>`;
-      }).join("");
-      return `<details class="details-group" id="${id}" open><summary>${category === "screen" ? "损伤风险筛查" : "运动表现测试"}${coach ? "" : " · 成绩对照"}</summary><div class="quality-group">${cards}</div></details>`;
-    }).join("");
-    const derived = valuesOf(report.stats.derived?.results).filter(row => row.enabled && row.available && valid(row.value));
-    const derivedValue = row => row.id === "fdsi" && root.MBAssessment?.dsi
-      ? escape(root.MBAssessment.dsi(row.value, report.record.rules?.dsi).display)
-      : format(row.value, row.unit === "比值" ? 3 : 2);
-    const formulaDetail = row => {
-      const components = valuesOf(row.components).filter(part => valid(part?.value));
-      const inputs = components.map(part => escape(part.label) + " " + format(part.value, part.unit === "比值" ? 3 : 2) +
-        (part.unit === "比值" ? "" : " " + escape(part.unit)));
-      return escape(row.formula) + (inputs.length ? "<small>" + inputs.join(" · ") + "</small>" : "");
-    };
-    const formula = coach && derived.length ? `<article class="test-block"><div class="test-title"><h4>组合指标</h4></div>
-      <div class="table-wrap mb-coach-wrap"><table class="mb-coach-table"><colgroup><col style="width:30%"><col style="width:24%"><col style="width:46%"></colgroup>
-      <thead><tr><th class="mb-coach-label" scope="col">指标</th><th scope="col">本次成绩</th><th class="mb-coach-formula" scope="col">计算方法</th></tr></thead>
-      <tbody>${derived.map(row => `<tr><td class="mb-coach-label">${escape(row.name)}</td><td>${derivedValue(row)} ${row.unit === "比值" ? "" : escape(row.unit)}</td><td class="mb-coach-formula">${formulaDetail(row)}</td></tr>`).join("")}</tbody></table></div></article>` : "";
-    return `<article data-pdf-section="coach" class="mb-coach-results">
-      ${stale ? '<p class="mb-coach-notice no-print">本次记录已变更。请在成绩表设置中重新计算对照。</p>' : ""}
-      ${intro.length ? `<p class="mb-coach-caption">${intro.join("　·　")}</p>` : ""}
-      ${sections || '<div class="empty">暂无可展示的测试成绩</div>'}${formula}</article>`;
+    return result;
   }
 
-  function render(report, { print = false } = {}) {
-    const settings = normalize(report.record.views?.coach);
-    const professional = settings.mode === "professional";
-    const controls = print ? "" : `<div class="mb-coach-tools no-print">
-      <div role="group" class="mb-coach-modes" aria-label="个人报告版式">
-        <button type="button" data-coach-mode="professional" aria-pressed="${professional}">专业版</button>
-        <button type="button" data-coach-mode="coach" aria-pressed="${!professional}">教练版</button>
-      </div>
-      <details class="mb-coach-options"><summary><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Zm7 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Z"/></svg>成绩表设置</summary><div data-coach-options></div></details>
-    </div>`;
-    const tables = !professional || settings.showTable ? results(report, settings) : "";
-    return controls + tables + (professional ? root.RingsideReport.render(report) : "");
-  }
-  function choices(list, current) {
-    return list.map(([id, label]) => `<option value="${escape(id)}"${current === id ? " selected" : ""}>${escape(label)}</option>`).join("");
-  }
-  function formHTML(report, settings, library) {
-    const owner = library.athletes.find(row => row.id === report.record.athleteId);
-    const testDate = report.record.athlete.date;
-    const groups = valuesOf(library.groups).filter(item => !item.deletedAt).map(row => [row.id, row.name]);
-    const bands = valuesOf(library.classifications?.ageBands).filter(row => !row.disabled).map(row => [row.id, row.name]);
-    const history = previousTests(owner, report.record).map((row, i) =>
-      [row.recordId, row.athlete.date + " · " + (row.name || row.title || row.recordName || "第 " + (i + 1) + " 条记录")]);
-    const check = (key, label, checked, fixed = false) => `<label class="mb-coach-checkbox"><input type="checkbox" name="${key}"${checked ? " checked" : ""}${fixed ? " disabled" : ""}>${label}</label>`;
-    const select = (name, label, list, current) => `<label>${label}<select name="${name}">${choices(list, current)}</select></label>`;
-    const scopesList = Object.entries(scopes).filter(([key]) => key !== "batch" || settings.scope === "batch");
-    return `<form class="mb-coach-form" autocomplete="off">
-      ${settings.mode === "professional" ? check("showTable", "专业版中显示成绩对照表", settings.showTable) : ""}
-      <fieldset><legend>显示列</legend><div class="mb-coach-checks">${Object.entries(columns).map(([key, title]) =>
-        check(key, title, settings.columns.includes(key), key === "value")).join("")}</div></fieldset>
-      <div class="mb-coach-fields">
-        ${select("scope", "参照范围", scopesList, settings.scope)}
-        ${select("teamId", "参照队伍", [["", "选择队伍"], ...groups], settings.teamId || owner?.groupId)}
-        ${select("sampling", "群体取样", Object.entries(samplings), settings.sampling)}
-        ${select("ageBandId", "测试时年龄", [["", "所有年龄段"], ...bands], settings.ageBandId)}
-        <label>起始日期<input type="date" name="from" value="${escape(settings.from)}"></label>
-        <label>结束日期<input type="date" name="to" value="${escape(settings.to || testDate)}"></label>
-        ${check("sameSex", "仅比较同性别运动员", settings.sameSex)}
-      </div>
-      ${select("previousId", "上次测试", [["", "最近的上一次测试"], ...history], settings.previousId)}
-      <p class="mb-coach-help" data-coach-help></p>
-      <div class="mb-coach-actions"><span role="status" aria-live="polite"></span>
-        <button type="button" class="btn small" data-coach-cancel>取消</button>
-        <button type="submit" class="btn primary small">应用设置</button></div>
-    </form>`;
-  }
-  function bind(container, report, host) {
-    const tools = container.querySelector(".mb-coach-tools");
-    if (!tools || tools.dataset.bound) return;
-    tools.dataset.bound = "true";
-    const settings = normalize(report.record.views?.coach);
-    const current = () => tools.isConnected && (!host.isCurrent || host.isCurrent());
-    const options = tools.querySelector(".mb-coach-options"), target = tools.querySelector("[data-coach-options]");
-    let busy = false;
-    async function save(make) {
-      if (busy || !current()) return;
-      busy = true;
-      const status = tools.querySelector('[role="status"]');
-      const buttons = [...tools.querySelectorAll("button:not([disabled]),select:not([disabled]),input:not([disabled])")];
-      buttons.forEach(button => { button.disabled = true; });
-      if (status) status.textContent = "正在核对成绩…";
-      try {
-        const next = await make();
-        if (current()) {
-          const ok = await host.onSave(next);
-          if (ok === false) throw Error("成绩表设置未能保存，请重试。");
-          if (current()) options.open = false;
-        }
-      } catch (error) {
-        if (current()) {
-          if (status) status.textContent = error.message;
-          host.error?.(error.message);
-        }
-      } finally {
-        if (current()) buttons.forEach(button => { button.disabled = false; });
-        busy = false;
+  function editorHTML(value) {
+    // Chromium may use a div for each line entered with Return. A div is not
+    // in the model's allowlist, so translate it before removing editor markup.
+    if (/<div\b/i.test(value) && root.document?.createElement) {
+      const template = root.document.createElement("template");
+      template.innerHTML = value;
+      for (const div of template.content.querySelectorAll("div")) {
+        if (div.querySelector("div,p,h2,h3,h4,table,blockquote,ol,ul")) continue;
+        const p = root.document.createElement("p");
+        p.append(...div.childNodes);
+        div.replaceWith(p);
       }
-    }
-    for (const button of tools.querySelectorAll("[data-coach-mode]")) {
-      button.addEventListener("click", () => {
-        if (button.dataset.coachMode !== settings.mode) save(() => ({ ...settings, mode: button.dataset.coachMode }));
-      });
-    }
-    options.addEventListener("toggle", () => {
-      if (!options.open || busy || !current()) return;
-      target.innerHTML = formHTML(report, settings, host.library);
-      const form = target.querySelector("form"), fields = form.elements;
-      function refresh(changed) {
-        if (changed === "scope" && fields.scope.value === "off") {
-          for (const key of groupColumns) fields[key].checked = false;
-        }
-        if (groupColumns.includes(changed) && fields[changed].checked && fields.scope.value === "off") {
-          fields.scope.value = fields.teamId.value ? "team" : "all";
-        }
-        const scope = fields.scope.value, grouped = scope !== "off", batch = scope === "batch";
-        const show = (key, condition) => { fields[key].closest("label").hidden = !condition; };
-        for (const key of ["sampling", "ageBandId", "from", "to", "sameSex"]) show(key, grouped && !batch);
-        show("teamId", scope === "team");
-        if (changed === "scope" && grouped && !groupColumns.some(key => fields[key].checked)) {
-          for (const key of groupColumns) fields[key].checked = true;
-        }
-        if (fields.showTable && changed && changed !== "showTable") fields.showTable.checked = true;
-        show("previousId", fields.previous.checked || fields.change.checked);
-        const help = form.querySelector("[data-coach-help]");
-        help.textContent = batch ? "本批参照沿用团队报告选定的记录。" :
-          grouped ? "本人取本次成绩，其他运动员每人取一个代表值。仅在本人属于参照群体且指标有明确优劣方向时排名。" :
-          "如需显示群体均值、名次和分布，请先选择参照范围。";
+      // After the first Return, Chromium leaves the first line as unwrapped
+      // text. Make its boundary survive the model's plain-text export too.
+      const firstBlock = [...template.content.children].find(el => el.tagName === "P");
+      if (firstBlock?.previousSibling) {
+        const line = root.document.createElement("p");
+        while (firstBlock.previousSibling && !/^(P|H[234]|BLOCKQUOTE|UL|OL|TABLE)$/.test(firstBlock.previousSibling.nodeName))
+          line.prepend(firstBlock.previousSibling);
+        if (line.childNodes.length) firstBlock.before(line);
       }
-      form.addEventListener("change", event => refresh(event.target.name));
-      refresh();
-      form.querySelector("[data-coach-cancel]").addEventListener("click", () => { options.open = false; });
-      form.addEventListener("submit", event => {
-        event.preventDefault();
-        const next = normalize({ ...settings, ...Object.fromEntries(new FormData(form)),
-          columns: Object.keys(columns).filter(key => fields[key].checked), sameSex: fields.sameSex.checked,
-          showTable: fields.showTable?.checked ?? settings.showTable });
-        save(async () => {
-          if (next.scope === "batch") {
-            if (!settings.snapshot || matchedRows(report, observations(report), settings.snapshot).stale)
-              throw Error("本次记录已变更，请重新生成批次或改用其他参照范围。");
-            if (next.columns.some(key => ["previous", "change"].includes(key)) && !settings.snapshot.previousDate)
-              throw Error("批次中没有上次测试。请改用其他参照范围，或取消上次成绩和变化值。");
-            return next;
-          }
-          if (next.scope === "off" && next.columns.some(key => groupColumns.includes(key))) {
-            throw Error("请指定群体参照范围，或取消群体相关列。");
-          }
-          return buildSettings(report, next, { ...host, isCurrent: current });
-        });
-      });
-    });
+      value = template.innerHTML;
+    }
+    return M.sanitizeHTML(value);
   }
-  root.MBCoachView = { render, bind, normalize, buildSettings, forTeam };
+
+  function merge(interpretationHtml, trainingHtml, original) {
+    const first = editorHTML(interpretationHtml), second = editorHTML(trainingHtml);
+    const prior = split(original);
+    if (first === prior.interpretation && second === prior.training) {
+      const html = source(original);
+      return {html, text:original?.text ?? M.htmlToText(html)};
+    }
+    const hasFirst = !!M.htmlToText(first), hasSecond = !!M.htmlToText(second);
+    let html = hasFirst ? first : "";
+    if (hasSecond) html = (hasFirst ? interpretation + first + "\n" : "") + training + second;
+    // Keep a manually placed subheading (e.g. “训练优先级”) in the first
+    // editor even after the last line in the second editor was removed.
+    else if (hasFirst && split(first).interpretation !== first) html = interpretation + first;
+    return {html, text:M.htmlToText(html)};
+  }
+  root.MBSections = Object.freeze({split, merge});
 })(typeof window !== "undefined" ? window : globalThis);
 
 </script>
@@ -30998,7 +30525,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   const label = item => item.kind === "team" ? "团队报告" : `${String(item.index+1).padStart(2,"0")} · ${item.name}`;
   const filename = (item, ext) => `${String(item.index+1).padStart(2,"0")}_${stem(item.name)}${item.person?.date ? "_" + stem(item.person.date) : ""}.${ext}`;
   const errorText = e => String(e?.message || e || "操作未完成").slice(0, 220);
-  const sourceText = item => String((item.person ? item.person.record?.narrative : item.doc.narrative)?.text || "");
+  const sourceNarrative = item => (item.person ? item.person.record?.narrative : item.doc.narrative) || {};
   let checkClose;
 
   async function digest(data) {
@@ -31013,8 +30540,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const {batch, detailOpen, reportScroll, ...views} = source.views || {};
     const doc = copy({...source, views});
     const people = doc.snapshot.participants || doc.snapshot.people || [];
-    // Every individual report can contain a team distribution. Replacing even
-    // one source record can therefore change every person's displayed results.
+    // A changed snapshot requires a fresh check before the batch can be shared.
     const common = await digest([root.RingsideBuild?.version, doc.configuration, doc.snapshot.fingerprint,
       doc.snapshot.profile, doc.snapshot.catalog, people.map(p => [p.athleteId, p.recordId, p.name, p.record])]);
     const teamBasis = await digest([common, doc.title, doc.narrative, views]);
@@ -31040,13 +30566,15 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       if (entry.draft) return entry.draft.basis === basis ? "review" : "changed";
       if (entry.approved) return entry.approved === basis ? "approved" : "changed";
       if (entry.basis && entry.basis !== basis) return "changed";
-      return (entry.text ?? sourceText(row)).trim() ? "review" : "empty";
+      const source = sourceNarrative(row);
+      return (entry.text ?? source.text ?? source.html ?? "").trim() ? "review" : "empty";
     }
     function material(row) {
       if (row.missing) throw Error("该运动员缺少本次测试记录。");
       const {entry, ...item} = row;
       const active = entry.draft || entry;
-      return {...item, text: active.text ?? null, origin: active.origin || "source"};
+      return {...item, text: active.text ?? null, html: typeof active.html === "string" ? active.html : "",
+        origin: active.origin || "source"};
     }
     async function commit(row, next) {
       const entries = rows.map(r => r === row ? next : r.entry).filter(entry => Object.keys(entry).length > 1);
@@ -31058,12 +30586,15 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const text = typeof result === "string" ? result : result?.text;
       if (typeof text !== "string" || !text.trim()) throw Error("未生成有效正文。");
       const warnings = Array.isArray(result?.warnings) ? result.warnings.map(String) : [];
-      return commit(row, {...row.entry, draft: {text: text.trim(), origin, basis: row.basis, warnings}});
+      const pending = {text: text.trim(), origin, basis: row.basis, warnings};
+      if (origin === "manual" && typeof result?.html === "string") pending.html = result.html;
+      return commit(row, {...row.entry, draft: pending});
     }
     async function approve(row) {
       if (row.missing) throw Error("缺测记录不能确认。");
       const {draft, ...original} = row.entry;
       const next = draft ? {key: row.key, text: draft.text, origin: draft.origin} : original;
+      if (typeof draft?.html === "string") next.html = draft.html;
       return commit(row, {...next, basis: row.basis, approved: row.basis});
     }
     async function discard(row) {
@@ -31203,7 +30734,10 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         </div>
         <p class="batch-review-note" role="status"></p>
         <iframe class="batch-frame" sandbox="" title="报告预览"></iframe>
-        <textarea class="batch-editor" hidden aria-label="本批次报告正文" placeholder="填写数据解读与训练建议"></textarea>
+        <div class="batch-editors" hidden>
+          <label>数据解读<textarea class="batch-editor" name="interpretation" placeholder="填写数据解读"></textarea></label>
+          <label>训练建议<textarea class="batch-editor" name="training" placeholder="填写训练建议"></textarea></label>
+        </div>
       </div>
     </div>
     <footer class="batch-foot"><span class="batch-status" role="status" aria-live="polite"></span>
@@ -31222,7 +30756,26 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     dialog.innerHTML = layout();
     const $ = selector => dialog.querySelector(selector);
     const button = action => $(`[data-batch="${action}"]`);
-    const list = $(".batch-rows"), frame = $(".batch-frame"), editor = $(".batch-editor");
+    const list = $(".batch-rows"), frame = $(".batch-frame"), editors = $(".batch-editors");
+    const interpretation = $('textarea[name="interpretation"]'), training = $('textarea[name="training"]');
+    let original, sections;
+    const changed = field => field.value !== field.defaultValue;
+    const unsaved = () => editing && (changed(interpretation) || changed(training));
+    function beginEditing() {
+      const item = material(current);
+      original = item.text === null ? sourceNarrative(current) : {text:item.text, html:item.html};
+      sections = root.MBSections.split(original);
+      for (const field of [interpretation, training]) {
+        field.defaultValue = root.RingsideModel.htmlToText(sections[field.name]);
+        field.value = field.defaultValue;
+      }
+      editing = true;
+    }
+    function editedNarrative() {
+      // Reuse the original markup for the untouched section, including tables and lists.
+      const html = field => changed(field) ? root.RingsideModel.textToHTML(field.value) : sections[field.name];
+      return root.MBSections.merge(html(interpretation), html(training), original);
+    }
     const available = rows.filter(row => !row.missing), chosen = new Set(available);
     const passed = row => status(row) === "approved";
     let current = rows[0], editing = false, busy = false, shown = false;
@@ -31286,8 +30839,8 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       button("ai").disabled = locked || !canDraft || !host.ai;
       button("local").disabled = locked || !canDraft;
       frame.hidden = editing || !shown;
-      editor.hidden = !editing;
-      editor.disabled = busy;
+      editors.hidden = !editing;
+      interpretation.disabled = training.disabled = busy;
     }
     async function renderHTML(row) {
       const content = await host.html(material(row));
@@ -31383,7 +30936,6 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       catch (error) { message(errorText(error), true); }
       finally { busy = false; controller = null; update(); }
     }
-    const unsaved = () => editing && editor.value !== (material(current).text ?? sourceText(current));
     function beforeUnload(event) {
       if (unsaved()) { event.preventDefault(); event.returnValue = true; }
     }
@@ -31430,13 +30982,13 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         }
         switch (action) {
           case "edit":
-            editor.value = material(current).text ?? sourceText(current);
-            editing = true;
+            beginEditing();
             message("保存并预览后可确认，或舍弃草稿。");
             break;
           case "cancelEdit": editing = false; break;
           case "save":
-            await model.draft(current, editor.value, "manual");
+            if (!unsaved()) { editing = false; message("正文未修改。"); break; }
+            await model.draft(current, editedNarrative(), "manual");
             editing = false;
             await preview();
             message("编辑稿已保存，请核对预览。");
@@ -31473,7 +31025,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
           case "export": await run($(".batch-format").value, selected()); break;
           case "retry": if (retry) await run(retry.action, retry.targets, retry.single); break;
         }
-      }).then(() => { if (editing) editor.focus(); });
+      }).then(() => { if (editing) interpretation.focus(); });
     });
     document.body.appendChild(dialog);
     update();
@@ -31499,7 +31051,6 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   // Batch rendering is deliberately detached. Never switch the active record,
   // pull latest measurements or copy live editor DOM into a shareable file.
   const template = document.getElementById("reportView").cloneNode(true);
-  const copy = v => JSON.parse(JSON.stringify(v));
   const M = root.RingsideModel;
   const titleOf = doc => doc.views.reportTitle || doc.title || "团队测试报告";
 
@@ -31507,17 +31058,16 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const model = item.doc.snapshot, source = item.person?.record;
     if (!source || source.recordId !== item.person.recordId || source.athleteId !== item.person.athleteId)
       throw Error("本批次没有匹配的个人记录");
-    const period = root.RingsideComparison.prepareRecord(source, {
+    return root.RingsideComparison.prepareRecord(source, {
       mode: model.mode, catalog: model.catalog,
       profile: root.RingsideTeam.profileForRecord(model.profile, source)
     });
-    period.record.views.coach = root.MBCoachView.forTeam(period.report, model);
-    return period;
   }
 
   function render(item, host) {
     const {doc, kind, text} = item, model = doc.snapshot;
     const view = template.cloneNode(true), find = id => view.querySelector("#" + id);
+    root.RingsideReportAppearance.apply(view);
     view.hidden = false;
     view.removeAttribute("inert");
     view.removeAttribute("data-report-record-id");
@@ -31531,33 +31081,35 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       view.dataset.team = "true";
       view.dataset.reportKind = "team";
       for (const [id,key] of Object.entries({microCards:"summary",bodyChart:"body",screenItems:"screenItems",
-          radarChart:"overview",radarLegend:"legend",detailContent:"details"}))
+          radarChart:"overview",radarLegend:"legend",detailContent:"details",teamTrainingContent:"training"}))
         find(id).innerHTML = out[key] || "";
       find("referenceLabel").textContent = out.referenceLabel || "";
       find("screenPill").textContent = out.screenPill || "";
       find("directionMetrics").hidden = true;
-      find("reportAssessment").hidden = true;
     } else {
+      find("teamTrainingContent").remove();
       const {record, report} = individual(item);
       snapshot = record;
       snapshot.reportTitle = item.name + " · " + (item.person.date || "") + " 运动表现测试报告";
       find("directionMetrics").hidden = false;
       host.fillSummary(report, find);
-      host.fillAssessment(report, find("reportAssessment"));
-      find("detailContent").innerHTML = root.MBCoachView.render(report, {print:true});
-      const cards = root.MBAdvice.html(root.MBAdvice.normalize(record.views.adviceCards));
+      find("detailContent").innerHTML = root.RingsideReport.render(report);
+      const cards = root.MBAdvice.html(record.views.adviceCards);
       if (cards) {
-        const node = document.createElement("div");
+        const node = find("adviceCardView") || document.createElement("div");
         node.id = "adviceCardView";
         node.dataset.pdfSection = "advice";
         node.innerHTML = cards;
-        find("narrativeView").after(node);
+        find("trainingView").after(node);
       }
     }
     find("reportTitle").textContent = snapshot.reportTitle;
-    if (typeof text === "string") snapshot.narrative = {text, html:M.textToHTML(text), origin:item.origin};
-    const n = snapshot.narrative || {};
-    find("narrativeView").innerHTML = M.sanitizeHTML(n.html || M.textToHTML(n.text || ""));
+    if (typeof text === "string") snapshot.narrative = {
+      text, html: item.html ? M.sanitizeHTML(item.html) : M.textToHTML(text), origin:item.origin
+    };
+    const parts = root.MBSections.split(snapshot.narrative || {});
+    find("narrativeView").innerHTML = parts.interpretation;
+    find("trainingView").innerHTML = parts.training;
     find("aggMode").value = snapshot.mode || model.mode;
     view.querySelectorAll("details").forEach(d => d.open = true);
     return {snapshot,view};
@@ -32541,8 +32093,8 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     return projects.sort((a,b) => ranks.get(a.id)-ranks.get(b.id));
   }
   function entryTabs() {
-    if(reports.active())return [["narrative","解读与干预建议"]];
-    return [["athlete", "本次背景"], ["plan", "测试项目与标准"], ...orderedEntryProjects().map(t=>[t.id,t.name]), ["review", "核对本次结果"], ["narrative", "解读与干预建议"]];
+    if(reports.active())return [["narrative","数据解读与训练建议"]];
+    return [["athlete", "本次背景"], ["plan", "测试项目与标准"], ...orderedEntryProjects().map(t=>[t.id,t.name]), ["review", "核对本次结果"], ["narrative", "数据解读与训练建议"]];
   }
   function workflowSteps(step,{report=false,disabled=false}={}) {
     const names=report?["选择报告类型","选择分析方式与对象","选择测试记录","核对并查看报告"]:["选择运动员","设置本次测试","按项目录入","核对并查看报告"];
@@ -32603,10 +32155,10 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const title=currentReportTitle();
       if($("entryIdentity"))$("entryIdentity").textContent=title;
       $("entryAthleteControls")?.replaceChildren();
-      $("entryProjectTitle").textContent="解读与干预建议";
+      $("entryProjectTitle").textContent="数据解读与训练建议";
       $("entryPrevious").disabled=true;$("entryNext").hidden=true;
       document.querySelectorAll("[data-entry-excel-action]").forEach(el=>{el.disabled=true;el.title="打开测试录入后使用 Excel";});
-      if(ui.mode==="entry")$("workspaceLabel").textContent="解读与干预建议";
+      if(ui.mode==="entry")$("workspaceLabel").textContent="数据解读与训练建议";
       return;
     }
     if (!state) return;
@@ -34122,8 +33674,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       preserveUI && ui.mode === "report" && !$("reportView").hidden;
     const previousScroll = visible ? window.scrollY : null;
     if (visible) captureReportUI();
-    $("reportAssessment").replaceChildren();
-    $("reportAssessment").hidden = true;
+    if (!team.active()) $("teamTrainingContent").replaceChildren();
     renderSelectors();
     if (reports.active()) {
       if(!horizontal.active())$("horizontalReportControls").hidden=true;
@@ -34213,10 +33764,6 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       `<span class="red">${E(Def.assessmentLabel("red"))}</span> · <span class="amber">${E(Def.assessmentLabel("amber"))}</span> · <span class="green">${E(Def.assessmentLabel("green"))}</span>`;
     $("directionMetrics").innerHTML = window.RingsideReport.overview(report);
   }
-  function fillAssessment(report, node) {
-    node.innerHTML = MBAssessment.render(MBAssessment.analyze(report.record, report.stats));
-    node.hidden = !node.innerHTML.trim();
-  }
   function renderDetails(report) {
     delete $("reportView").dataset.reportRecordId;
     const menus = [...document.querySelectorAll(".multi-select[open]")].map(
@@ -34227,24 +33774,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const active = document.activeElement;
     const fvpFocus = ["data-fvp-view", "data-fvp-angle", "data-fvp-protocol", "data-capability-selection", "data-sprint-target-distance", "data-sprint-fvp-view", "data-sprint-fvp-metric"].find(attribute => active?.hasAttribute(attribute));
     const fvpFocusId = active?.dataset?.fvpId, fvpFocusValue = fvpFocus && active.getAttribute(fvpFocus);
-    fillAssessment(report, $("reportAssessment"));
-    $("detailContent").innerHTML = MBCoachView.render(report);
-    const target = state, currentView = () => state === target && !reports.active() && ui.mode === "report";
-    MBCoachView.bind($("detailContent"), report, {
-      library, loadRecord: id => repository.loadRecord(id),
-      loadSources: options => repository.loadHorizontalSources(options), isCurrent: currentView, error: toast,
-      onSave: async settings => {
-        if (!currentView()) throw Error("当前报告已切换，请重新选择参照");
-        const prior = target.views.coach;
-        target.views.coach = settings;
-        if (!await persist()) {
-          if (prior === undefined) delete target.views.coach;
-          else target.views.coach = prior;
-          throw Error("参照设置未能保存，请重试");
-        }
-        if (currentView()) renderReport();
-      }
-    });
+    $("detailContent").innerHTML = window.RingsideReport.render(report);
     reportEditControls().forEach(control=>control.dataset.reportRecordId=state.recordId);
     restoreReportEdits();
     window.RingsideReport.observeCharts($("detailContent"));
@@ -34294,13 +33824,14 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     $("interpUpdated").textContent = n.updated
       ? new Date(n.updated).toLocaleString("zh-CN", { hour12: false })
       : "";
-    if (document.activeElement !== $("interpEditor"))
-      $("interpEditor").innerHTML = M.sanitizeHTML(
-        n.html || M.textToHTML(n.text || ""),
-      );
-    $("narrativeView").innerHTML = n.text
-      ? M.sanitizeHTML(n.html || M.textToHTML(n.text))
-      : "";
+    const parts = MBSections.split(n);
+    $("narrativeView").innerHTML = parts.interpretation;
+    $("trainingView").innerHTML = parts.training;
+    for (const [id, content] of [["interpEditor", parts.interpretation], ["trainingEditor", parts.training]]) {
+      const editor = $(id);
+      if (document.activeElement !== editor && editor.innerHTML !== content)
+        editor.innerHTML = content;
+    }
     const owner = state;
     MBAdvice.mount(reports.active() || !owner ? null : {
       record: effectiveRecord(), narrative: n, cards: owner.views.adviceCards,
@@ -34312,19 +33843,18 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     });
   }
   function saveEditor() {
-    const ed = $("interpEditor");
-    if (!ed || ui.mode !== "entry" || entryTab !== "narrative") return;
-    const html = M.sanitizeHTML(ed.innerHTML);
-    if (html !== narrativeOwner().narrative.html) updateEditor();
+    if (ui.mode === "entry" && entryTab === "narrative") updateEditor();
   }
   function updateEditor() {
-    const ed = $("interpEditor"),
-      html = M.sanitizeHTML(ed.innerHTML);
     const owner = narrativeOwner();
+    if (!owner || ui.mode !== "entry" || entryTab !== "narrative") return;
+    const { html, text } = MBSections.merge($("interpEditor").innerHTML,
+      $("trainingEditor").innerHTML, owner.narrative);
+    if (html === M.sanitizeHTML(owner.narrative.html || M.textToHTML(owner.narrative.text || "")) &&
+        text === (owner.narrative.text || "")) return;
     owner.narrative = {
       ...owner.narrative,
-      html,
-      text: ed.innerText,
+      html, text,
       updated: now(),
       basis: recordBasis(),
       origin: "manual",
@@ -34335,7 +33865,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     changed(false);
   }
   function format(command, value) {
-    $("interpEditor").focus();
+    $(activeEditor).focus();
     document.execCommand(command, false, value || null);
     updateEditor();
   }
@@ -34540,7 +34070,8 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     });
     modal("longitudinalEditModal");return true;
   }
-  function openEntry(tab) {
+  let activeEditor = "interpEditor";
+  function openEntry(tab, section) {
     if (managementNavigationBlocked()) return false;
     if (window.RingsideManagement.beforeLeave?.("entry") === false) return false;
     if (creation?.submitting) return;
@@ -34558,6 +34089,12 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     closeMobileSidebar();
     window.scrollTo({ top: 0, behavior: "instant" });
     focusContentTitle();
+    if (entryTab === "narrative") {
+      activeEditor = section === "training" ? "trainingEditor" : "interpEditor";
+      const editor = $(activeEditor);
+      editor.focus({ preventScroll:true });
+      if (section === "training") editor.scrollIntoView({block:"center"});
+    }
   }
   function renderEntry() {
     if (!reports.hasContent()) return showReport();
@@ -36483,7 +36020,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   function aiMessages(kind, data) {
       return [
         { role: "system", content: window.RingsideInterventions.systemPrompt + (kind === 'team' ? "\n引用已编号的队员时，请原样保留【队员01】这样的编号，不编造姓名。当前任务为团队报告，先根据analysisMode区分单次、纵向、横向。单次描述逐人成绩、分布和实际关注人数。纵向将各日期有效均值与同人配对变化分开，变化仅使用提供的配对结果和人数，缺测不算恢复。横向依据所选重点和基准比较群体代表结果；参考群体关注人数未知，不从群体等级推算。保留每项有效人数和取样方式，不把缺测当零，不编造统计检验，不把统计代表值写成一次真实个人测量。" : kind === 'horizontal' ? "\n当前任务为横向比较或群体统计报告。以 presentation.focus 为解读重点，以 presentation.activeReferenceId 指定的当前群体及 presentation.baseline 为比较依据，采用提供的统一差值；无基准时不生成相对优势或不足。使用各指标实际人数、最近可比测试／期间最佳成绩／期间均值的取样口径及来源。群体评价依据先汇总后评价的结果；数据库参照不等于常模或评价标准。不同人的差异不写成时间上的改善或下降。根据实际数值与已有评价提出具体建议，不编造统计检验或把群体参数拼成真实个人。" : kind === 'longitudinal' ? "\n当前任务为同一运动员的纵向比较。逐期对照所给统一计算结果，使用程序提供的变化值。缺测不能作为零；不得自行计算或编造显著性、p值、MDC、标准化效果量、改善方向。分清测量变化、评价条件变化和训练推断。" : "") },
-        { role: "user", content: (kind === 'team'?"生成团队解读：先讲全队的训练重点和依据。涉及训练分组时，按提供的分组说明共同练习、个人差异和例外，区分专项及位置需求，不用位置均值充当标准。使用实际有效人数，不重复描述图形外观。\n":"生成解读与干预建议：先核对 assessment 的综合判断和证据，再结合已选指标、最大力量和实际跳跃表现确定优先级。单项方向提示有冲突时解释取舍。EUR 与 CMJ–SJ 增益直接采用输入中的同一训练方向规则：EUR＞1.1 强调向心能力，EUR≤1.1 强调利用 SSC 的能力。用具体实测、发展方向、训练动作与安排、进阶或减量条件组织正文。跳跃 FVP 弹性绑定选定 SJ/CMJ 协议；冲刺 FVP 弹性绑定目标距离和适用条件。ER 比较两端等比例变化的模型响应，EN 表示响应大小。将实测和情景结果分别准确称为实测值与模型预测值；协议与假设用于核对依据，避免在正文重复泛泛的边界说明。\n") + JSON.stringify(data) },
+        { role: "user", content: (kind === 'team'?"生成团队解读：先讲全队的训练重点和依据。涉及训练分组时，按提供的分组说明共同练习、个人差异和例外，区分专项及位置需求，不用位置均值充当标准。使用实际有效人数，不重复描述图形外观。\n":"生成数据解读与训练建议：先核对 assessment 的综合判断和证据，再结合已选指标、最大力量和实际跳跃表现确定优先级。单项方向提示有冲突时解释取舍。EUR 与 CMJ–SJ 增益直接采用输入中的同一训练方向规则：EUR＞1.1 强调向心能力，EUR≤1.1 强调利用 SSC 的能力。用具体实测、发展方向、训练动作与安排、进阶或减量条件组织正文。跳跃 FVP 弹性绑定选定 SJ/CMJ 协议；冲刺 FVP 弹性绑定目标距离和适用条件。ER 比较两端等比例变化的模型响应，EN 表示响应大小。将实测和情景结果分别准确称为实测值与模型预测值；协议与假设用于核对依据，避免在正文重复泛泛的边界说明。\n") + JSON.stringify(data) },
       ];
   }
   async function ai() {
@@ -36615,10 +36152,9 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       "radarChart",
       "screenItems",
       "directionMetrics",
-      "reportAssessment",
-      "detailContent",
-      "interpEditor",
-      "narrativeView",
+      "detailContent", "teamTrainingContent",
+      "interpEditor", "trainingEditor",
+      "narrativeView", "trainingView",
       "reportNav",
       "recordContext",
       "editorState",
@@ -36980,7 +36516,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       ensureExportable();
       if (!team.active() || job || pdfJob) return toast("请先等待当前任务完成");
       if (!await persist()) throw Error("请先保存当前报告");
-      await MBDelivery.open({team, download, configuredAI, request, individualFacts, aiMessages, fillSummary, fillAssessment});
+      await MBDelivery.open({team, download, configuredAI, request, individualFacts, aiMessages, fillSummary});
     } catch (error) { toast(error.message || String(error)); }
   }
   function previewPDF() { return downloadPDF(true); }
@@ -37440,7 +36976,12 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       markAISettingsDirty();
       return;
     }
-    if (t.id === "interpEditor") {
+    if (t.id === "interpEditor" || t.id === "trainingEditor") {
+      // Chromium leaves the first heading behind when the entire editor is cleared.
+      // Do not carry that heading into the next paragraph or interrupt an IME.
+      if (!e.isComposing && e.inputType?.startsWith("delete") && !t.textContent &&
+          t.childNodes.length === 1 && t.firstElementChild?.matches("h2,h3,h4,ol,ul"))
+        t.replaceChildren();
       updateEditor();
       return;
     }
@@ -37614,7 +37155,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       t.value = "";
     }
   });
-  $("interpEditor").addEventListener("paste", (e) => {
+  function pasteNarrative(e) {
     e.preventDefault();
     const html = e.clipboardData.getData("text/html");
     document.execCommand(
@@ -37625,7 +37166,11 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         : M.textToHTML(e.clipboardData.getData("text/plain")),
     );
     updateEditor();
-  });
+  }
+  for (const id of ["interpEditor", "trainingEditor"]) {
+    $(id).addEventListener("focus", () => { activeEditor = id; });
+    $(id).addEventListener("paste", pasteNarrative);
+  }
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-sprint-target-follow]")) {
       if (!state) return; (state.sprintFvpAnalysis ||= {}).targetDistanceM = "";

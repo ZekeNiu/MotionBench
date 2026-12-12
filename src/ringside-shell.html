@@ -212,7 +212,6 @@
               </select></label
             >
           </div>
-          <div id="reportAssessment" hidden></div>
           <div id="detailContent"></div>
         </section>
         <section id="interpretation">
@@ -220,7 +219,7 @@
             <div class="section-title">
               <span class="section-number">03</span>
               <div>
-                <h2>解读与干预建议</h2>
+                <h2>数据解读</h2>
               </div>
             </div>
             <div class="row no-print"><span id="interpState" class="pill no-print" hidden></span><button id="reportNarrativeButton" type="button" class="btn small report-icon-button" aria-label="编辑解读" title="编辑解读" onclick="App.openEntry('narrative')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l4.6-1L20 7.6A2.85 2.85 0 0 0 16 3.5L4.9 14.9 4 20Zm10-14.5 4 4"/></svg></button><button id="reportAIButton" type="button" class="btn small report-icon-button report-ai-button" aria-label="生成AI分析" title="生成AI分析" onclick="App.ai()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z"/><path d="m20 2 .7 2.3L23 5l-2.3.7L20 8l-.7-2.3L17 5l2.3-.7Z"/></svg></button></div>
@@ -229,6 +228,19 @@
             <div id="reportAIStatus" class="report-ai-status no-print" hidden></div>
             <div id="narrativeView" class="narrative"></div>
           </article>
+        </section>
+        <section id="training">
+          <div class="section-heading">
+            <div class="section-title">
+              <span class="section-number">04</span>
+              <div><h2>训练建议</h2></div>
+            </div>
+            <div class="row no-print"><button id="reportTrainingButton" type="button" class="btn small report-icon-button" aria-label="编辑训练建议" title="编辑训练建议" onclick="App.openEntry('narrative', 'training')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l4.6-1L20 7.6A2.85 2.85 0 0 0 16 3.5L4.9 14.9 4 20Zm10-14.5 4 4"/></svg></button></div>
+          </div>
+          <article class="card narrative-card">
+            <div id="trainingView" class="narrative"></div>
+          </article>
+          <div id="teamTrainingContent"></div>
         </section>
       </main>
       <section
@@ -265,14 +277,14 @@
             <div class="operation-ui">
             <div class="editor-heading">
               <div>
-                <p class="intro">写下主要发现、训练优先级与具体执行方式。</p>
+                <p class="intro">分别编辑数据解读和训练建议。</p>
               </div>
             </div>
             <div class="draft-options">
               <div><button class="btn small" data-local-draft onclick="App.localDraft()">生成离线摘要</button><p>无需联网。按已有规则整理测试发现与基础建议，适合作为手写解读的起点。</p></div>
               <div><button class="btn small primary" data-ai-generate onclick="App.ai()">生成 AI 综合建议</button><p>联网综合测试、专项和训练背景，提出训练重点、具体剂量与周安排。需要配置 AI 服务。</p></div>
             </div>
-            <p class="note">草稿可先预览和编辑；点击“应用草稿”后才替换下方正文。背景越完整，AI 建议越有针对性。</p>
+            <p class="note">可先预览和编辑草稿。点击“应用草稿”会替换下方两段正文。</p>
             <div class="editor-toolbar">
               <button
                 class="btn small"
@@ -321,14 +333,25 @@
               </button>
             </div>
             </div>
+            <h3 class="section-editor-title">数据解读</h3>
             <div
               id="interpEditor"
               class="editor"
               contenteditable="true"
               role="textbox"
-              aria-label="编辑解读与干预建议"
+              aria-label="编辑数据解读"
               aria-multiline="true"
-              data-placeholder="连接测试结果与训练决策，写清要先处理什么、怎么练、如何保证执行质量。"
+              data-placeholder="写下主要发现和支持判断的测试结果。"
+            ></div>
+            <h3 class="section-editor-title">训练建议</h3>
+            <div
+              id="trainingEditor"
+              class="editor"
+              contenteditable="true"
+              role="textbox"
+              aria-label="编辑训练建议"
+              aria-multiline="true"
+              data-placeholder="写下训练重点、动作、组次和执行要点。"
             ></div>
             <div class="operation-ui">
             <div class="editor-meta">

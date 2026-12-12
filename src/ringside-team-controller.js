@@ -130,7 +130,7 @@
       const $=id=>root.document.getElementById(id),m=model(),out=root.RingsideTeamView.render(m,{views:document.views}),view=$("reportView");
       for(const key of ["horizontal","horizontalOwner","horizontalLayout","longitudinal","longitudinalOwner"])delete view.dataset[key];
       view.dataset.team="true";view.dataset.teamOwner=owner();view.dataset.reportKind="team";
-      for(const [element,key]of[["microCards","summary"],["bodyChart","body"],["screenItems","screenItems"],["radarChart","overview"],["radarLegend","legend"],["detailContent","details"]])if($(element))$(element).innerHTML=out[key]||"";
+      for(const [element,key]of[["microCards","summary"],["bodyChart","body"],["screenItems","screenItems"],["radarChart","overview"],["radarLegend","legend"],["detailContent","details"],["teamTrainingContent","training"]])if($(element))$(element).innerHTML=out[key]||"";
       const people=m.participants||m.people||[],group=m.groups?.find(g=>g.id===document.configuration.groupId),groupName=group?.name||m.groupName||"团队";
       $("reportTitle").textContent=root.RingsideReportTitle?.resolve({views:document.views,legacyTitle:document.title,legacyTitleAuto:document.configuration.titleAuto})||"损伤风险筛查与运动表现测试报告";
       if($("horizontalReportControls")){$("horizontalReportControls").innerHTML=out.controls||"";$("horizontalReportControls").hidden=!out.controls;}

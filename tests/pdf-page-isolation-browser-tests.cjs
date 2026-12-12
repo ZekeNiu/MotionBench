@@ -14,6 +14,9 @@ const hash=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex'
   await page.addScriptTag({content:'window.makePageFixture='+createFixture.toString()});
   const proof=await page.evaluate(async()=>{
    const f=makePageFixture(window,3),m=RingsideLongitudinal.build(f.records,f),host=document.createElement('main');
+   // The longitudinal controller marks the live report before print layout.
+   // Omitting this flag would apply single-test chart widths to a trend table.
+   host.dataset.longitudinal="true";
    host.style='width:1160px';const view=RingsideLongitudinalView.render(m);host.innerHTML='<div class="micro-cards">'+view.summary+'</div>'+view.details;document.body.append(host);RingsideLongitudinalView.mount(host,m);RingsideLongitudinalView.layout(host);
    const before=JSON.stringify(f),html=host.outerHTML,original=html2canvas,samples=[];
    window.html2canvas=async(node,options)=>{
