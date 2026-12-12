@@ -53,9 +53,32 @@ async function exportPDF(kind,baselineRun=false){
 (async()=>{browser=await chromium.launch({channel,headless:true});const baselineViews={};
   await open(baseline);await seed();for(const kind of["personal","longitudinal","horizontal"]){await activate(kind);baselineViews[kind]=await snapshot();if(pdfRequested)await exportPDF(kind,true);}
   await open(isolated);await seed();
-  await check("chart palette, projection and geometry source remain byte-identical before the separate report-title helper",async()=>{for(const file of protectedFiles){const protectedSource=value=>{const text=value.replace(/\r\n/g,"\n");if(file!=="src/ringside-report-appearance.js")return text;const marker=text.indexOf("  root.RingsideReportAppearance = Object.freeze(");assert.ok(marker>=0);return text.slice(0,text.indexOf("\n",marker));};assert.equal(protectedSource(fs.readFileSync(path.join(root,file),"utf8")),protectedSource(git("3ba6426",file)),file);}});
+  await check("chart appearance stays at 2.27.0 and drawing code matches the approved 2.30.1 marker changes",async()=>{
+    // The 2.30.1 release intentionally replaced hollow body markers with solid
+    // ones and clarified the jump-height tooltip. Pin that exact Git blob even
+    // when the checkout lacks the tag, keeping the 2.27.0 render comparisons.
+    const viz="src/ringside-viz.js", source=fs.readFileSync(path.join(root,viz));
+    const blob=createHash("sha1").update("blob "+source.length+"\0").update(source).digest("hex");
+    assert.equal(blob,"bda980c11ec20496698620ee6022dfaab3d786f3",viz);
+    const appearance="src/ringside-report-appearance.js",beforeTitleHelper=value=>{
+      const text=value.replace(/\r\n/g,"\n"), marker=text.indexOf("  root.RingsideReportAppearance = Object.freeze(");
+      assert.ok(marker>=0);return text.slice(0,text.indexOf("\n",marker));
+    };
+    assert.equal(beforeTitleHelper(fs.readFileSync(path.join(root,appearance),"utf8")),beforeTitleHelper(git("3ba6426",appearance)),appearance);
+  });
   for(const kind of["personal","longitudinal","horizontal"]){await activate(kind);
-    await check(kind+" retains historical page/title colors and exact chart dimensions, internal geometry and palette after heading removal",async()=>{const actual=await snapshot();assert.deepEqual(actual,baselineViews[kind]);const current=await htmlRoles(),style=await page.locator("head>style").first().textContent();await page.locator("head>style").first().evaluate((node,css)=>node.textContent=css,historicalCSS);const historical=await htmlRoles();await page.locator("head>style").first().evaluate((node,css)=>node.textContent=css,style);await settle();assert.deepEqual(current,historical);const main=current[0];assert.equal(main.color,"rgb(38, 42, 48)");assert.equal(main.background,"rgba(0, 0, 0, 0)");});
+    await check(kind+" retains historical page/title colors and chart geometry while styling authored headings",async()=>{
+      const actual=await snapshot();assert.deepEqual(actual,baselineViews[kind]);
+      const current=await htmlRoles(),style=await page.locator("head>style").first().textContent();
+      await page.locator("head>style").first().evaluate((node,css)=>node.textContent=css,historicalCSS);
+      const historical=await htmlRoles();
+      await page.locator("head>style").first().evaluate((node,css)=>node.textContent=css,style);await settle();
+      // Only the fixture's explicit narrative heading adopts the 2.30.2 style.
+      const authored=historical.filter(e=>e.tag==="H3"&&e.text==="Synthetic finding");
+      if(kind==="personal")assert.equal(authored.length,1);
+      for(const heading of authored)Object.assign(heading,{color:"rgb(6, 108, 100)",background:"rgb(248, 249, 251)"});
+      assert.deepEqual(current,historical);const main=current[0];assert.equal(main.color,"rgb(38, 42, 48)");assert.equal(main.background,"rgba(0, 0, 0, 0)");
+    });
     await screenshot(kind+"-1440","#reportView");await page.setViewportSize({width:390,height:844});await settle();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await screenshot(kind+"-390","#reportView");await page.setViewportSize({width:1440,height:1000});await settle();
     if(pdfRequested)await check(kind+" actual PDF restores original HTML colors and retains accepted chart raster, geometry and complete content",()=>exportPDF(kind));
   }

@@ -55,17 +55,27 @@ async function main(){
       },createFixture.toString());
       baseline=await page.evaluate(async ids=>Promise.all(ids.map(id=>App.getRepository().loadRecord(id))),ids);
     });
-    await check('existing picker checks add date series and preserve source records',async()=>{
-      await page.locator('#recordChoiceLabel').click();
-      await page.locator(`[data-record-choice="${ids[1]}"]`).check();
-      await page.waitForFunction(()=>App.getLongitudinal()?.periods.length===2);
-      await page.locator(`[data-record-choice="${ids[2]}"]`).check();
+    await check('report workflow adds one date at a time and preserves source records',async()=>{
+      // The old inline record picker is now a hidden legacy control.
+      for(const index of [1,2]){
+        const next=()=>page.locator('#reportWorkflowNext').click();
+        await page.locator('[data-workspace-nav="reports"]').click();
+        await next();
+        await page.locator('#reportSelection [data-analysis-mode]').selectOption('longitudinal');
+        await next();
+        for(const id of ids.slice(0,index))assert.ok(await page.locator(`[data-select-record="${id}"]`).isChecked());
+        await page.locator(`[data-select-record="${ids[index]}"]`).check();
+        await next();await next();
+        await page.waitForFunction(count=>!App.getReportSetup()&&App.getLongitudinal()?.periods.length===count,index+1);
+      }
       await page.waitForFunction(()=>App.getLongitudinal()?.periods.length===3 && document.getElementById('reportView').dataset.longitudinal==='true' && document.getElementById('recordContext').textContent.includes('3 次'));
-      await page.evaluate(()=>document.getElementById('recordChoiceMenu').open=false);
       assert.equal(await page.locator('#directionMetrics').isVisible(),false);
       assert.ok(await page.locator('#bodyChart svg').count());
       for(const id of ['long_generic','long_bar','long_target','long_trials','long_scatter','long_radar'])assert.ok(await page.locator(`#detail-${id} svg`).count(),'actual comparison chart '+id+' '+await page.locator(`#detail-${id}`).innerText());
-      assert.equal(await page.evaluate(()=>App.getLongitudinal().mode),'mean');
+      // The two-period report starts on "best"; adding a date keeps that choice.
+      assert.equal(await page.evaluate(()=>App.getLongitudinal().mode),'best');
+      assert.deepEqual(await page.evaluate(()=>App.getLongitudinal().projects.flatMap(p=>p.metrics).find(r=>r.metricId==='cmj_height').cells.map(c=>c.value)),[42,44,46]);
+      await page.locator('#aggMode').selectOption('mean');await page.waitForFunction(()=>App.getLongitudinal()?.mode==='mean');
       const row=await page.evaluate(()=>App.getLongitudinal().projects.flatMap(p=>p.metrics).find(r=>r.metricId==='cmj_height'||r.id==='cmj_height'||r.name.includes('反向跳')&&r.unit==='cm'));
       assert.ok(row,'CMJ comparison row');assert.deepEqual(row.cells.map(c=>c.value),[40,42,44]);assert.equal(row.changes.overall.delta,4);assert.equal(row.changes.overall.percent,10);assert.equal(row.changes.recent.delta,2);
       assert.deepEqual(await page.evaluate(async ids=>Promise.all(ids.map(id=>App.getRepository().loadRecord(id))),ids),baseline);
@@ -97,7 +107,7 @@ async function main(){
       const error=await page.evaluate(async()=>{try{await App.selectRecords(['missing-record','other-missing']);return '';}catch(e){return e.message;}});assert.ok(error);assert.equal(await page.evaluate(()=>App.getLongitudinal().fingerprint),before);
     });
     await check('comparison edit selects one record and returns to comparison',async()=>{
-      await page.locator('#editButton').click();await page.locator(`[data-longitudinal-edit="${ids[0]}"]`).click();await page.waitForFunction(()=>App.getUIState().mode==='entry');
+      await page.locator('#editButton').click();await page.locator(`[data-report-source="${ids[0]}"]`).click();await page.waitForFunction(()=>App.getUIState().mode==='entry');
       assert.equal(await page.evaluate(()=>App.getState().recordId),ids[0]);await page.evaluate(()=>App.showReport(false));assert.equal(await page.evaluate(()=>App.getLongitudinal()?.periods.length),3);
     });
     await check('single selection restores original body chart, directions, and single narrative',async()=>{

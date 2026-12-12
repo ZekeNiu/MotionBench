@@ -43,6 +43,17 @@ async function seed(page) {
 
 async function inspect(page) {
   await page.locator("#data #detailContent #screenDetail").waitFor();
+  // On the 390px viewport the sidebar collapses over 200ms. Fonts and
+  // the sidebar transition must settle before the chart resize check.
+  await page.evaluate(async()=>{
+    await document.fonts.ready;
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await frame();
+    await Promise.allSettled(document.getAnimations()
+      .filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime))
+      .map(a=>a.finished));
+    await frame(); await frame();
+  });
   // ResizeObserver redraws charts on the next animation frame. Compare the
   // completed layout at each viewport, never a mixture of two sizes.
   await page.waitForFunction(()=>!window.RingsideReport || [...document.querySelectorAll("#data [data-chart-kind]")].every(n=>{
@@ -69,7 +80,7 @@ async function inspect(page) {
       controls:list("input,button,select").map(n=>[n.tagName,n.type,n.id,n.value,n.checked,n.disabled,text(n)]),
       charts:charts.map(n=>[n.dataset.chartKind, list("svg",n).length,list("path,line,rect,circle,polygon,polyline",n).length, list("text",n).map(text)]),
       layout:list(".detail-pair, .detail-pair > .detail-data, [data-chart-kind]").map(n=>[
-        Math.round(rect(n).left-rect(root).left),Math.round(rect(n).width),Math.round(rect(n).top-rect(n.closest(".detail-pair")||n).top)
+        Math.round(rect(n).left-rect(root).left),Math.round(rect(n).width),rect(n).top-rect(n.closest(".detail-pair")||n).top
       ]),
       heights:charts.map(n=>Math.round(rect(n).height)),
       svg:list("svg:not(.ui-icon)").map(n=>[n.getAttribute("viewBox"),[...n.querySelectorAll("path,line,rect,circle,polygon,polyline")].map(e=>["d","points","x","y","cx","cy","x1","x2","y1","y2","width","height"].map(k=>e.getAttribute(k)).filter(Boolean))])
@@ -138,7 +149,18 @@ async function interact(page) {
 function compare(before,after,label) {
   for (const key of Object.keys(before)) {
     assert.equal(after[key].length,before[key].length,label+" count: "+key);
-    before[key].forEach((item,i)=>assert.deepEqual(after[key][i],item,label+" "+key+"["+i+"]"));
+    before[key].forEach((item,i)=>{
+      const actual=after[key][i], context=label+" "+key+"["+i+"]";
+      if(key==="layout" && label==="narrow layout") {
+        // The vertical offset below a stacked table can straddle a CSS pixel
+        // boundary on Windows. Check the unrounded distance and keep the
+        // horizontal position, width, chart contents and SVG geometry exact.
+        assert.deepEqual(actual.slice(0,2),item.slice(0,2),context);
+        const dy=Math.abs(actual[2]-item[2]);
+        if(dy) console.log(context,"vertical offset",item[2],actual[2]);
+        assert.ok(dy<=1, context+" vertical offset changed by "+dy+"px");
+      } else assert.deepEqual(actual,item,context);
+    });
   }
 }
 
