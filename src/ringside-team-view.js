@@ -22,7 +22,7 @@
   const text = (x, y, value, attrs = "") => `<text x="${x}" y="${y}" fill="${theme().ink}"${/font-size=/.test(attrs) ? "" : ' font-size="12"'} ${attrs}>${E(value)}</text>`;
   const words = (value, width = 6) => { const chars = Array.from(String(value || "")); return chunks(chars, width).map(group => group.join("")); };
   const lines = (x, y, values, attrs = "", step = 15) => `<text x="${x}" y="${y}" fill="${theme().ink}"${/font-size=/.test(attrs) ? "" : ' font-size="12"'} ${attrs}>${values.map((value, i) => `<tspan x="${x}" dy="${i ? step : 0}">${E(value)}</tspan>`).join("")}</text>`;
-  const svg = (width, height, title, content, description = title) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${E(title)}" data-pixel-layout="true" style="font-family:Segoe UI,Microsoft YaHei,sans-serif;--team-chart-width:${width}px"><desc>${E(description)}</desc>${content}</svg>`;
+  const svg = (width, height, title, content, description = title) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${E(title)}" data-pixel-layout="true" font-family="${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}" style="--team-chart-width:${width}px"><desc>${E(description)}</desc>${content}</svg>`;
   const hit = (content, tooltip, attrs = "") => `<g class="team-chart-hit" tabindex="0" data-team-tooltip="${E(tooltip)}" aria-label="${E(tooltip)}" ${attrs}>${content}</g>`;
   function range(values, zero = false) {
     const finite = values.map(N).filter(value => value !== null);

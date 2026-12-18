@@ -14,26 +14,44 @@
     />
     <style>
 :root {
-  --ink: #262a30;
-  --muted: #636b76;
-  --blue: #365b7a;
-  --blue-hover: #294a66;
-  --blue-soft: #e8eef3;
-  --line: #e1e5e9;
-  --bg: #f5f6f8;
+  --ink: #20272e;
+  --muted: #53616b;
+  --accent: #08675f;
+  --accent-hover: #06554e;
+  --accent-soft: #dff3ee;
+  --blue: var(--accent);
+  --blue-hover: var(--accent-hover);
+  --blue-soft: var(--accent-soft);
+  --primary: var(--accent);
+  --primary-soft: var(--accent-soft);
+  --line: #e1e7ec;
+  --bg: #f3f6f9;
   --surface: #fff;
-  --surface-soft: #f8f9fb;
-  --sidebar-bg: #f0f2f4;
+  --surface-soft: #f7f9fb;
+  --field-bg: #f2f4f6;
+  --sidebar-bg: var(--bg);
   --green: #187459;
   --amber: #8a5a12;
   --body-amber: #dba516;
   --red: #b23f3d;
   --gray: #66707b;
-  --sidebar: 240px;
-  --font-sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
-  --radius-panel: 12px;
+  --sidebar: 224px;
+  --topbar-height: 60px;
+  --sheet-padding: clamp(24px, 2vw, 32px);
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Source Han Sans SC", DengXian, sans-serif;
+  --radius: 16px;
+  --radius-panel: var(--radius);
   --radius-control: 8px;
-  --shadow-panel: 0 2px 6px #1f2c3c04, 0 1px 2px #1f2c3c03;
+  --shadow: 0 4px 18px #21354707, 0 1px 3px #21354705;
+  --shadow-panel: var(--shadow);
+  --shadow-action: inset 0 1px #ffffffb3, 0 1px 2px #182a3912, 0 2px 5px #182a3905;
+  --shadow-menu: 0 10px 36px #1b374620, 0 2px 6px #1b37460c;
+  --ui-font-page: 25px;
+  --ui-font-section: 19px;
+  --ui-font-group: 16px;
+  --ui-font-body: 15px;
+  --ui-font-note: 13px;
+  --ui-label: var(--muted);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -50,7 +68,7 @@ html {
 }
 body {
   margin: 0;
-  font: 14px/1.65 var(--font-sans);
+  font: var(--ui-font-body)/1.6 var(--font-sans);
   color: var(--ink);
   background: var(--bg);
 }
@@ -86,19 +104,19 @@ textarea {
 input[type="number"] {
   font-variant-numeric: tabular-nums;
 }
-input[type="checkbox"] {
+input[type="checkbox"], input[type="radio"] {
   accent-color: var(--blue);
 }
 button:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 3px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 3px solid #365b7a24;
+  outline: 2px solid #08675f30;
   border-color: var(--blue);
 }
 a {
@@ -112,15 +130,15 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 30px;
-  font-weight: 650;
-  letter-spacing: -0.7px;
+  font-size: var(--ui-font-page);
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.4;
 }
 h2 {
-  font-size: 22px;
+  font-size: var(--ui-font-section);
   font-weight: 600;
-  letter-spacing: -0.35px;
+  letter-spacing: 0;
   line-height: 1.4;
 }
 h3 {
@@ -174,8 +192,8 @@ svg text {
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
-  font-weight: 600;
-  font-size: var(--ui-font-body, 13px);
+  font-weight: 500;
+  font-size: 14px;
   white-space: nowrap;
   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
@@ -1960,11 +1978,7 @@ body.sidebar-collapsed .workspace {
 .catalog-range-preview { white-space: pre-wrap; font: inherit; }
 @media (max-width: 1100px) { .catalog-item { grid-template-columns: minmax(0, 1fr); gap: 12px; } .catalog-item > .row { justify-content: flex-start; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: 0s !important; } }
-@media (min-width: 901px) {
-  .sidebar-scrim {
-    display: none !important;
-  }
-}
+
 @media (max-width: 1280px) {
   .wrap {
     padding: 26px 26px 45px;
@@ -2956,17 +2970,7 @@ body.sidebar-collapsed .workspace {
 @media(max-width:650px){.report-family-choices{grid-template-columns:1fr}.report-step-content{padding:16px}.report-workflow-actions{gap:8px}.hero{gap:10px}.hero .hero-status{max-width:120px}}
 @media(max-width:650px){.report-setup-view{padding:18px 12px}.report-setup-heading{gap:10px;flex-wrap:wrap}.report-setup-view>:is(.report-selection-unified,#teamReportSelection){padding:12px}.report-reading-toolbar{padding:10px 12px}.report-reading-toolbar .report-actions{flex-wrap:wrap;justify-content:flex-end}}
 @media print{.report-setup-view{display:none!important}}
-/* Operation surfaces share one type and spacing scale; reports and navigation retain their own styles. */
 :where(.operation-ui) {
-  --ui-font-page:24px;
-  --ui-font-section:20px;
-  --ui-font-group:16px;
-  --ui-font-body:14px;
-  --ui-font-note:13px;
-  --ui-label:#6b7280;
-  --ink:#30363d;
-  --muted:#6b7280;
-  --surface-soft:#f6f7f8;
   color:var(--ink);
   font-size:var(--ui-font-body);
   line-height:1.65;
@@ -3039,25 +3043,26 @@ body.sidebar-collapsed .workspace {
 .export-menu{position:relative}.export-menu>summary{list-style:none;white-space:nowrap;cursor:pointer}.export-menu>summary::-webkit-details-marker{display:none}
 .export-options{position:absolute;right:0;top:calc(100% + 8px);padding:8px;min-width:245px;background:white;border:1px solid #d9e1e9;border-radius:10px;box-shadow:0 10px 30px #24394a22;display:grid;gap:4px;z-index:30}
 .export-options button{text-align:left;justify-content:start}
-.workflow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 22px}
-.workflow-step{display:flex;align-items:center;gap:8px;color:var(--muted);border:0;border-bottom:2px solid #e1e6ec;background:transparent;border-radius:0;padding:8px 0 13px;font:inherit;font-size:12px;text-align:left;min-width:0;cursor:pointer}
-.workflow-step:hover:not(:disabled){color:#294d69;border-bottom-color:#7f98ad}.workflow-step:focus-visible{outline:2px solid #486c88;outline-offset:4px}.workflow-step:disabled{cursor:wait;opacity:.65}
-.workflow-step b{display:grid;place-items:center;width:24px;height:24px;flex-shrink:0;border-radius:50%;background:#e9edf2;color:#617388;font-size:11px}
-.workflow-step.active{color:#294d69;border-color:#486c88;font-weight:650}.workflow-step.active b{background:#486c88;color:white}.workflow-step.done{color:var(--muted)}
+.workflow-steps {display:flex;align-items:center;gap:clamp(10px,2vw,32px);margin:16px 0 24px}
+.workflow-step {display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;min-width:0;padding:0;border:0;background:none;color:var(--muted);font-size:14px;line-height:1.4}
+.workflow-step b {display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:50%;background:#e9edf2;color:var(--ink);font:500 15px var(--font-sans)}
+.workflow-step.active,.workflow-step:hover:not(:disabled){color:var(--accent)}
+.workflow-step.active {font-weight:600}
+.workflow-step.active b {color:white;background:var(--accent)}
+.workflow-step:disabled {cursor:wait}
+.workflow-step small {font-size:13px}
+.workflow-step+.workflow-step::before {content:"";width:clamp(12px,1.9vw,30px);height:1px;background:#c9d2da;margin-right:clamp(0px,1vw,16px)}
 .creation-page{max-width:1100px;margin:auto}.creation-page>.modal-head{position:static;padding:24px 26px 0;border:0}.creation-page>.modal-head h1{font-size:var(--ui-font-page,25px);margin:0}
 .creation-page .creation-content{padding:0 26px 24px}.creation-page .modal-foot{border-top:1px solid #e2e7ed;padding:18px 26px}
 .creation-choice{display:flex;gap:26px;margin:18px 0}.creation-choice label{display:flex;align-items:center;gap:8px;font-size:14px}.creation-choice input{width:auto}
 .creation-page #creationTestStep>.field{margin-bottom:15px}.creation-page .creation-date{margin:16px 0}.creation-page .creation-profile-grid{margin-top:16px}
-.entry-project-nav{display:flex;flex-direction:row;align-content:start;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;max-height:none;overflow:visible}
-.entry-project-nav button{width:auto;flex:0 1 auto;border:1px solid #dce3ea;background:#fff;border-radius:8px;padding:10px 12px;font-size:var(--ui-font-note,12px);display:flex;gap:8px;align-items:center}
-.entry-project-nav button.active{background:#e8eef4;border-color:#7f98ad;color:#234c6b}.entry-project-nav .ability-tags{display:none}.entry-project-nav .entry-status-pill{font-size:var(--ui-font-note,10px)}
-#entryView>.workspace-heading .workflow-steps{max-width:900px}#entryView .entry-project-title{margin-top:24px;font-size:var(--ui-font-section,20px)}
+
 #settingsView>#settingsTabs{margin-bottom:16px}
 .desktop-settings-action{position:relative;gap:8px}.sidebar-action .desktop-update-badge{width:auto;flex-shrink:0;margin-left:auto;padding:2px 6px;border-radius:5px;background:var(--blue-soft);color:var(--blue);font-size:10px;line-height:1.5;white-space:nowrap}
 .desktop-app-settings{max-width:880px;margin-inline:auto}.desktop-app-settings>h2{margin:0 0 8px;font-size:var(--ui-font-section,18px);font-weight:600}.desktop-settings-section{margin:0;padding:24px 0;border-bottom:1px solid var(--line)}.desktop-settings-section:last-child{border-bottom:0;padding-bottom:0}.desktop-settings-section h3{margin:0;font-size:var(--ui-font-group,14px);font-weight:600;line-height:1.6}.desktop-settings-section p{margin:8px 0 0;color:var(--muted);font-size:var(--ui-font-note,12px);line-height:1.7}.desktop-version-section,.desktop-startup-section{display:flex;align-items:center;justify-content:space-between;gap:24px}.desktop-version{font-size:var(--ui-font-section,22px);font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.desktop-preference-switch{display:block;position:relative;width:44px;height:26px;flex-shrink:0;cursor:pointer}.desktop-preference-switch input{position:absolute;inset:0;margin:0;opacity:0;width:100%;height:100%;cursor:pointer}.desktop-preference-switch>span{display:block;width:44px;height:26px;border:1px solid #cbd2db;border-radius:15px;background:#e5e9ee;pointer-events:none}.desktop-preference-switch>span:after{content:"";display:block;width:20px;height:20px;margin:2px;border-radius:50%;background:white;box-shadow:0 1px 3px #1f2c3c26;transition:transform .12s}.desktop-preference-switch input:checked+span{background:var(--blue);border-color:var(--blue)}.desktop-preference-switch input:checked+span:after{transform:translateX(18px)}.desktop-preference-switch input:focus-visible+span{outline:2px solid var(--blue);outline-offset:4px}.desktop-preference-switch input:disabled+span{opacity:.55}.desktop-update-section{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px 24px}.desktop-update-status{flex:1;min-width:220px}.desktop-update-status h3>span{display:block;margin-top:5px;color:var(--blue);font-size:14px;font-weight:500;overflow-wrap:anywhere}.desktop-update-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.desktop-update-error,.desktop-settings-section p.desktop-update-error{color:var(--red);overflow-wrap:anywhere}.desktop-download-progress{width:100%;display:flex;gap:12px;align-items:center;color:var(--muted);font-size:12px}.desktop-download-progress progress{flex:1;min-width:0;height:8px;appearance:none;border:0;border-radius:5px;overflow:hidden;background:var(--surface-soft)}.desktop-download-progress progress::-webkit-progress-bar{background:#e8edf2}.desktop-download-progress progress::-webkit-progress-value{background:var(--blue);border-radius:5px}.desktop-release-notes{width:100%;margin-top:3px}.desktop-release-notes>summary{cursor:pointer;color:var(--ink);font-size:var(--ui-font-note,12px)}.desktop-release-notes>p{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;background:var(--surface-soft);border-radius:8px}
 @media(max-width:600px){.desktop-version-section{align-items:flex-start;flex-direction:column;gap:10px}.desktop-settings-section{padding:20px 0}.desktop-update-status{min-width:0;flex-basis:100%}.desktop-update-actions{width:100%}.desktop-update-actions .btn{flex:1;min-width:120px}.desktop-preference-switch{height:44px;display:flex;align-items:center}.desktop-version{font-size:20px}}
 @media(max-width:1300px){.report-toolbar{grid-template-columns:minmax(0,1fr);padding:16px 22px;gap:12px}.report-actions{justify-content:flex-end}.report-selection{grid-template-columns:minmax(115px,.7fr) minmax(190px,1.2fr) minmax(200px,1.4fr)}}
-@media(max-width:700px){.report-toolbar{padding:14px 16px}.report-selection{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px}.report-record{grid-column:1/-1}.report-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.report-actions>.btn,.report-actions .export-menu>summary{width:100%}.export-options{right:0;min-width:min(245px,calc(100vw - 32px))}.workflow-steps{gap:6px;margin:14px 0}.workflow-step{font-size:10px;display:block;line-height:1.5}.workflow-step b{margin-bottom:6px}.creation-page>.modal-head{padding:18px 16px 0}.creation-page .creation-content{padding:0 16px 18px}.creation-page .modal-foot{padding:14px 16px;flex-wrap:wrap}.creation-choice{gap:16px;flex-wrap:wrap}.entry-project-nav{max-height:164px;overflow:auto}.entry-project-nav button{padding:8px 10px}.entry-project-nav .entry-status-pill{display:none}}
+@media(max-width:700px){.report-toolbar{padding:14px 16px}.report-selection{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px}.report-record{grid-column:1/-1}.report-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.report-actions>.btn,.report-actions .export-menu>summary{width:100%}.export-options{right:0;min-width:min(245px,calc(100vw - 32px))}.creation-page>.modal-head{padding:18px 16px 0}.creation-page .creation-content{padding:0 16px 18px}.creation-page .modal-foot{padding:14px 16px;flex-wrap:wrap}.creation-choice{gap:16px;flex-wrap:wrap}.entry-project-nav{max-height:164px;overflow:auto}.entry-project-nav button{padding:8px 10px}.entry-project-nav .entry-status-pill{display:none}}
 
 .metric-ability-group { margin:28px 0 36px; }
 .metric-ability-group h2 { margin:0 0 12px; font-size:var(--ui-font-section,19px); letter-spacing:.02em; }
@@ -4047,7 +4052,7 @@ body.sidebar-collapsed .workspace {
 .team-overlay-control{font-size:12px;margin:0 0 8px;align-self:flex-start;max-width:100%;}.team-overlay-control summary{cursor:pointer;color:var(--ink);}.team-overlay-control>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;max-height:200px;overflow:auto;margin:12px 0;}.team-overlay-control label{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere;}.team-overlay-control input{width:14px;height:14px;min-height:0;accent-color:var(--green);}.team-overlay-control label:has(input:disabled){opacity:.55;}
 .team-risk-key{display:flex;justify-content:center;gap:18px;font-size:11px;color:var(--muted);margin:0 0 12px;}.team-risk-key>span{display:inline-flex;align-items:center;gap:5px;}
 .team-risk-lists{font-size:12px;min-width:0;width:100%;}.team-risk-lists>summary{cursor:pointer;padding:8px 0;}.team-risk-lists section+section{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;}.team-risk-lists h4{font-size:12px;margin:8px 0;line-height:1.6;}.team-risk-lists h4 small{font-size:11px;font-weight:400;color:var(--muted);}.team-risk-lists ul{list-style:none;margin:0;padding:0;}.team-risk-lists li{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 8px;margin:8px 0;overflow-wrap:anywhere;}.team-risk-lists li small{display:block;flex-basis:100%;line-height:1.6;color:var(--muted);}.team-risk-print{margin:0 0 20px;}.team-risk-print section{break-inside:avoid;}
-.team-test{min-width:0;}.team-chart-controls{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 20px;margin:0 0 12px;}.team-chart-controls label{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0;max-width:100%;}.team-chart-controls select{min-width:150px;max-width:min(560px,100%);font-size:12px;background:#fff;color:var(--ink);}.team-chart-controls select:disabled{opacity:.65;}.team-chart-caption{font-size:12px;color:var(--muted);margin:8px 0 12px;}.team-chart-scroll{width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;margin-bottom:16px;}.team-chart-panel{min-width:0;}.team-chart-panel>svg{display:block;max-width:none;height:auto;}.team-chart-panel svg text{font-family:Segoe UI,Microsoft YaHei,sans-serif;}.team-chart-continuation{font-size:11px;color:var(--muted);margin:8px 0;}.team-chart-note{margin-top:-4px;margin-bottom:16px;}.team-empty{font-size:12px;line-height:1.7;color:var(--muted);padding:18px 0;}
+.team-test{min-width:0;}.team-chart-controls{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 20px;margin:0 0 12px;}.team-chart-controls label{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0;max-width:100%;}.team-chart-controls select{min-width:150px;max-width:min(560px,100%);font-size:12px;background:#fff;color:var(--ink);}.team-chart-controls select:disabled{opacity:.65;}.team-chart-caption{font-size:12px;color:var(--muted);margin:8px 0 12px;}.team-chart-scroll{width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;margin-bottom:16px;}.team-chart-panel{min-width:0;}.team-chart-panel>svg{display:block;max-width:none;height:auto;}.team-chart-continuation{font-size:11px;color:var(--muted);margin:8px 0;}.team-chart-note{margin-top:-4px;margin-bottom:16px;}.team-empty{font-size:12px;line-height:1.7;color:var(--muted);padding:18px 0;}
 .team-chart-hit{outline:none;pointer-events:bounding-box;}.team-chart-hit:focus>circle,.team-chart-hit:focus>rect{stroke:var(--ink,#213836);stroke-width:2.5;}.team-chart-hit[role="button"]{cursor:pointer;}.team-chart-hit[role="button"]:focus>text{text-decoration:underline;}
 .team-report-tools{display:flex;justify-content:flex-end;gap:10px;margin:0 0 16px;}.team-chart-inspector{border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:0 0 16px;font-size:12px;}.team-chart-inspector[hidden]{display:none;}.team-inspector-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}.team-chart-inspector ul{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px 20px;}.team-chart-inspector li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}.team-chart-inspector button{font-size:12px;overflow-wrap:anywhere;}.team-chart-inspector li>span{white-space:nowrap;color:var(--muted);}.team-results tr.team-row-highlight>td,.team-results tr.team-row-highlight>th{background:color-mix(in srgb,var(--green,#066c64) 12%,white);}
 .team-chart-panel>svg{width:var(--team-chart-width);}
@@ -4454,6 +4459,1112 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   #reportView .report-ai-button.is-running svg { animation:none; }
 }
 
+/* The application frame is independent of report pages and the PDF stage. */
+@media screen {
+  html { scroll-padding-block: calc(var(--topbar-height) + 16px) 24px; }
+  html:has(:is(#entryView,#reportSetupView,#creationView):not([hidden])) { scroll-padding-bottom: 104px; }
+  body { font-variant-numeric: tabular-nums; }
+  :where(.workspace-view,.modal,.sidebar) :is(button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .workspace-view h1:focus { outline:none; }
+  .workspace { transition:none; }
+  .workspace .topbar {
+    height:var(--topbar-height); min-height:0; padding:0 22px 0 14px;
+    flex-wrap:nowrap; gap:14px; z-index:28;
+    background:rgb(252 253 254 / 94%); box-shadow:0 1px 6px #1c344208;
+  }
+  .topbar .workspace-context {
+    width:auto; display:flex; gap:10px; flex-wrap:nowrap; color:var(--muted);
+    font-size:14px; white-space:nowrap;
+  }
+  .topbar #sidebarToggle { width:38px; height:40px; min-width:38px; padding:8px; color:var(--ink); }
+  .topbar #sidebarToggle .ui-icon { width:22px; height:22px; }
+  .top-brand {
+    flex:none; border:0; background:none; padding:0; color:var(--ink);
+    display:flex; align-items:center; gap:9px;
+    letter-spacing:-.5px; font-size:18px; font-weight:600;
+  }
+  .brand-mark { background:#365b7a; }
+  .top-brand .brand-mark { width:30px; height:30px; border-radius:9px; }
+  .workspace-context #workspaceLabel { margin-left:14px; border-left:1px solid var(--line); padding-left:20px; align-self:center; }
+  .workspace:has(:is(#creationView,#settingsView):not([hidden])) .workspace-context :is(#workspaceLabel,.context-divider,.record-context) { display:none; }
+  .topbar .record-context { margin:0; max-width:38vw; }
+  .context-divider:has(+ :empty),.record-context:empty,
+  body:is(.management-mode,.project-mode) .workspace-context :is(#workspaceLabel,.record-context,.context-divider),
+  body:not(.management-mode) #managementNewRecord { display:none; }
+  .topbar .toolbar { flex:none; gap:12px; margin:0; }
+  .topbar .toolbar:empty, .topbar .toolbar:not(:has(> :not([hidden]))) { display:none; }
+  .sidebar { border-right:0; transition:transform 160ms ease-out; }
+  .sidebar .brand { padding:12px 16px; min-height:var(--topbar-height); }
+  .sidebar .brand .sidebar-close { width:36px; height:40px; }
+  .sidebar .sidebar-directory { padding:14px 12px 6px; }
+  .sidebar .global-nav { padding:0; gap:2px; }
+  .global-nav .nav-label, .global-nav .nav-label:first-child {
+    color:var(--muted); font-size:13px; font-weight:500; letter-spacing:0;
+    margin:10px 8px 2px; padding:14px 6px 6px; border-color:var(--line);
+  }
+  .global-nav .nav-label:first-child { padding-top:0; }
+  .global-nav button, .sidebar-action { color:var(--ink); font-size:15px; min-height:40px; padding:7px 14px; border-radius:8px; }
+  .sidebar .sidebar-bottom { padding:10px 12px 14px; }
+  .sidebar-bottom .sidebar-action { font-size:14px; gap:10px; }
+  .sidebar-bottom p { display:none; }
+  .global-nav button:hover,.sidebar-action:hover,#sidebarToggle:hover { background:#e6edf2; }
+  .global-nav button.active,.sidebar .sidebar-action[aria-current] { color:var(--accent); background:var(--accent-soft); font-weight:500; }
+  .sidebar .desktop-update-badge { font-size:13px; }
+  .sidebar-scrim { background:#13273545; }
+  .sidebar-open .sidebar { box-shadow:var(--shadow-menu); }
+  .workspace-view.wrap { width:100%; max-width:1460px; padding:24px 24px 32px; }
+  .workspace-view .btn, .modal .btn, .topbar .btn { font-weight:500; }
+  .topbar .btn,.entry-step-actions .btn,.modal-foot .btn,.report-workflow-actions .btn,#reportView #editButton {
+    background:linear-gradient(white,#f8fafb); border:1px solid #d6dfe5;
+    color:var(--ink); box-shadow:var(--shadow-action);
+  }
+  .btn,.icon-btn,.workflow-step { transition:background-color 140ms,color 140ms,border-color 140ms,box-shadow 140ms,transform 90ms; }
+  .btn.primary, #reportView #reportExportMenu>summary {
+    color:white; font-weight:500; border:1px solid var(--accent);
+    background:linear-gradient(#108376,var(--accent));
+    box-shadow:inset 0 1px #ffffff26,0 1px 2px #0a514122,0 2px 6px #0a51410d;
+  }
+  .btn.primary:hover:not(:disabled),#reportView #reportExportMenu:is([open],:hover)>summary {
+    color:white; background:linear-gradient(#08756b,var(--accent-hover)); border-color:var(--accent-hover);
+  }
+  #reportView #reportExportMenu>summary { font-size:14px; }
+  .btn:active:not(:disabled), .topbar .icon-btn:active, #reportView #reportExportMenu>summary:active { transform:translateY(1px); box-shadow:inset 0 1px 3px #1c40521c; }
+  .btn:disabled { box-shadow:none; }
+  #entryExcelActions .ui-icon { width:15px; height:15px; }
+  #entryExcelActions .export-options { min-width:176px; gap:2px; border:1px solid var(--line); box-shadow:var(--shadow-menu); }
+  #entryExcelActions .export-options .btn { border:0; padding-inline:12px; background:none; box-shadow:none; width:100%; }
+  #entryExcelActions .export-options .btn:hover:not(:disabled) { color:var(--accent); background:var(--accent-soft); }
+  .export-menu[open] .export-options,.modal-backdrop.show>.modal,#entryNav:popover-open { animation:surface-in 160ms ease-out; }
+  @keyframes surface-in { from { opacity:0; translate:0 -3px; } to { opacity:1; translate:0 0; } }
+  .modal-backdrop { background:rgb(20 35 48 / 30%); }
+  .modal-backdrop .modal { border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow-menu); }
+  .modal .modal-foot,.creation-page .modal-foot { background:white; border-color:var(--line); }
+  .modal-head .close { border-radius:8px; min-width:36px; min-height:36px; }
+  .modal .modal-head h2 { font-size:var(--ui-font-section); }
+  .modal :is(.note,.intro,.muted), .workspace-view :is(.note,.intro) { font-size:var(--ui-font-note); }
+  .operation-ui .field>span:first-child { font-size:14px; }
+  .operation-ui .field :is(input:not([type=radio],[type=checkbox]),textarea,select) { font-size:15px; }
+  .operation-ui :is(input,select,textarea) { accent-color:var(--accent); }
+  .operation-ui :is(.check-tile,.check-line):has(input:checked) { border-color:#9dcfc4; }
+  .operation-ui .check-tile:has(input:checked) { background:#f1faf7; }
+
+  /* The project index scrolls independently. Save, validation and navigation stay in the form. */
+  #entrySteps { margin:0; justify-content:center; gap:clamp(8px,1.4vw,28px); }
+  #entryNav {
+    position:fixed; inset:var(--topbar-height) auto 0 0; width:var(--sidebar);
+    max-height:none; padding:20px 12px 16px; border:0; margin:0;
+    flex-flow:column nowrap; align-items:stretch; gap:10px;
+    background:var(--bg); color:var(--ink); z-index:18;
+  }
+  #entryNav .project-heading { padding:0 12px; display:flex; gap:10px; align-items:center; font-weight:500; }
+  .project-heading span { color:var(--muted); font-size:14px; }
+  .project-list { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#c4cfd7 transparent; }
+  .project-review { display:grid; border-top:1px solid var(--line); padding-top:10px; }
+  #entryNav button {
+    width:100%; min-height:42px; padding:8px 12px; margin:2px 0;
+    border:0; font-size:15px; line-height:1.5; background:none; color:var(--ink);
+    border-radius:8px; justify-content:space-between; gap:6px;
+  }
+  #entryNav button:focus-visible { outline-offset:-2px; }
+  #entryNav button:hover { background:#e7edf2; }
+  #entryNav button.active { background:var(--accent-soft); color:var(--accent); font-weight:500; }
+  #entryNav button>span { overflow-wrap:anywhere; }
+  #entryNav .entry-status-pill {
+    display:inline-flex; flex:none; background:transparent; border:0; padding:0;
+    font-size:13px; font-weight:400; white-space:nowrap;
+  }
+  #entryNav .entry-status-pill.green { color:var(--accent); }
+  #entryNav .entry-status-pill.amber { color:var(--amber); }
+  #entryView>.form-card {
+    padding:var(--sheet-padding) var(--sheet-padding) 0; display:flex; flex-direction:column;
+    min-height:calc(100dvh - var(--topbar-height) - 48px);
+  }
+  .entry-heading,.entry-person { display:flex; align-items:center; justify-content:space-between; gap:8px 18px; flex-wrap:wrap; }
+  .entry-heading { margin-bottom:12px; }
+  #entryView .entry-heading h1 { font-size:var(--ui-font-page); margin:0; overflow-wrap:anywhere; }
+  #entryView .entry-person { min-width:0; max-width:100%; font-size:15px; }
+  #entryView .entry-identity { background:none; margin:0; padding:0; color:var(--muted); font-size:15px; }
+  .entry-person #entryAthleteControls { min-width:0; max-width:100%; flex:none; }
+  #entryAthleteControls .field>span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  #entryAthleteSelect { background:none; font-size:15px; border-color:transparent; max-width:min(260px,70vw); }
+  #entryAthleteSelect:hover { background:var(--field-bg); }
+  #entryView .entry-content { padding:0; min-height:0; min-width:0; margin-bottom:18px; }
+  #entryView .entry-footer {
+    margin-top:auto; background:rgb(255 255 255 / 97%); padding:16px 0;
+    border-top:1px solid var(--line); border-radius:0; box-shadow:none;
+    font-size:14px; min-width:0;
+  }
+  .entry-step-actions .btn { min-width:104px; min-height:42px; font-size:15px; }
+  #entryNext::after { content:""; width:16px; height:16px; background:currentColor; clip-path:polygon(0 45%,76% 45%,45% 14%,52% 7%,96% 50%,52% 93%,45% 86%,76% 55%,0 55%); }
+  #entrySave[data-status="saved"]::before { content:""; display:inline-block; width:12px; height:6px; margin:0 12px 4px 3px; transform:rotate(-45deg); border-left:2px solid var(--accent); border-bottom:2px solid var(--accent); }
+  #entrySave[data-status="warning"] { color:var(--red); }
+  #narrativeEditorPanel .draft-options { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0; }
+  #narrativeEditorPanel .draft-options>div { padding:0; border:0; }
+  .editor-toolbar .btn { box-shadow:none; border-color:transparent; background:none; }
+  .editor-toolbar .btn:hover { background:var(--field-bg); }
+  .editor,.ai-preview { font-size:15px; line-height:1.85; }
+  #settingsView,#reportSetupView { max-width:1200px; }
+  .workspace-view:is(#settingsView,#reportSetupView) {
+    margin:24px auto; width:calc(100% - 48px); background:var(--surface);
+    border-radius:var(--radius); padding:var(--sheet-padding);
+    border:1px solid var(--line); box-shadow:var(--shadow); min-width:0;
+  }
+  #settingsView .workspace-heading { padding:0 0 16px; }
+  #settingsView:has(#apiURL) { max-width:940px; }
+  #settingsContent:has(#apiURL) .form-grid,#creationExistingFields .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #settingsContent:has(#apiURL) .intro { font-size:15px; margin-bottom:16px; }
+  #settingsContent:has(#apiURL) .notice { padding:12px 16px; background:var(--surface-soft); color:var(--muted); font-size:14px; }
+  #settingsContent:has(#apiURL) .notice:last-child { background:none; padding:16px 0 0; margin:18px 0 0; border-top:1px solid var(--line); border-radius:0; }
+  #settingsContent.form-card,#reportSetupView>:is(.report-selection-unified,#teamReportSelection,.report-step-content) {
+    padding:0; background:none; border:0; box-shadow:none;
+  }
+  #settingsView .profile-tabs { padding:0; }
+  #settingsView .profile-tabs .btn { background:none; border:0; border-radius:0; padding:8px 12px 12px; }
+  #settingsView .profile-tabs .btn[aria-current] { color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
+  .report-workflow-actions { padding:16px 0; background:white; border-top:1px solid var(--line); margin:20px 0 -16px; }
+  .report-step-content h2 { font-size:18px; }
+  #reportFamilyStep .check-tile:has(input:checked) { border-color:#96c8bd; background:#edf9f5; }
+  #reportSetupView :is(.selection-analysis,.selection-search,.selection-panel) :is(input:not([type=checkbox],[type=radio]),select),
+  #reportSetupView :is(.selection-athletes,.selection-records)>label { font-size:15px; min-height:44px; }
+  #reportSetupView :is(.selection-athletes,.selection-records) small { font-size:13px; color:var(--muted); }
+  .source-data table { font-size:14px; }
+  .creation-page>.modal-head { border-radius:var(--radius) var(--radius) 0 0; }
+  .creation-page .creation-content { overflow:visible; }
+  .creation-page .modal-foot { border-radius:0 0 var(--radius) var(--radius); }
+  .creation-page .creation-choice label { font-size:15px; }
+  .creation-page .creation-athletes { gap:4px 16px; padding:4px; scrollbar-width:thin; }
+  .creation-athletes .creation-person.check-line { border:0; border-radius:8px; align-items:center; padding:10px 12px; }
+  .creation-athletes .creation-person.check-line:hover { background:var(--surface-soft); }
+  .creation-athletes .creation-person.check-line:has(input:checked) { background:var(--accent-soft); }
+  .creation-person strong { font-weight:500; }
+  .creation-person small { font-size:13px; }
+  .creation-plan input,.creation-plan select { width:100%; min-height:44px; }
+  .creation-page .creation-project-heading { padding-top:18px; margin-top:22px; border-top:1px solid var(--line); }
+}
+@media screen and (min-width:1101px) {
+  body:not(.project-mode) #sidebar { top:var(--topbar-height); }
+  body:not(.project-mode) #sidebar .brand { display:none; }
+  body:not(.sidebar-collapsed) .workspace .topbar,body.project-mode .workspace .topbar { margin-left:calc(-1 * var(--sidebar)); }
+  body.project-mode .workspace { margin-left:var(--sidebar); }
+  body.project-mode .sidebar { width:266px; transform:translateX(-100%); }
+  body.project-mode.sidebar-open .sidebar { transform:none; }
+  #entryNav { display:flex; }
+  .workspace-view:is(#managementView,#entryView) { padding-left:10px; padding-bottom:24px; }
+}
+@media screen and (max-width:1100px) {
+  #entryNav:not(:popover-open) { display:none; }
+  #entryNav:popover-open {
+    display:flex; inset:calc(var(--topbar-height) + 4px) 12px auto auto;
+    width:min(320px,calc(100vw - 24px)); height:min(680px,calc(100dvh - var(--topbar-height) - 20px));
+    background:white; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-menu);
+  }
+  #entryNav:popover-open::backdrop { background:#13273524; }
+  .workspace-view.wrap { padding:16px; }
+  .project-mode .top-brand span+span { display:none; }
+  #entrySteps { gap:8px; }
+  #entrySteps .workflow-step { gap:6px; }
+  #entrySteps .workflow-step::before { display:none; }
+}
+@media screen and (max-width:950px) {
+  .project-mode .workspace .topbar { height:auto; flex-wrap:wrap; padding-block:8px; gap:4px 10px; }
+  .project-mode #entrySteps { order:3; width:100%; justify-content:space-evenly; }
+  .project-mode .top-brand span+span { display:inline; }
+  html:has(.project-mode) { scroll-padding-top:122px; }
+  .workflow-step::before { display:none; }
+}
+@media screen and (max-width:700px) {
+  :root { --sheet-padding:16px; --ui-font-page:22px; --ui-font-section:18px; }
+  .workspace .topbar { padding:6px 10px; gap:6px; }
+  .topbar .workspace-context { gap:4px; }
+  .topbar .toolbar { gap:6px; }
+  .topbar #sidebarToggle,.sidebar .brand .sidebar-close { width:44px; min-width:44px; height:44px; }
+  .topbar .btn { min-height:44px; padding:6px 10px; font-size:14px; }
+  .topbar .workspace-context :is(#workspaceLabel,.record-context,.context-divider) { display:none; }
+  .top-brand,.sidebar .global-nav button,.sidebar-action,#entryNav button { min-height:44px; }
+  .workspace-view.wrap { padding:12px 8px; }
+  .workspace-view:is(#settingsView,#reportSetupView) { margin:12px auto; width:calc(100% - 16px); }
+  .workflow-steps,#entrySteps { gap:4px; align-items:start; }
+  .workflow-step,#entrySteps .workflow-step { flex:1; flex-direction:column; gap:4px; min-height:48px; font-size:13px; }
+  .workflow-step b { width:23px; height:23px; font-size:13px; }
+  .workflow-step [data-compact] { font-size:0; }
+  .workflow-step [data-compact]::after { content:attr(data-compact); font-size:13px; }
+  .workflow-step::before { display:none; }
+  #entryView>.form-card { min-height:calc(100dvh - 136px); }
+  .entry-person,#entryView .entry-identity { font-size:14px; }
+  #entryView .entry-footer { padding:10px 0; flex-direction:column; align-items:stretch; gap:8px; }
+  .entry-step-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .entry-step-actions .btn { flex:1 1 auto; min-width:0; padding-inline:10px; min-height:44px; }
+  html:has(:is(#entryView,#creationView,#reportSetupView):not([hidden])) { scroll-padding-bottom:142px; }
+  :is(.workspace-view,.modal) :is(.btn,.text-btn,.close,summary,.check-line) { min-height:44px; }
+  .operation-ui .field :is(input:not([type=checkbox],[type=radio]),textarea,select) { min-height:44px; font-size:16px; }
+  .report-family-choices { grid-template-columns:1fr; }
+  .creation-page .form-grid,#settingsContent:has(#apiURL) .form-grid,#creationExistingFields .form-grid { grid-template-columns:minmax(0,1fr); }
+  .creation-page .form-grid>.field { grid-column:1; }
+  .creation-page .creation-choice { gap:6px 14px; flex-wrap:wrap; }
+  .creation-page .creation-choice label { min-height:44px; }
+  .creation-page .creation-foot { flex-wrap:wrap; }
+  .creation-page .creation-foot .row { flex-wrap:wrap; gap:8px; }
+  .creation-page .creation-foot .btn { padding:8px 10px; font-size:14px; white-space:normal; }
+  .report-workflow-actions { gap:8px; flex-wrap:wrap; padding-bottom:8px; margin-bottom:-8px; }
+  .report-workflow-actions .btn { padding-inline:12px; }
+  .modal-head,.modal-foot { padding:16px; }
+}
+@media screen and (max-width:530px) {
+  body:has(.topbar .toolbar>:not([hidden])) .top-brand span+span { display:none; }
+  #entryExcelActions .export-options { position:fixed; top:56px; right:12px; }
+  #projectToggle .ui-icon { display:none; }
+}
+@media screen and (max-width:370px) {
+  body:has(.topbar .toolbar>:not([hidden])) .top-brand { display:none; }
+  .topbar .toolbar .btn { padding-inline:6px; font-size:13px; }
+}
+@media screen and (max-height:520px) {
+  #entryView .entry-footer,.workspace .topbar,.report-workflow-actions { position:static; }
+  #entryNav .project-heading { display:none; }
+  #entryNav .project-review { display:flex; padding-top:4px; }
+  #entryNav .project-review button { font-size:13px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .export-menu[open] .export-options,.modal-backdrop.show>.modal,#entryNav:popover-open { animation:none; }
+  .btn:active:not(:disabled), .topbar .icon-btn:active,#reportView #reportExportMenu>summary:active { transform:none; }
+}
+
+/* These rules apply to editable measurements only. Report and print tables use
+   the original type scale, spacing and pagination. */
+@media screen {
+  #entryContent {
+    --entry-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23546070' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+    --entry-rule: 1px solid var(--line);
+    min-width: 0;
+    padding: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  #entryContent :is(button, input, select, textarea, summary) {
+    scroll-margin-block: 92px 116px;
+  }
+  #entryContent :is(input:not([type=radio],[type=checkbox]), select, textarea) {
+    color: var(--ink);
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background-color: var(--field-bg, #f3f5f7);
+    min-height: 40px;
+    font: inherit;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    transition: background-color .14s, border-color .14s;
+  }
+  #entryContent select {
+    appearance: none;
+    cursor: pointer;
+    background: var(--entry-chevron) no-repeat right 11px center / 15px;
+    padding-right: 32px;
+  }
+  #entryContent input[type=number] { appearance: textfield; }
+  #entryContent input[type=number]::-webkit-inner-spin-button { appearance: none; }
+  #entryContent :is(input[type=checkbox], input[type=radio]) { accent-color: var(--accent); cursor: pointer; }
+  #entryContent label.row:has(input[type=checkbox]) { cursor: pointer; min-height: 42px; }
+  #entryContent textarea { resize: vertical; }
+  #entryContent :is(.intro,.note,.force-help) { font-size: 14px; line-height: 1.65; }
+  #entryContent .field { font-size: 14px; }
+  #entryContent .entry-table { font-size: 15px; line-height: 1.45; }
+  #entryContent .entry-table :is(th,td) {
+    padding: 8px;
+    vertical-align: middle;
+    background-color: transparent;
+    border-bottom: var(--entry-rule);
+  }
+  #entryContent .entry-table th {
+    color: var(--ink);
+    font-weight: 500;
+    font-size: 14px;
+    white-space: normal;
+    padding-block: 16px;
+    overflow-wrap: anywhere;
+  }
+  #entryContent .entry-table td:first-child,
+  #entryContent .entry-table th:first-child { padding-left: 0; }
+  #entryContent .entry-table td:last-child,
+  #entryContent .entry-table th:last-child { padding-right: 0; }
+  #entryContent .entry-table :is(input,select):not([type=radio],[type=checkbox]) { width: 100%; padding-block: 6px; }
+  #entryContent .entry-table :is(input[type=number],input[data-number-draft]) { min-width: 78px; text-align: center; }
+  #entryContent .entry-table tr { background: transparent; }
+  #entryContent .remove {
+    background: transparent;
+    color: var(--muted);
+    min-height: 36px;
+    min-width: 36px;
+    white-space: nowrap;
+  }
+  #entryContent .entry-add-trial,
+  #entryContent :is(.repeat-entry, .fvp-entry) > .btn,
+  #entryContent .imtp-attempt > .btn {
+    color: var(--accent);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding-inline: 4px;
+    margin: 10px 0 16px;
+    font-weight: 500;
+    font-size: 15px;
+  }
+  #entryContent .imtp-attempt {
+    padding: 20px 0 0;
+    background: transparent;
+    border: 0;
+    border-top: var(--entry-rule);
+    border-radius: 0;
+  }
+  #entryContent .imtp-attempt-head h4 { font-size: 16px; color: var(--ink); }
+  #entryContent .supplement > summary {
+    min-height: 40px;
+    padding-block: 8px;
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  /* FMS keeps the whole cell operable without drawing 19 permanent boxes. */
+  #entryContent .fms-scale {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    color: var(--muted);
+    font-size: 15px;
+    margin: 0 0 18px;
+  }
+  #entryContent .fms-matrix { table-layout: fixed; font-size: 17px; }
+  #entryContent .fms-matrix :is(th,td) { text-align: center; }
+  #entryContent .fms-matrix :is(th,td):first-child { text-align: left; }
+  #entryContent .fms-matrix th:first-child { width: 22%; }
+  #entryContent .fms-matrix th { font-size: 16px; }
+  #entryContent .fms-matrix th:nth-child(4) { width: 23%; }
+  #entryContent .fms-matrix th:nth-child(5) { width: 21%; }
+  #entryContent .fms-matrix td { height: 52px; padding: 3px 4px; }
+  #entryContent .fms-matrix select {
+    min-width: 0;
+    height: 44px;
+    background-color: transparent;
+    background-position: calc(50% + 20px) center;
+    padding-inline: 0 16px;
+    text-align: center;
+    font-size: 18px;
+  }
+  #entryContent .fms-matrix td:last-child select { font-size: 16px; background-position: calc(50% + 36px) center; }
+  #entryContent .fms-matrix select:has(option[value=""]:checked) { font-size: 15px; color: var(--muted); }
+  #entryContent .fms-matrix label.row { min-height: 44px; justify-content: center; }
+  #entryContent .fms-matrix input[type=checkbox] { width: 18px; height: 18px; flex-basis: 18px; }
+  #entryContent .fms-notes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,254px),1fr)); gap: 16px; }
+
+  /* One compact protocol line above the full, editable jump table. */
+  #entryContent .jump-protocol {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 26px;
+    flex-wrap: wrap;
+    border-bottom: var(--entry-rule);
+    padding-block: 7px 14px;
+  }
+  #entryContent .jump-protocol .field {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    color: var(--ink);
+    font-size: 16px;
+  }
+  #entryContent .jump-protocol .field span { white-space: nowrap; }
+  #entryContent .jump-protocol input,
+  #entryContent .jump-protocol select {
+    background-color: transparent;
+    font-size: 16px;
+    width: auto;
+    max-width: 38ch;
+    field-sizing: content;
+  }
+  #entryContent .jump-protocol input { min-width: 8ch; text-overflow: ellipsis; }
+  #entryContent .jump-trials { font-size: 17px; table-layout: fixed; }
+  @media (min-width:601px) {
+    #entryContent .jump-trials { min-width: calc(98px + var(--entry-columns) * 102px); }
+    #entryContent .jump-trials :is(th,td):first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+  }
+  #entryContent .jump-trials :is(th,td) { text-align: center; padding-inline: 6px; }
+  #entryContent .jump-trials th { font-size: 15px; padding-block: 20px; }
+  #entryContent .jump-trials th:first-child { width: 54px; }
+  #entryContent .jump-trials th:last-child { width: 44px; }
+  #entryContent .jump-trials :is(input[type=number],input[type=text]) { font-size: 17px; }
+  #entryContent .jump-rsi { position: relative; }
+  #entryContent .rsi-preview { display: none; pointer-events: none; }
+  #entryContent .jump-rsi input:not(:focus,[aria-invalid=true]):has(+ .rsi-preview:not(:empty)) { color: transparent; }
+  #entryContent .jump-rsi input:not(:focus,[aria-invalid=true]) + .rsi-preview:not(:empty) {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    color: var(--ink);
+    font-size: 17px;
+  }
+  #entryContent .entry-unit { display: block; white-space: nowrap; font-size: 14px; font-weight: 400; }
+  #entryContent .entry-disclosure { border-bottom: var(--entry-rule); }
+  #entryContent .entry-add-trial + .entry-disclosure { border-top: var(--entry-rule); }
+  #entryContent .entry-disclosure > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 4px;
+    color: var(--ink);
+    list-style: none;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  #entryContent .entry-disclosure > summary::-webkit-details-marker { display: none; }
+  #entryContent .entry-disclosure > summary::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+  #entryContent .entry-disclosure[open] > summary::before { transform: rotate(45deg); }
+  #entryContent .entry-disclosure-body { padding: 4px 0 18px; }
+  #entryContent .entry-disclosure-body .form-grid { margin-top: 0; }
+  #entryContent .entry-disclosure-body > .field { max-width: 380px; }
+  #entryContent .entry-disclosure-value { font-size: 15px; font-weight: 400; margin-left: auto; text-align: right; }
+  #entryContent .entry-disclosure-warning { display: none; color: var(--red); font-size: 14px; }
+  #entryContent .entry-disclosure:has([aria-invalid=true]) .entry-disclosure-warning { display: inline; }
+  #entryContent .entry-disclosure:has([aria-invalid=true]) .entry-disclosure-value { display: none; }
+
+  @media (hover:hover) {
+    #entryContent .entry-table tr:hover { background: #f8fafb; }
+    #entryContent .entry-add-trial:hover { background: var(--accent-soft); }
+    #entryContent .remove:hover { color: var(--red); background: #fff3f1; }
+    #entryContent .entry-disclosure > summary:hover { color: var(--accent); }
+    #entryContent :is(input:not([type=checkbox],[type=radio]), select, textarea):hover:not(:disabled) {
+      border-color: #bac7cf;
+    }
+  }
+  #entryContent :is(input:not([type=checkbox],[type=radio]), select, textarea):focus {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent-soft);
+    outline-offset: 0;
+    background-color: var(--accent-soft);
+  }
+  #entryContent :is(summary,button,input[type=checkbox],input[type=radio]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-radius: 5px;
+  }
+  #entryContent :is(input:not([type=checkbox],[type=radio]),select,textarea)[aria-invalid=true] {
+    border-color: var(--red);
+    background-color: #fff4f3;
+  }
+  @media (pointer:coarse), (max-width:600px) {
+    #entryContent :is(input:not([type=radio],[type=checkbox]),select,textarea),
+    #entryContent .entry-disclosure .field, #entryContent .supplement > summary,
+    #entryContent .entry-add-trial, #entryContent label.row:has(input[type=checkbox]) {
+      min-height: 44px;
+      font-size: 16px;
+    }
+    #entryContent .remove { min-width: 44px; min-height: 44px; }
+  }
+  @media (max-width:600px) {
+    #entryContent .entry-table tbody tr {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      margin: 0;
+      padding: 16px 0;
+      border-bottom: var(--entry-rule);
+    }
+    #entryContent .entry-table td { padding: 0; border: 0; }
+    #entryContent .entry-table td[data-label]::before { color: var(--muted); font-size: 14px; }
+    #entryContent .jump-trials td { text-align: left; }
+    #entryContent .jump-trials td:has(.remove) { grid-column: auto; align-self: end; }
+    #entryContent .jump-trials td:has(.remove)::before { display: none; }
+    #entryContent .jump-trials .remove::after { content: "删除试次"; margin-left: 4px; }
+    #entryContent .jump-trials td:first-child { flex-direction: row; align-items: center; color: var(--ink); }
+    #entryContent .jump-protocol { gap: 4px; }
+    #entryContent .jump-protocol .field { width: 100%; justify-content: space-between; gap: 8px; }
+    #entryContent .jump-protocol input { min-width: 0; max-width: 65%; text-align: right; }
+    #entryContent .fms-scale { font-size: 14px; gap: 4px 14px; margin-bottom: 10px; }
+    /* Seven short, directly comparable actions fit on a phone with native hit areas. */
+    #entryContent .table-wrap:has(.fms-matrix) { overflow-x: auto; }
+    #entryContent .fms-matrix { display: table; min-width: 268px; font-size: 14px; }
+    #entryContent .fms-matrix tbody { display: table-row-group; }
+    #entryContent .fms-matrix thead {
+      position: static; width: auto; height: auto; clip-path: none; white-space: normal; overflow: visible;
+    }
+    #entryContent .fms-matrix th { padding: 8px 1px; font-size: 13px; line-height: 1.4; text-wrap: balance; }
+    #entryContent .fms-matrix th:first-child { width: auto; }
+    #entryContent .fms-matrix th:nth-child(2),
+    #entryContent .fms-matrix th:nth-child(3) { width: 15%; }
+    #entryContent .fms-matrix th:nth-child(4) { width: 17%; }
+    #entryContent .fms-matrix th:nth-child(5) { width: 25%; }
+    #entryContent .fms-matrix tbody tr { display: table-row; }
+    #entryContent .fms-matrix tbody tr td { display: table-cell; text-align: center; font-size: 14px; padding: 0; }
+    #entryContent .fms-matrix tbody tr td:first-child:not(:has(input, select, textarea)) {
+      text-align: left; font-weight: 500; color: var(--ink); text-wrap: balance;
+    }
+    #entryContent .fms-matrix td[data-label]::before { display: none; }
+    #entryContent .fms-matrix td select,
+    #entryContent .fms-matrix td:last-child select {
+      background-position: right 1px center;
+      background-size: 12px;
+      padding-inline: 0 12px;
+      font-size: 14px;
+    }
+    #entryContent .fms-matrix td select:has(option[value=""]:checked) { font-size: 14px; }
+    #entryContent .fms-matrix input[type=checkbox] { margin: 0; }
+    #entryContent[data-entry-project="iso"] > .table-wrap .entry-table td:first-child::before { display: none; }
+    #entryContent[data-entry-project="iso"] > .table-wrap .entry-table td:first-child {
+      flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink);
+    }
+    #entryContent[data-entry-project="iso"] > .table-wrap td:first-child .metric-meta { margin: 0; font-weight: 400; }
+    #entryContent[data-entry-project="iso"] > .table-wrap td:first-child button {
+      margin-left: auto; color: var(--accent); border-color: transparent; background: none; padding: 0 4px;
+    }
+    #entryContent .entry-disclosure > summary { font-size: 15px; gap: 8px; }
+    #entryContent .entry-disclosure-value { max-width: 48%; font-size: 14px; }
+    #entryContent :is(.imtp-attempt-head,.imtp-attempt .row) { flex-wrap: wrap; }
+  }
+  @media (min-width:601px) and (max-width:960px) {
+    #entryContent .jump-trials th { font-size: 14px; padding-inline: 4px; }
+  }
+  @media (max-width:370px) {
+    #entryContent .fms-matrix th:nth-child(2),
+    #entryContent .fms-matrix th:nth-child(3),
+    #entryContent .fms-matrix th:nth-child(4) { width: 44px; }
+    #entryContent .fms-matrix th:nth-child(5) { width: 77px; }
+    #entryContent .fms-scale { display: grid; grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (forced-colors:active) {
+    #entryContent select { appearance: auto; background-image: none; }
+  }
+}
+
+/* Shared work surface for records, people and configuration. */
+#managementContent {
+  --manager-gap: var(--sheet-padding);
+  --manager-control: 36px;
+  --manager-text: var(--ui-font-body, 15px);
+  padding: var(--manager-gap);
+  min-width: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+#managementContent .manager-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+#managementContent :is(.management-heading, .records-tabs) {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 0 0 14px;
+  margin: 0 0 var(--manager-gap);
+  border-bottom: 1px solid var(--line);
+}
+#managementContent .management-heading > .row > .btn:first-child {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+#managementContent .management-heading > .row > .btn:first-child:hover { background: var(--blue-hover); }
+#managementContent .records-tabs { gap: clamp(14px, 2.4vw, 36px); padding-bottom: 0; }
+#managementContent .records-tabs .btn {
+  display: flex;
+  padding: 0 3px 12px;
+  min-height: 46px;
+  font-size: var(--ui-font-section);
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  line-height: 1.35;
+}
+#managementContent .records-tabs .btn:hover { color: var(--accent); }
+#managementContent .records-tabs .btn[aria-current] {
+  color: var(--ink);
+  font-size: var(--ui-font-page);
+  font-weight: 650;
+  border-color: var(--accent);
+}
+#managementContent .manager-filter-shell {
+  position: relative;
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#managementContent .management-primary-filters {
+  grid-template-columns: minmax(190px, 1fr) minmax(112px, 20%) minmax(110px, 16%);
+  align-items: center;
+  gap: clamp(10px, 1.5vw, 24px);
+  padding-right: 166px;
+  margin: 0;
+}
+#managementContent[data-management-page=teams] .management-primary-filters {
+  grid-template-columns: minmax(190px, 1fr) minmax(110px, 20%);
+}
+#managementContent :is(.manager-search, .manager-select) {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+#managementContent > .manager-search { max-width: 540px; margin-bottom: 20px; }
+#managementContent :is(.manager-search, .manager-select) .manager-icon {
+  position: absolute;
+  pointer-events: none;
+  color: var(--muted);
+}
+#managementContent .manager-search .manager-icon { left: 14px; width: 19px; height: 19px; }
+#managementContent .manager-select .manager-icon { right: 10px; }
+#managementContent :is(.manager-search input, .manager-select select) {
+  width: 100%;
+  height: 44px;
+  padding-block: 0;
+  color: var(--ink);
+  font-size: var(--manager-text);
+  font-weight: 450;
+  border-radius: var(--radius-control);
+}
+#managementContent .manager-search input {
+  padding-left: 42px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+#managementContent .manager-search input::placeholder { color: var(--muted); opacity: 1; }
+#managementContent .manager-select select {
+  appearance: none;
+  padding-inline: 10px 30px;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  text-overflow: ellipsis;
+}
+#managementContent .manager-select select:hover { background: var(--surface-soft); }
+#managementContent :is(.manager-select select, .manager-search input):focus { border-color: var(--accent); }
+#managementContent .management-advanced {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#managementContent .management-advanced > summary {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  list-style: none;
+  white-space: nowrap;
+  font-size: var(--manager-text);
+  font-weight: 500;
+}
+#managementContent .management-advanced > summary::-webkit-details-marker { display: none; }
+#managementContent .management-advanced > summary:hover { background: var(--surface-soft); }
+#managementContent .management-advanced[open] > summary {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#managementContent .filter-count:not(:empty) {
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-size: var(--ui-font-note);
+  color: white;
+  background: var(--accent);
+}
+#managementContent .filter-count:empty { display: none; }
+#managementContent .management-advanced > .management-filters {
+  grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+  align-items: end;
+  margin: 14px 0 0;
+}
+#managementContent [data-manager-action=clear-filters] { min-height: 44px; justify-self: start; }
+#managementContent .management-batch {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 0;
+  padding: 10px 14px;
+  gap: 8px;
+}
+#managementContent .management-batch .btn { background: var(--surface); }
+#managementContent :is(.management-directory,[data-saved-report]) {
+  scroll-margin-top: calc(var(--management-topbar-height, 60px) + 12px);
+}
+#managementContent .management-directory {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+#managementContent .management-directory table {
+  table-layout: fixed;
+  font-size: var(--manager-text);
+  font-variant-numeric: tabular-nums;
+}
+#managementContent .management-directory :is(th, td) {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  text-align: left;
+  padding: clamp(6px, 1vh, 10px) clamp(6px, .8vw, 14px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+#managementContent .management-directory th {
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 550;
+  white-space: nowrap;
+}
+#managementContent .management-directory :is(th, td):first-child { width: 5%; padding-inline: 0; }
+#managementContent .management-directory th:nth-child(2) { width: 12%; }
+#managementContent .management-directory th:nth-child(3) { width: 17%; }
+#managementContent .management-directory th[aria-sort] { width: max(16%, 110px); }
+#managementContent .management-directory th:nth-last-child(2) { width: 15%; }
+#managementContent .management-directory :is(th, td):last-child { width: 166px; padding-inline: 0; }
+#managementContent .management-directory th:last-child { padding-left: 7px; }
+#managementContent .management-directory td.empty { text-align: center; color: var(--muted); padding: 60px 0; }
+#managementContent .management-directory :is(.management-select-all, .management-row-check) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  min-height: var(--manager-control);
+}
+#managementContent .management-select-all > span { display: none; }
+#managementContent .management-directory input[type=checkbox] {
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+#managementContent .management-directory tr:hover { background: var(--surface-soft); }
+#managementContent .management-directory tr:has([data-manager-select]:checked) { background: var(--accent-soft); }
+#managementContent .management-directory .row { min-width: 0; gap: 4px; flex-wrap: nowrap; }
+#managementContent .management-directory .row > .btn,
+#managementContent .management-directory [data-manager-action=sort-date],
+#managementContent .management-catalog-item > .row > .btn:first-child,
+#managementContent .management-pagination .btn,
+#managementContent .management-more.compact > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: var(--manager-control);
+  min-height: var(--manager-control);
+  margin: 0;
+  padding: 0 7px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  color: var(--muted);
+  font-size: var(--manager-text);
+}
+#managementContent .management-directory [data-manager-action=sort-date] { padding: 0; font-weight: inherit; }
+#managementContent .management-directory [data-manager-action=sort-date] .manager-icon { width: 16px; height: 16px; }
+#managementContent .management-directory .row > .btn:first-child,
+#managementContent .management-catalog-item > .row > .btn:first-child,
+#managementContent .management-directory [data-label=运动员] > .btn {
+  color: var(--accent);
+  font-weight: 600;
+}
+#managementContent .management-directory [data-label=运动员] > .btn {
+  font-size: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#managementContent .management-directory .row > .btn:hover,
+#managementContent .management-catalog-item > .row > .btn:first-child:hover,
+#managementContent .management-directory [data-manager-action=sort-date]:hover,
+#managementContent .management-pagination .btn:hover:not(:disabled),
+#managementContent .management-more.compact > summary:hover,
+#managementContent .management-more.compact[open] > summary {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+#managementContent .management-more.compact > summary::after { display: none; }
+#managementContent .management-more-menu {
+  border-color: var(--line);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#managementContent .management-more-menu .btn { min-height: var(--manager-control); font-size: var(--manager-text); }
+#managementContent .management-more-menu .btn:hover { background: var(--accent-soft); }
+#managementContent .management-more-menu :is([data-manager-action=plan-delete],[data-manager-action=saved-report-delete]) { color: var(--red); }
+#managementContent .management-pagination {
+  gap: 10px;
+  margin: var(--manager-gap) 0 0;
+  color: var(--muted);
+  font-size: var(--manager-text);
+  font-variant-numeric: tabular-nums;
+}
+#managementContent .management-pagination .row { color: var(--ink); gap: 6px; }
+
+/* Catalog listings share a baseline and a single separator between rows. */
+#managementContent .management-catalog-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 0;
+  padding: 16px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+#managementContent .management-catalog-item > div:first-child {
+  min-width: min(230px, 100%);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#managementContent .management-catalog-item > .row { max-width: 100%; gap: 6px; }
+#managementContent .management-catalog-item :is(h2, h3) { font-size: var(--ui-font-group); margin: 0; }
+#managementContent .management-catalog-item p { margin: 3px 0 0; }
+#managementContent .management-catalog-item time { font-variant-numeric: tabular-nums; color: var(--muted); }
+#managementContent .profile-editor-header { background: var(--surface); }
+#managementContent .catalog-index-item > .btn {
+  border-color: transparent;
+  background: transparent;
+}
+#managementContent :is(.catalog-index-item,.profile-result-list,.ability-index) > .btn[aria-current=true] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+  box-shadow: none;
+}
+#managementContent :is(.catalog-index-item,.profile-result-list,.ability-index) > .btn:hover:not([aria-current=true]) {
+  background: var(--surface-soft);
+  border-color: var(--line);
+}
+#managementContent .test-plan-editor { border: 0; padding: 0; }
+#managementContent .catalog-metric-selected td { background: var(--accent-soft) !important; }
+#managementContent .catalog-project-detail .catalog-results td:last-child .row { min-width: 0; }
+#managementContent .catalog-project-detail .catalog-results td:last-child .btn { white-space: normal; }
+#managementContent .backup-grid .btn { white-space: normal; }
+
+@media (min-width: 1240px) {
+  #managementContent { --manager-text: 16px; }
+  #managementContent .management-pagination { margin-top: 4.5vh; }
+}
+@media (max-width: 1200px) {
+  #managementContent .management-primary-filters { padding-right: 152px; }
+  #managementContent .management-directory :is(th, td) { padding-inline: 6px; }
+  #managementContent .management-directory th:nth-child(3) { width: 16%; }
+  #managementContent .management-directory :is(th,td):last-child { width: 156px; }
+  #managementContent .management-directory .row { gap: 2px; }
+  #managementContent .management-directory .row > .btn { padding-inline: 4px; }
+}
+@media (max-width: 840px) {
+  #managementContent { --manager-control: 44px; --manager-gap: 16px; }
+  #managementContent .management-primary-filters,
+  #managementContent[data-management-page=teams] .management-primary-filters {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    gap: 8px;
+    padding: 0;
+  }
+  #managementContent .management-primary-filters .manager-search { grid-column: 1 / -1; margin-right: 150px; }
+  #managementContent .management-advanced > summary { gap: 6px; padding: 0 6px; }
+  #managementContent .management-advanced > .management-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #managementContent .manager-select select { background: var(--field-bg); border-color: var(--line); }
+  #managementContent .manager-filter-shell { margin-bottom: 12px; }
+  #managementContent .management-directory :is(table, tbody, thead) { display: block; }
+  #managementContent .management-directory thead tr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #managementContent .management-directory thead tr th:is(:first-child,[aria-sort]) { width: auto; border: 0; padding: 0; }
+  #managementContent .management-directory th:not(:first-child,[aria-sort]) { display: none; }
+  #managementContent .management-directory .management-select-all { font-size: var(--manager-text); gap: 10px; padding-left: 6px; }
+  #managementContent .management-select-all > span { display: inline; }
+  #managementContent .management-directory tbody tr {
+    display: grid;
+    grid-template-columns: 28px minmax(0,1fr) auto;
+    align-items: center;
+    gap: 3px 8px;
+    margin: 0;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  #managementContent .management-directory tbody tr td[data-label] {
+    display: block;
+    grid-column: 2 / -1;
+    min-width: 0;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  #managementContent .management-directory tbody tr td::before { content: none; }
+  #managementContent .management-directory tbody tr td[data-label=选择] { grid-area: 1 / 1; }
+  #managementContent .management-directory tbody tr td[data-label=运动员] { grid-area: 1 / 2; font-size: var(--ui-font-group); font-weight: 600; }
+  #managementContent .management-directory tbody tr td:is([data-label=测试日期],[data-label=历次测试]) { grid-area: 1 / 3; color: var(--muted); }
+  #managementContent .management-directory tbody td[data-label=选择] label { width: 36px; margin-left: -4px; }
+  #managementContent .management-directory tbody td[data-label=评价方案]::before { content: "评价方案　"; color: var(--muted); }
+  #managementContent .management-directory tbody td[data-label=历次测试]::before { content: "测试 "; color: var(--muted); }
+  #managementContent .management-directory tbody td[data-label=状态]::before { content: "状态　"; color: var(--muted); }
+  #managementContent .management-directory .row { justify-content: end; gap: 8px; }
+  #managementContent .management-directory td.empty { grid-column: 1 / -1; padding: 36px 0; }
+  #managementContent .management-directory .row > .btn:first-child { margin-right: auto; padding: 0 4px; }
+  #managementContent .profile-editor-header { gap: 8px; padding-block: 10px; }
+}
+@media (max-width: 600px) {
+  #managementContent { --manager-gap: 14px; }
+  #managementContent .management-heading { gap: 10px; }
+  #managementContent .records-tabs .btn { font-size: 16px; padding: 0 0 8px; }
+  #managementContent .records-tabs .btn[aria-current] { font-size: 20px; }
+  #managementContent .management-primary-filters .manager-search { margin-right: 0; }
+  #managementContent .management-advanced > summary {
+    position: static;
+    justify-content: start;
+    margin: 6px 0 0;
+    padding-inline: 8px;
+  }
+  #managementContent .management-advanced:not([open]) > summary { width: max-content; }
+  #managementContent .management-advanced > .management-filters .field { grid-column: auto; }
+  #managementContent .management-advanced > .management-filters input[type=date] { padding-inline: 3px; font-size: 14px; }
+  #managementContent .catalog-filters { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  #managementContent :is(.manager-search input,.manager-select select) { font-size: 16px; }
+  #managementContent .manager-filter-shell { margin: 0 0 4px; }
+  #managementContent .management-batch > .row { margin-left: 0; }
+  #managementContent .management-pagination .row { gap: 0; }
+  #managementContent .management-catalog-item { gap: 6px 10px; }
+  #managementContent .management-catalog-item > div:first-child { flex-basis: 100%; }
+  #managementContent .management-catalog-item > .row { margin-left: auto; }
+}
+@media (max-width: 380px) {
+  #managementContent .management-advanced > .management-filters { grid-template-columns: minmax(0,1fr); }
+}
+@media (forced-colors: active) {
+  #managementContent .manager-select select { appearance: auto; }
+  #managementContent .manager-select svg { display: none; }
+  #managementContent .records-tabs .btn[aria-current] { border-color: Highlight; }
+}
+
+/* Report text and surfaces are independent of chart series and grading colors.
+   Both the editable report and a detached batch report use this root. */
+#reportView {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#reportView .hero > :first-child { min-width: 0; }
+#reportView #reportTitle {
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+#reportView .section-title h2 { letter-spacing: normal; }
+#reportView .section-number {
+  background: #e8eef5;
+  color: #34495e;
+  font-size: 14px;
+  line-height: 1;
+  align-self: center;
+}
+#reportView :is(.details-group > summary, .quality-heading h3) {
+  color: var(--ink);
+}
+#reportView :is(.details-group > summary, .quality-heading) {
+  background: #f7f9fc;
+}
+#reportView :is(.test-block, .lvp-card, .capability-direction-card,
+    .capability-analysis-region .fvp-analysis-card) { box-shadow: none; }
+#reportView .aux-metrics { border-top: 0; padding-top: 0; }
+#reportView .narrative, #reportView .narrative strong { color: var(--ink); }
+#reportView thead th { color: #394958; background: #f1f4f7; }
+#reportView .speed-reference-table th { white-space: normal; }
+#reportView td:where(:not(.red,.green,.amber,.gray)) { color: var(--ink); }
+
+@media screen {
+  #reportView #reportTitle { font-size: 26px; }
+  #reportView .section-title h2 { font-size: 20px; }
+  #reportView :is(.micro-head h3, .athlete-summary dd) { font-size: 14px; }
+  #reportView .athlete-summary .micro-value { font-size: 20px; }
+  #reportView .micro-value { overflow-wrap: anywhere; }
+  #reportView :is(.micro-card p, .micro-card a, .athlete-summary dt,
+      .screen-item p, .card-head p, .card-foot, .aux-label, .aux-data,
+      .team-chart-caption, .team-radar-legend, .horizontal-reference-heading p,
+      .test-title p, .details-group > summary span, .quality-heading p,
+      .capability-selector, .capability-direction-basis, .capability-direction-context,
+      .capability-card-parameters > summary, .capability-card-parameters > summary small) {
+    font-size: 13px;
+  }
+  #reportView .screen-items > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    width: fit-content;
+    color: var(--accent);
+    font-size: 13px;
+    text-underline-offset: 3px;
+  }
+  #reportView .details-group > summary { font-size: 18px; gap: 16px; }
+  #reportView .details-group > summary:focus-visible { outline-offset: -3px; }
+  #reportView .quality-group > .test-block:first-child { margin-top: 0; }
+  #reportView :is(.test-title h4, .capability-card-summary > h4) { font-size: 16px; }
+  #reportView :is(.aggregation, .aggregation select) { font-size: 14px; }
+  #reportView :is(.narrative, .narrative li) { font-size: 15px; line-height: 1.85; }
+  #reportView :is(.capability-parameter-table .capability-value small,
+      .capability-parameter-judgment, .capability-parameter-target,
+      .capability-parameter-notes, .capability-parameter-components dt,
+      .capability-parameter-group .capability-targets) { font-size: 12px; }
+}
+
+@media screen and (max-width: 760px) {
+  #reportView #reportTitle { font-size: 23px; }
+  #reportView .section-heading { flex-wrap: wrap; align-items: center; gap: 12px; }
+  #reportView .section-title { flex-shrink: 0; }
+  #reportView .card-head { flex-wrap: wrap; gap: 8px; }
+  #reportView .card-head .pill { white-space: normal; overflow-wrap: anywhere; }
+  #reportView .details-group > summary { font-size: 16px; gap: 10px; }
+  #reportView .report-icon-button { width: 44px; height: 44px; }
+  #reportView .screen-items > a { min-height: 44px; }
+  #reportView :is(select:not([multiple]):not([size]), input:not([type="checkbox"]), textarea) { font-size: 16px; }
+}
+@media print {
+  #reportView :is(.micro-card, .card, .details-group, .capability-plot-region,
+      .capability-card) { box-shadow: none; }
+  #reportView :is(.section-number, .pill, thead th, .quality-heading, .details-group > summary) {
+    print-color-adjust: exact;
+  }
+}
+
 </style>
   </head>
   <body>
@@ -4466,7 +5577,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
     <aside id="sidebar" class="sidebar no-print" aria-label="测试工作台导航">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="36" height="36"><path d="M8 28V13l9 12 7-17 8 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <button class="brand-home" onclick="App.showReport()" aria-label="返回报告首页">MotionBench<small>返回报告首页</small></button>
+        <button class="brand-home" onclick="App.showReport()" aria-label="返回报告首页">MotionBench</button>
         <button
           class="icon-btn sidebar-close"
           onclick="App.toggleSidebar(false)"
@@ -4514,13 +5625,30 @@ body:has(#batchDialog[open]) { overflow: hidden; }
             aria-expanded="true"
           >
             <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button
-          ><span id="workspaceLabel">测试报告</span
+          ><button class="top-brand" onclick="App.showReport()" aria-label="MotionBench，返回报告首页">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 28V13l9 12 7-17 8 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>MotionBench</span>
+          </button><span id="workspaceLabel">测试报告</span
           ><span class="context-divider">/</span
           ><span id="recordContext" class="record-context"></span>
         </div>
+        <div id="entrySteps" class="workflow-steps" aria-label="录入步骤" hidden></div>
         <div class="toolbar">
+          <button id="projectToggle" type="button" class="btn" popovertarget="entryNav" aria-label="本次项目" hidden>
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>项目
+          </button>
+          <details id="entryExcelActions" class="export-menu" hidden>
+            <summary class="btn" aria-label="Excel 文件操作">Excel<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="export-options">
+              <button type="button" class="btn" data-entry-excel-action="download" onclick="App.downloadExcelTemplate()">下载 Excel 模板</button>
+              <button type="button" class="btn" data-entry-excel-action="import" onclick="App.importExcelFile()">导入 Excel 文件</button>
+            </div>
+          </details>
           <button id="workspaceBack" class="btn" onclick="App.back()" hidden>
             返回报告</button>
+          <button id="managementNewRecord" type="button" class="btn primary" data-manager-action="choose-new-record" data-id="" hidden>
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建测试
+          </button>
         </div>
       </header>
       <section id="reportSetupView" class="wrap workspace-view report-setup-view operation-ui" hidden aria-labelledby="reportSetupTitle">
@@ -4691,21 +5819,15 @@ body:has(#batchDialog[open]) { overflow: hidden; }
         aria-label="编辑本次测试"
         hidden
       >
-        <div class="workspace-heading operation-ui">
-          <h1>本次数据录入</h1>
-          <div id="entrySteps" class="workflow-steps" aria-label="录入步骤"></div>
-          <p>按本次所选项目依次录入，有效修改自动保留。</p>
-          <div class="entry-toolbar">
-            <div id="entryAthleteControls"></div>
-            <div id="entryExcelActions" class="entry-excel-actions" aria-label="Excel 文件操作">
-              <button type="button" class="btn" data-entry-excel-action="download" onclick="App.downloadExcelTemplate()">下载 Excel 模板</button>
-              <button type="button" class="btn" data-entry-excel-action="import" onclick="App.importExcelFile()">导入 Excel 文件</button>
-            </div>
-          </div>
-          <div id="entryIdentity" class="entry-identity"></div>
-          <h2 id="entryProjectTitle" class="entry-project-title"></h2>
-        </div>
         <nav id="entryNav" class="entry-nav entry-project-nav operation-ui" aria-label="本次项目"></nav>
+        <article class="form-card">
+          <header class="entry-heading operation-ui">
+            <h1 id="entryProjectTitle" class="entry-project-title"></h1>
+            <div class="entry-person">
+              <div id="entryAthleteControls"></div>
+              <div id="entryIdentity" class="entry-identity"></div>
+            </div>
+          </header>
         <div
           id="entryProblemSummary"
           class="entry-problem-summary operation-ui"
@@ -4713,18 +5835,12 @@ body:has(#batchDialog[open]) { overflow: hidden; }
           aria-live="polite"
           hidden
         ></div>
-        <article class="form-card">
           <div id="entryContent" class="entry-content operation-ui" role="region" aria-labelledby="entryProjectTitle"></div>
           <div id="narrativeEditorPanel" class="entry-content" hidden>
             <div class="operation-ui">
-            <div class="editor-heading">
-              <div>
-                <p class="intro">分别编辑数据解读和训练建议。</p>
-              </div>
-            </div>
             <div class="draft-options">
-              <div><button class="btn small" data-local-draft onclick="App.localDraft()">生成离线摘要</button><p>无需联网。按已有规则整理测试发现与基础建议，适合作为手写解读的起点。</p></div>
-              <div><button class="btn small primary" data-ai-generate onclick="App.ai()">生成 AI 综合建议</button><p>联网综合测试、专项和训练背景，提出训练重点、具体剂量与周安排。需要配置 AI 服务。</p></div>
+              <div><button class="btn small" data-local-draft onclick="App.localDraft()">生成离线摘要</button></div>
+              <div><button class="btn small" data-ai-generate onclick="App.ai()">生成 AI 综合建议</button></div>
             </div>
             <p class="note">可先预览和编辑草稿。点击“应用草稿”会替换下方两段正文。</p>
             <div class="editor-toolbar">
@@ -4813,7 +5929,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
             </div>
             <div class="entry-step-actions">
               <button id="entryPrevious" class="btn" onclick="App.previousEntry()">上一项</button>
-              <button id="entryNext" class="btn" onclick="App.nextEntry()">下一项</button>
+              <button id="entryNext" class="btn primary" onclick="App.nextEntry()">下一项</button>
               <button id="entryFinish" class="btn primary" onclick="App.finishEntry()">核对并查看报告</button>
             </div>
           </footer>
@@ -4840,13 +5956,6 @@ body:has(#batchDialog[open]) { overflow: hidden; }
       <div class="form-card creation-page">
         <header class="modal-head">
           <h1 id="newAthleteTitle">数据录入</h1>
-          <button
-            class="close"
-            aria-label="取消创建"
-            onclick="App.close('newAthleteModal')"
-          >
-            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
         </header>
         <form id="creationForm" class="modal-form" onsubmit="event.preventDefault();App.submitCreation()">
           <div class="settings-content creation-content">
@@ -4865,10 +5974,11 @@ body:has(#batchDialog[open]) { overflow: hidden; }
             </div>
             <div id="creationProfileStep"><p class="creation-step-label">填写档案，录入测量后保存</p><div id="creationProfileFields"></div></div>
             <div id="creationTestStep" hidden>
-              <label class="field"><span>测试方案</span><select id="creationTestPlan" onchange="App.selectCreationPlan(this.value)"></select></label>
-              <label class="field"><span>评价方案</span><select id="creationEvaluationProfile"></select></label>
-              <p class="creation-step-label">本次测试</p>
-              <label class="field creation-date" for="creationDate"><span>测试日期</span><input id="creationDate" type="date" onchange="App.creationDateChanged()" /></label>
+              <div class="form-grid creation-plan">
+                <label class="field"><span>测试方案</span><select id="creationTestPlan" onchange="App.selectCreationPlan(this.value)"></select></label>
+                <label class="field"><span>评价方案</span><select id="creationEvaluationProfile"></select></label>
+                <label class="field" for="creationDate"><span>测试日期</span><input id="creationDate" type="date" onchange="App.creationDateChanged()" /></label>
+              </div>
               <p id="creationPeopleSummary" class="creation-people-summary"></p>
               <select id="creationContextPerson" aria-label="本次背景运动员" onchange="App.selectCreationContext(this.value)" hidden></select>
               <div id="creationBodyFields" oninput="App.creationContextInput(event)"></div>
@@ -5008,7 +6118,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
       null
     </script>
     <script>
-window.RingsideBuild=Object.freeze({"version": "2.30.2"});
+window.RingsideBuild=Object.freeze({"version": "2.31.0"});
 </script>
 <script>
 (function (root) {
@@ -16704,7 +17814,10 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     container.dataset.reportAppearance = theme.id;
     for (const [name, value] of Object.entries(theme)) if (typeof value === "string" && value.startsWith("#")) container.style.setProperty("--report-appearance-" + name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase()), value);
   }
-  root.RingsideReportAppearance = Object.freeze({ theme, tokens: () => theme, testColor: id => own(theme.jumps, id) ? theme.jumps[id] : theme.accent, colors, dates, project, apply });
+  // Detached SVGs and standalone HTML need a literal family list, even without
+  // document styles. Use single quotes so it also fits in SVG attributes.
+  const fontFamily = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Source Han Sans SC', DengXian, sans-serif";
+  root.RingsideReportAppearance = Object.freeze({ fontFamily, theme, tokens: () => theme, testColor: id => own(theme.jumps, id) ? theme.jumps[id] : theme.accent, colors, dates, project, apply });
   const defaultTitle = "损伤风险筛查与运动表现测试报告";
   root.RingsideReportTitle = Object.freeze({defaultTitle, resolve({views = {}, legacyTitle = "", legacyTitleAuto = true} = {}) {
     if (typeof views.reportTitle === "string") return views.reportTitle.trim() || defaultTitle;
@@ -16739,7 +17852,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     paper: "#f8f9fb",
     neutral: role("accent", "#365b7a"),
   };
-  const FONT = "Segoe UI, 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif";
+  const FONT = appearance?.fontFamily || "DengXian, sans-serif";
   const SERIES = ["#365b7a", "#71849f", "#786aa8", "#a37e46"];
   const lvpColors = appearance?.colors(["bench", "landmineR", "landmineL", "squat", "deadlift"]);
   let serial = 0;
@@ -19463,7 +20576,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
           ["部位与方向", "实测力量／参考目标", ...(repeated ? ["均值 ± SD", "CV"] : []), "双侧差异", "评价", "关节平衡"],
           rows,
           measured.map((row) => ({ id: row.id, region: row.region })),
-          "iso-results" + (repeated ? " with-repeat-columns" : ""),
+          "iso-results" + (repeated ? " with-repeat-columns" : " responsive-results"),
           repeated ? [14,20,21,7,12,13,13] : [],
         );
         return block(
@@ -20578,12 +21691,12 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if (settingsTab === "app") h = window.MotionBenchDesktop ? renderDesktopSettings(desktopUpdate, { E, desktopActionBusy, desktopPreferencesBusy }) : "";
     else if (settingsTab === "ai")
       h =
-        '<h3>AI 综合建议</h3><p class="intro">将本次测试与训练背景交给所选模型综合解读，生成可编辑的训练建议。</p>' +
+        '<p class="intro">连接模型后，可根据本次测试和训练背景生成建议，并在应用前编辑。</p>' +
         (window.MotionBenchLocal
-          ? '<p class="notice">连接设置由 Windows 加密保存在这台电脑上，重新打开后可继续使用。首次从 HTML 文件切换到本机入口，请通过“备份与恢复”导入原页面的完整备份。</p>'
-          : '<p class="notice">此 HTML 页面使用临时密钥。通过项目中的“启动 MotionBench”入口打开，可加密保存连接并在下次使用；原资料可通过“备份与恢复”迁移。</p>') + '<div class="form-grid">' +
+          ? '<p class="notice">Windows 会在本机加密保存连接。首次从 HTML 迁移时，请在“备份与恢复”中导入原页面的完整备份。</p>'
+          : '<p class="notice">当前 HTML 使用临时密钥。要加密保存连接，请通过“启动 MotionBench”打开，在“备份与恢复”中迁移原有资料。</p>') + '<div class="form-grid">' +
         field(
-          "API基础地址",
+          "API 基础地址",
           `<input id="apiURL" type="url" value="${E(apiURL)}" placeholder="https://api.example.com" ${aiBusy ? "disabled" : ""}>`,
           true,
         ) +
@@ -20601,7 +21714,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         (window.MotionBenchLocal ? `<button class="btn small" id="forgetAIKeyButton" onclick="App.forgetAIKey()" ${aiBusy || (!aiConfig?.hasKey && aiConfig?.state !== "unreadable") ? "disabled" : ""}>忘记密钥</button>` : '') +
         '<button class="btn small" onclick="App.copyAIFacts()">复制分析资料</button></div><p id="apiMessage" class="note" role="status" aria-live="polite"></p>' +
         (window.MotionBenchLocal ? '<p class="note">首次填写地址和密钥后先保存，再读取模型；选定模型后保存即可。更换服务地址时需填写对应密钥。</p>' : '') +
-        '<p class="note">请使用服务提供的模型名称。读取列表成功后，生成建议仍需模型权限和可用额度。</p><p class="notice">密钥不写入报告或运动员库备份。生成 AI 建议时发送当前测试结果与相关训练背景，不发送姓名字段或其他运动员记录。</p>';
+        '<p class="note">请使用服务提供的模型名称，确认模型权限和可用额度。</p><p class="notice">密钥不写入报告或运动员库备份。生成 AI 建议时发送当前测试结果与相关训练背景，不发送姓名字段或其他运动员记录。</p>';
     else
       h = global.RingsideSources.render({ E });
     return { html: h, selectedDef };
@@ -20651,16 +21764,15 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     bodyHeight: 254,
     scale: 3,
   };
-  const FONT =
-    '"Segoe UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif';
+  const FONT = root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif";
   let lastDiagnostics = null;
   const CSS = `
     .ringside-pdf-stage{position:fixed!important;left:-20000px!important;top:0!important;width:210mm!important;z-index:-100!important;pointer-events:none!important;background:#fff!important;}
-    .ringside-pdf-document{--ink:#262a30;--muted:#636b76;--line:#e1e5e9;font:13.333px/1.65 ${FONT}!important;color:#262a30!important;background:#fff!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;}
+    .ringside-pdf-document{--ink:#20272e;--muted:#53616b;--line:#e1e7ec;font:13.333px/1.65 ${FONT}!important;font-variant-numeric:tabular-nums;color:var(--ink)!important;background:#fff!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;}
     .ringside-pdf-document *{box-sizing:border-box;}
     .ringside-pdf-source{width:186mm!important;padding:0!important;margin:0!important;max-width:none!important;display:block!important;}
     .ringside-pdf-source .details-group,.ringside-pdf-source .quality-group,.ringside-pdf-source .test-block,.ringside-pdf-source .lvp-card{padding:0!important;margin:0!important;border:0!important;}
-    .ringside-pdf-document h1{font-size:25px!important;font-weight:650!important;line-height:1.4!important;letter-spacing:-.4px!important;margin:0!important;}
+    .ringside-pdf-document h1{font-size:25px!important;font-weight:650!important;line-height:1.4!important;letter-spacing:normal!important;margin:0!important;}
     .ringside-pdf-document h2{font-size:21px!important;line-height:1.4!important;font-weight:600!important;}
     .ringside-pdf-document h3{font-size:16px!important;line-height:1.5!important;font-weight:600!important;}
     .ringside-pdf-document h4{font-size:13px!important;line-height:1.5!important;font-weight:650!important;}
@@ -20668,28 +21780,28 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     .ringside-pdf-document .hero{display:block!important;margin:0!important;padding:0 0 8px!important;}
     .ringside-pdf-document .hero-sub{display:flex!important;flex-wrap:wrap!important;gap:11px!important;font-size:12px!important;line-height:1.7!important;margin-top:7px!important;}
     .ringside-pdf-document .hero-sub span+span:before{content:'·'!important;margin-right:11px!important;color:#bac2cf!important;}
-    .ringside-pdf-document .section-heading{padding:8px 0!important;margin:0!important;border-bottom:1px solid #e1e5e9!important;display:block!important;background:none!important;}
+    .ringside-pdf-document .section-heading{padding:8px 0!important;margin:0!important;border-bottom:1px solid var(--line)!important;display:block!important;background:none!important;}
     .ringside-pdf-document .section-title{display:flex!important;align-items:flex-start!important;gap:10px!important;}
     .ringside-pdf-document .section-title>div{min-width:0!important;}
-    .ringside-pdf-document .section-number{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;font-size:12px!important;line-height:1!important;color:#365b7a!important;background:#e8eef3!important;border-radius:7px!important;margin-top:2px!important;}
-    .ringside-pdf-document .section-heading p,.ringside-pdf-document .test-title p{font-size:12px!important;line-height:1.65!important;margin:4px 0 0!important;color:#636b76!important;}
-    .ringside-pdf-document .quality-heading,.ringside-pdf-document .pdf-group-heading{display:block!important;padding:8px 10px!important;margin:0!important;border:0!important;background:#f7f9fc!important;color:#45546a!important;font-size:16px!important;font-weight:600!important;}
-    .ringside-pdf-document .quality-heading h3{margin:0!important;font-size:16px!important;font-weight:600!important;line-height:1.5!important;color:#45546a!important;}
-    .ringside-pdf-document .quality-heading p,.ringside-pdf-document .pdf-group-heading span{font-size:12px!important;color:#636b76!important;font-weight:400!important;}
+    .ringside-pdf-document .section-number{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;font-size:12px!important;line-height:1!important;color:#34495e!important;background:#e8eef5!important;border-radius:7px!important;margin-top:2px!important;}
+    .ringside-pdf-document .section-heading p,.ringside-pdf-document .test-title p{font-size:12px!important;line-height:1.65!important;margin:4px 0 0!important;color:var(--muted)!important;}
+    .ringside-pdf-document .quality-heading,.ringside-pdf-document .pdf-group-heading{display:block!important;padding:8px 10px!important;margin:0!important;border:0!important;background:#f7f9fc!important;color:var(--ink)!important;font-size:16px!important;font-weight:600!important;}
+    .ringside-pdf-document .quality-heading h3{margin:0!important;font-size:16px!important;font-weight:600!important;line-height:1.5!important;color:var(--ink)!important;}
+    .ringside-pdf-document .quality-heading p,.ringside-pdf-document .pdf-group-heading span{font-size:12px!important;color:var(--muted)!important;font-weight:400!important;}
     .ringside-pdf-document .pdf-group-heading span{display:block!important;margin-top:4px!important;}
     .ringside-pdf-document .test-title{display:block!important;padding:4px 0!important;margin:0!important;}
     .ringside-pdf-document .test-title h4{font-size:15px!important;font-weight:600!important;margin:0!important;}
-    .ringside-pdf-document .card{background:#fff!important;border:1px solid #e1e5e9!important;box-shadow:none!important;border-radius:8px!important;overflow:visible!important;}
+    .ringside-pdf-document .card{background:#fff!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:8px!important;overflow:visible!important;}
     .ringside-pdf-document .micro-cards{display:flex!important;gap:9px!important;margin:0!important;}
-    .ringside-pdf-document .micro-card{border:1px solid #e1e5e9!important;flex:1!important;min-width:0!important;min-height:102px!important;padding:11px!important;border-radius:8px!important;background:#f8f9fb!important;box-shadow:none!important;}
+    .ringside-pdf-document .micro-card{border:1px solid var(--line)!important;flex:1!important;min-width:0!important;min-height:102px!important;padding:11px!important;border-radius:8px!important;background:#f8f9fb!important;box-shadow:none!important;}
     .ringside-pdf-document .micro-head{display:block!important;margin:0 0 6px!important;}
     .ringside-pdf-document .micro-head h3{font-size:12px!important;}
     .ringside-pdf-document .micro-value{font-size:26px!important;line-height:1.35!important;}
     .ringside-pdf-document .micro-value.text{font-size:14px!important;}
-    .ringside-pdf-document .micro-card p,.ringside-pdf-document .micro-card a{font-size:11px!important;line-height:1.65!important;color:#636b76!important;}
+    .ringside-pdf-document .micro-card p,.ringside-pdf-document .micro-card a{font-size:11px!important;line-height:1.65!important;color:var(--muted)!important;}
     .ringside-pdf-document .athlete-summary .micro-value{font-size:16px!important;line-height:1.4!important;overflow-wrap:anywhere!important;}
     .ringside-pdf-document .athlete-summary dl{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px 7px!important;margin:7px 0 0!important;}
-    .ringside-pdf-document .athlete-summary dt{font-size:9px!important;color:#636b76!important;line-height:1.4!important;}
+    .ringside-pdf-document .athlete-summary dt{font-size:9px!important;color:var(--muted)!important;line-height:1.4!important;}
     .ringside-pdf-document .athlete-summary dd{font-size:11px!important;line-height:1.45!important;margin:0!important;overflow-wrap:anywhere!important;}
     .ringside-pdf-document .stat-side,.ringside-pdf-document .stat-load{min-height:32px;}
     .ringside-pdf-document .with-repeat-columns td{padding-block:6px!important;}
@@ -20714,7 +21826,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     .ringside-pdf-document .screen-item p{font-size:11px!important;line-height:1.6!important;margin:0!important;}
     .ringside-pdf-document .performance-layout{display:block!important;min-height:0!important;height:auto!important;padding:5px 9px 8px!important;}
     .ringside-pdf-document .radar svg,.ringside-pdf-document .radar img{width:100%!important;height:auto!important;max-height:none!important;}
-    .ringside-pdf-document .aux-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 14px!important;padding-top:0!important;margin:8px 0 0!important;}
+    .ringside-pdf-document .aux-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 14px!important;border-top:0!important;padding-top:0!important;margin:8px 0 0!important;}
     .ringside-pdf-document .aux-metric{flex:1!important;min-width:0!important;font-size:10px!important;padding-left:6px!important;}
     .ringside-pdf-document .aux-metric strong{font-size:16px!important;}
     .ringside-pdf-document .aux-metric .aux-judgment{font-size:10px!important;line-height:1.65!important;}
@@ -20741,7 +21853,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     .ringside-pdf-document .fvp-load-table,.ringside-pdf-document .fvp-raw-trials table{min-width:0!important;width:100%!important;font-size:10px!important;}
     .ringside-pdf-document .jump-detail table{table-layout:auto!important;}
     .ringside-pdf-document .capability-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;align-items:stretch!important;}
-    .ringside-pdf-document .capability-card{width:100%!important;min-width:0!important;padding:16px!important;border:1px solid #e1e5e9!important;border-radius:10px!important;background:#fff!important;box-shadow:none!important;}
+    .ringside-pdf-document .capability-card{width:100%!important;min-width:0!important;padding:16px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:#fff!important;box-shadow:none!important;}
     .ringside-pdf-document .capability-title{font-size:15px!important;margin:0 0 15px!important;line-height:1.5!important;}
     .ringside-pdf-document .capability-metric{margin:0!important;padding:11px 0!important;}
     .ringside-pdf-document .capability-metric:first-child{padding-top:0!important;}
@@ -20798,36 +21910,37 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     .ringside-pdf-document .fms-detail table th:nth-child(4){width:24%!important;}
     .ringside-pdf-document .fms-detail table th:nth-child(5){width:18%!important;}
     .ringside-pdf-document .detail-data .subheading{margin:10px 0 5px!important;}
-    .ringside-pdf-document .metric-meta{display:block!important;font-size:11px!important;color:#636b76!important;}
+    .ringside-pdf-document .metric-meta{display:block!important;font-size:11px!important;color:var(--muted)!important;}
     .ringside-pdf-document .inline-asym{width:100%!important;min-width:0!important;max-width:100%!important;}
     .ringside-pdf-document .inline-asym img{width:100%!important;max-width:100%!important;height:auto!important;}
     .ringside-pdf-document .iso-charts>img+img{margin-top:10px!important;}
     .ringside-pdf-document table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:12px!important;text-align:left!important;margin:0!important;}
-    .ringside-pdf-document th,.ringside-pdf-document td{font-size:12px!important;line-height:1.55!important;padding:7px 6px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;vertical-align:top!important;border-bottom:1px solid #e1e5e9!important;}
-    .ringside-pdf-document th{font-weight:600!important;color:#636b76!important;}
-    .ringside-pdf-document thead th{background:#f3f5f7!important;}
+    .ringside-pdf-document th,.ringside-pdf-document td{font-size:12px!important;line-height:1.55!important;padding:7px 6px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;vertical-align:top!important;border-bottom:1px solid var(--line)!important;}
+    .ringside-pdf-document th{font-weight:600!important;color:var(--muted)!important;}
+    .ringside-pdf-document thead th{background:#f1f4f7!important;color:#394958!important;}
+    .ringside-pdf-document td:where(:not(.red,.green,.amber,.gray)),.ringside-pdf-document .narrative strong{color:var(--ink);}
     .ringside-pdf-document tbody th{background:#fff!important;}
     .ringside-pdf-document .table-wrap{overflow:visible!important;max-width:100%!important;}
     .ringside-pdf-document tbody tr,.ringside-pdf-document tbody td,.ringside-pdf-document .selected-result{background:#fff!important;}
     .ringside-pdf-document .stat-row{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin:0!important;}
     .ringside-pdf-document .stat-chip{font-size:12px!important;padding:5px 8px!important;background:#f8f9fb!important;}
-    .ringside-pdf-document .note{font-size:11px!important;line-height:1.75!important;color:#636b76!important;margin:0!important;}
+    .ringside-pdf-document .note{font-size:11px!important;line-height:1.75!important;color:var(--muted)!important;margin:0!important;}
     .ringside-pdf-document .empty{font-size:12px!important;padding:16px!important;}
     .ringside-pdf-document .editor,.ringside-pdf-document .narrative-view,.ringside-pdf-document .narrative{font-size:13.333px!important;line-height:1.85!important;border:0!important;padding:0!important;min-height:0!important;background:#fff!important;}
     .ringside-pdf-document ul,.ringside-pdf-document ol{padding-left:22px!important;margin:0!important;}
     .ringside-pdf-document li{margin:0!important;padding:0!important;line-height:1.8!important;}
     .ringside-pdf-page{width:210mm!important;height:297mm!important;padding:13mm 12mm!important;margin:0!important;position:relative!important;overflow:hidden!important;background:#fff!important;}
-    .ringside-pdf-page-head{height:9mm!important;display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;font-size:11px!important;color:#636b76!important;line-height:1.5!important;border-bottom:1px solid #e1e5e9!important;padding-bottom:5px!important;}
+    .ringside-pdf-page-head{height:9mm!important;display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;font-size:11px!important;color:var(--muted)!important;line-height:1.5!important;border-bottom:1px solid var(--line)!important;padding-bottom:5px!important;}
     .ringside-pdf-page-head>span:last-child{max-width:100mm!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
     .ringside-pdf-content{height:254mm!important;padding-top:8px!important;overflow:hidden!important;display:flow-root!important;}
-    .ringside-pdf-page-foot{position:absolute!important;left:12mm!important;right:12mm!important;bottom:10mm!important;display:flex!important;justify-content:space-between!important;font-size:10px!important;color:#636b76!important;border-top:1px solid #e1e5e9!important;padding-top:5px!important;line-height:1.5!important;}
+    .ringside-pdf-page-foot{position:absolute!important;left:12mm!important;right:12mm!important;bottom:10mm!important;display:flex!important;justify-content:space-between!important;font-size:10px!important;color:var(--muted)!important;border-top:1px solid var(--line)!important;padding-top:5px!important;line-height:1.5!important;}
     .ringside-pdf-content>.ringside-pdf-block{margin:0 0 12px!important;max-width:100%!important;}
     .ringside-pdf-test-group{display:flow-root!important;max-width:100%!important;}
     .ringside-pdf-test-group>.ringside-pdf-block{margin:0 0 10px!important;max-width:100%!important;}
     .ringside-pdf-test-group>.ringside-pdf-block:last-child{margin-bottom:0!important;}
     .ringside-pdf-content>table.ringside-pdf-block{margin-bottom:12px!important;}
     .ringside-pdf-document a{color:inherit!important;text-decoration:none!important;}
-    .ringside-pdf-document [data-pdf-continuation]{border-top:1px dashed #e1e5e9!important;}
+    .ringside-pdf-document [data-pdf-continuation]{border-top:1px dashed var(--line)!important;}
     .ringside-pdf-document .longitudinal-pair{display:block!important;}
     .ringside-pdf-document .longitudinal-figures{width:100%!important;max-width:none!important;}
     .ringside-pdf-document .longitudinal-results{table-layout:fixed!important;width:100%!important;}
@@ -21032,6 +22145,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       [...svg.querySelectorAll("text")].forEach((node, index) => {
         const computed = root.getComputedStyle(originalTexts[index]);
         node.style.fontFamily = FONT;
+        node.style.fontVariantNumeric = computed.fontVariantNumeric;
         const fontSize = parseFloat(
           node.getAttribute("font-size") || computed.fontSize,
         );
@@ -22070,13 +23184,15 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     dialog.setAttribute("aria-label", "A4 分页预览");
     const style = element("style");
     style.textContent = CSS + `
-      dialog.mb-pdf-preview{width:min(1000px,96vw);height:94vh;max-width:96vw;max-height:96vh;padding:0;margin:auto;background:#edf1f4;color:#263746;border:0;border-radius:12px;box-shadow:0 12px 52px #13202f42;overflow:hidden}
+      dialog.mb-pdf-preview{width:min(1000px,96vw);height:94vh;max-width:96vw;max-height:96vh;padding:0;margin:auto;background:#f3f6f9;color:#20272e;border:0;border-radius:12px;box-shadow:0 12px 52px #13202f42;overflow:hidden}
       dialog.mb-pdf-preview[open]{display:flex;flex-direction:column}
       dialog.mb-pdf-preview::backdrop{background:#13202f66}
-      .mb-pdf-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;background:white;border-bottom:1px solid #d3dce5;font:13px/1.5 ${FONT}}
+      .mb-pdf-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;background:white;border-bottom:1px solid #e1e7ec;font:14px/1.5 ${FONT}}
       .mb-pdf-bar strong{font-size:15px;margin-right:auto}
-      .mb-pdf-bar button,.mb-pdf-bar select{border:1px solid #d3dce5;border-radius:6px;padding:5px 10px;color:#304b63;background:white;font:inherit;cursor:pointer}
-      .mb-pdf-bar button:hover,.mb-pdf-bar select:hover{background:#edf3f9}
+      .mb-pdf-bar button,.mb-pdf-bar select{min-height:36px;border:1px solid #c9d3db;border-radius:8px;padding:5px 10px;color:#20272e;background:white;font:inherit;cursor:pointer}
+      .mb-pdf-bar button:hover,.mb-pdf-bar select:hover{background:#f3f6f9}
+      .mb-pdf-bar :is(button,select):focus-visible{outline:2px solid #08675f;outline-offset:2px}
+      @media (max-width:760px){.mb-pdf-bar{gap:6px;padding:8px}.mb-pdf-bar :is(button,select){min-height:44px;font-size:16px}}
       .mb-pdf-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 0}
       .mb-pdf-sheet{margin:0 auto 14px;overflow:hidden;background:white;box-shadow:0 1px 6px #13202f20}
       .mb-pdf-sheet .ringside-pdf-page{transform-origin:top left}
@@ -23540,10 +24656,43 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   const classifications=()=>classificationEditor ||= root.RingsideClassificationUI.create({library:lib,commit});
   const pathKey=value=>encodeURIComponent(value).replace(/\./g,"%2E");
   const freshFilters=()=>({q:"",group:"",sport:"",status:"active",from:"",to:"",test:"",page:1,sort:"recent",athleteId:"",advanced:false});
-  const filter=()=>filters[current] ||= freshFilters();
+  const savedReportsActive=()=>current==="records"&&recordsTab==="reports";
+  const filter=()=>filters[savedReportsActive()?"reports":current] ||= freshFilters();
+  const pageSize=30;
   const athleteView=()=>current==="athletes"||current==="teams";
   const commit=mutator=>App.commitLibraryChange(mutator);
-  function more(content,label="更多"){return `<details class="management-more"><summary>${esc(label)}</summary><div class="management-more-menu">${content}</div></details>`;}
+  const iconPaths={
+    search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+    filter:'<path d="M3 5h10m4 0h4M3 12h4m4 0h10M3 19h8m4 0h6"/><circle cx="15" cy="5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="19" r="2"/>',
+    edit:'<path d="M4 16.5 16 4.4a2.5 2.5 0 0 1 3.6 3.5L7.5 20l-4.5 1zM14 6.5l3.5 3.5"/>',
+    more:'<path d="M4 12h.01M12 12h.01M20 12h.01" stroke-width="3"/>',
+    next:'<path d="m9 6 6 6-6 6"/>',
+    previous:'<path d="m15 6-6 6 6 6"/>',
+    down:'<path d="m6 9 6 6 6-6"/>',
+    recent:'<path d="M12 3v18m-7-7 7 7 7-7"/>',
+    oldest:'<path d="M12 21V3m-7 7 7-7 7 7"/>'
+  };
+  const icon=name=>`<svg class="manager-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]}</svg>`;
+  function more(content,label="更多"){
+    const compact=label==="更多";
+    return `<details class="management-more${compact?" compact":""}"><summary${compact?' title="更多操作" aria-label="更多操作"':""}>${compact?icon("more"):esc(label)}</summary><div class="management-more-menu">${content}</div></details>`;
+  }
+  function searchField(label){
+    return `<label class="field manager-search">${icon("search")}<input type="search" aria-label="${esc(label)}" data-manager-filter="q" value="${esc(filter().q)}" placeholder="${esc(label)}"></label>`;
+  }
+  function quickSelect(label,key,options){
+    return `<label class="field manager-select"><select data-manager-filter="${key}" aria-label="${label}">${options}</select>${icon("down")}</label>`;
+  }
+  function pageSlice(rows){
+    const f=filter(),pages=Math.max(1,Math.ceil(rows.length/pageSize));
+    f.page=Math.min(pages,Math.max(1,f.page));
+    const prev=button(icon("previous"),"page",String(f.page-1),`title="上一页" aria-label="上一页" ${f.page===1?"disabled":""}`);
+    const next=button(icon("next"),"page",String(f.page+1),`title="下一页" aria-label="下一页" ${f.page===pages?"disabled":""}`);
+    return {
+      page:rows.slice((f.page-1)*pageSize,f.page*pageSize),
+      pagination:`<nav class="management-pagination" aria-label="分页"><span aria-live="polite">共 ${rows.length} ${athleteView()?"人":"条"}</span><div class="row">${prev}<span>${f.page} / ${pages}</span>${next}</div></nav>`
+    };
+  }
   function stateActions(state,id=""){return state==="trash"?button("恢复","restore",id)+button("永久删除","purge",id):(state==="archived"?button("恢复在用","unarchive",id):button("归档","archive",id))+button("移入回收站","trash",id);}
   function button(label,action,id="",extra="") { return `<button type="button" class="btn small" data-manager-action="${action}" data-id="${esc(id)}" ${extra}>${label}</button>`; }
   const option=(value,label,selected)=>`<option value="${esc(value)}" ${value===selected?"selected":""}>${esc(label)}</option>`;
@@ -23577,11 +24726,22 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     finally { if(sequence===reportsSequence){reportsLoading=false;if(current==="records"&&recordsTab==="reports")render();} }
   }
   function recordLists() {
-    const tabs='<nav class="profile-tabs" aria-label="测试记录页面">'+[["records","测试记录"],["reports","已保存报告"]].map(([id,label])=>button(label,"records-tab",id,recordsTab===id?'aria-current="page"':'')).join("")+'</nav>';
+    const tabs='<nav class="profile-tabs records-tabs" aria-label="测试记录页面">'+[["records","测试记录"],["reports","已保存报告"]].map(([id,label])=>{
+      const tab=button(label,"records-tab",id,recordsTab===id?'aria-current="page"':'');
+      return recordsTab===id?`<h1>${tab}</h1>`:tab;
+    }).join("")+'</nav>';
     if(recordsTab!=="reports")return tabs+lists();
     if(reportsLoading)return tabs+'<p class="note" role="status">正在读取已保存报告…</p>';
     if(reportsError)return tabs+'<p class="field-error" role="alert">'+esc(reportsError)+'</p>'+button("重新读取","reports-refresh");
-    return tabs+(savedReports.map(report=>'<article class="management-catalog-item" data-saved-report="'+esc(report.id)+'"><div><h2>'+esc(report.title||"横向比较报告")+'</h2><p class="note">'+esc([report.subtitle,String(report.updated||"").slice(0,10)].filter(Boolean).join(" · "))+'</p></div><div class="row">'+button("打开报告","saved-report-open",report.id)+more(button("删除报告","saved-report-delete",report.id))+'</div></article>').join("")||'<p class="empty">暂无已保存报告。</p>');
+    const query=filter().q.trim().toLocaleLowerCase();
+    const rows=savedReports.filter(report=>!query||[report.title||"横向比较报告",report.subtitle].join(" ").toLocaleLowerCase().includes(query));
+    const {page,pagination}=pageSlice(rows);
+    const reports=page.map(report=>`<article class="management-catalog-item" data-saved-report="${esc(report.id)}">
+      <div><h2>${esc(report.title||"横向比较报告")}</h2>${report.subtitle?`<p class="note">${esc(report.subtitle)}</p>`:""}</div>
+      <time title="更新日期">${esc(String(report.updated||"").slice(0,10))}</time>
+      <div class="row">${button("打开报告","saved-report-open",report.id)}${more(button("删除报告","saved-report-delete",report.id))}</div>
+    </article>`).join("");
+    return tabs+searchField("搜索报告名称或副标题")+(reports||`<p class="empty">${query?"没有符合条件的报告。":"暂无已保存报告。"}</p>`)+pagination;
   }
   function visibleStatus(item,owner) {return item.deletedAt||owner?.deletedAt?"trash":item.archived||owner?.archived?"archived":"active";}
   function allRows() {
@@ -23589,28 +24749,98 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if(athleteView()) rows=lib().athletes.map(a=>({id:a.id,athlete:a,item:a}));
     else rows=lib().athletes.flatMap(a=>a.records.map(r=>({id:r.recordId,athlete:a,item:r})));
     const q=f.q.trim().toLocaleLowerCase();
-    rows=rows.filter(({athlete:a,item:r})=>(f.status==="all"?visibleStatus(r,a)!=="trash":visibleStatus(r,a)===f.status)&&(!f.athleteId||a.id===f.athleteId)&&(!(current==="teams"?f.teamId:f.group)||a.groupId===(current==="teams"?f.teamId:f.group))&&(!f.sport||sportKey(a.profile)===f.sport)&&(!q||[a.name,sportInfo(a.profile).sportName,r.title,r.athlete?.date,a.id].join(" ").toLocaleLowerCase().includes(q))&&(!f.from||(r.athlete?.date||"")>=f.from)&&(!f.to||(r.athlete?.date||"")<=f.to)&&(!f.test||r.enabled?.[f.test])&&(!f.evaluationProfileId||r.evaluationProfileId===f.evaluationProfileId));
-    rows.sort((a,b)=>f.sort==="name"?a.athlete.name.localeCompare(b.athlete.name,"zh-CN")||a.id.localeCompare(b.id):(b.item.athlete?.date||b.item.updated||"").localeCompare(a.item.athlete?.date||a.item.updated||"")||a.id.localeCompare(b.id));
+    rows=rows.filter(({athlete:a,item:r})=>(f.status==="all"?visibleStatus(r,a)!=="trash":visibleStatus(r,a)===f.status)&&(!f.athleteId||a.id===f.athleteId)&&(!(current==="teams"?f.teamId:f.group)||a.groupId===(current==="teams"?f.teamId:f.group))&&(!f.sport||sportKey(a.profile)===f.sport)&&(!q||[a.name,sportInfo(a.profile).sportName,r.title||(!athleteView()?testLabel(r):""),r.athlete?.date,a.id].join(" ").toLocaleLowerCase().includes(q))&&(!f.from||(r.athlete?.date||"")>=f.from)&&(!f.to||(r.athlete?.date||"")<=f.to)&&(!f.test||r.enabled?.[f.test])&&(!f.evaluationProfileId||r.evaluationProfileId===f.evaluationProfileId));
+    rows.sort((a,b)=>{
+      if(f.sort==="name")return a.athlete.name.localeCompare(b.athlete.name,"zh-CN")||a.id.localeCompare(b.id);
+      const byDate=(b.item.athlete?.date||b.item.updated||"").localeCompare(a.item.athlete?.date||a.item.updated||"");
+      return (f.sort==="oldest"?-byDate:byDate)||a.id.localeCompare(b.id);
+    });
     return rows;
   }
   function toolbar() {
     const f=filter(),sports=[...new Map(lib().athletes.map(a=>[sportKey(a.profile),sportInfo(a.profile).sportName]).filter(([key])=>key)).entries()].sort((a,b)=>a[1].localeCompare(b[1],"zh-CN")||a[0].localeCompare(b[0])),records=!athleteView();
     const scope=f.athleteId?lib().athletes.find(a=>a.id===f.athleteId):null,scopeTitle=scope?scope.name+(records?"的测试记录":"的资料"):f.evaluationProfileId?"关联方案："+profileName(f.evaluationProfileId):"";
     const count=[f.sport,f.from,f.to,f.test,f.evaluationProfileId,f.sort!=="recent"].filter(Boolean).length;
-    return (scopeTitle?`<div class="management-scope"><span>${esc(scopeTitle)}</span>${button(records?"查看全部记录":"查看全部运动员","clear-scope")}${button(f.originTab==="teams"?"返回队伍成员":f.originTab==="profiles"?"返回评价方案":f.originTab==="records"?"返回测试记录":"返回运动员列表","scope-back")}</div>`:"")+`<div class="manager-filter-shell"><div class="management-filters management-primary-filters">${field("搜索",`<input type="search" data-manager-filter="q" value="${esc(f.q)}" placeholder="姓名、编号${records?"或测试名称":"或专项"}">`)}${current!=="teams"?field("队伍",`<select data-manager-filter="group">${option("","全部队伍",f.group)}${lib().groups.map(g=>option(g.id,g.name,f.group)).join("")}</select>`):""}${field("状态",`<select data-manager-filter="status">${[["active","在用"],["archived","已归档"],["trash","回收站"],["all","全部未删除"]].map(([v,n])=>option(v,n,f.status)).join("")}</select>`)}</div><details class="management-advanced" ${f.advanced?"open":""}><summary>筛选与排序${count?` · 已设置 ${count} 项`:""}</summary><div class="management-filters">${field("专项",`<select data-manager-filter="sport">${option("","全部专项",f.sport)}${sports.map(([key,name])=>option(key,sports.filter(([,label])=>label===name).length>1?name+" · "+key.slice(-6):name,f.sport)).join("")}</select>`)}${field("排序",`<select data-manager-filter="sort">${option("recent","最近优先",f.sort)}${option("name","姓名顺序",f.sort)}</select>`)}${records?field("起始日期",`<input type="date" data-manager-filter="from" value="${esc(f.from)}">`)+field("结束日期",`<input type="date" data-manager-filter="to" value="${esc(f.to)}">`)+field("测试项目",`<select data-manager-filter="test">${option("","全部项目",f.test)}${lib().catalog.tests.map(t=>option(t.id,t.name,f.test)).join("")}</select>`):""}</div>${button("清除筛选","clear-filters")}</details></div>`;
+    const scopeBar=scopeTitle?`<div class="management-scope"><span>${esc(scopeTitle)}</span>${button(records?"查看全部记录":"查看全部运动员","clear-scope")}${button(f.originTab==="teams"?"返回队伍成员":f.originTab==="profiles"?"返回评价方案":f.originTab==="records"?"返回测试记录":"返回运动员列表","scope-back")}</div>`:"";
+    const group=current==="teams"?"":quickSelect("队伍","group",option("","全部队伍",f.group)+lib().groups.map(g=>option(g.id,g.name,f.group)).join(""));
+    const status=quickSelect("状态","status",[["active","在用"],["archived","已归档"],["trash","回收站"],["all","全部未删除"]].map(([v,n])=>option(v,n,f.status)).join(""));
+    return `${scopeBar}<div class="manager-filter-shell">
+      <div class="management-filters management-primary-filters">
+        ${searchField(records?"搜索姓名、编号或测试名称":"搜索姓名、编号或专项")}${group}${status}
+      </div>
+      <details class="management-advanced" ${f.advanced?"open":""}>
+        <summary>${icon("filter")}筛选与排序<span class="filter-count">${count||""}</span></summary>
+        <div class="management-filters">
+          ${field("专项",`<select data-manager-filter="sport">${option("","全部专项",f.sport)}${sports.map(([key,name])=>option(key,sports.filter(([,label])=>label===name).length>1?name+" · "+key.slice(-6):name,f.sport)).join("")}</select>`)}
+          ${field("排序",`<select data-manager-filter="sort">${option("recent","最近优先",f.sort)}${records?option("oldest","最早优先",f.sort):""}${option("name","姓名顺序",f.sort)}</select>`)}
+          ${records?field("起始日期",`<input type="date" data-manager-filter="from" value="${esc(f.from)}">`)+field("结束日期",`<input type="date" data-manager-filter="to" value="${esc(f.to)}">`)+field("测试项目",`<select data-manager-filter="test">${option("","全部项目",f.test)}${lib().catalog.tests.map(t=>option(t.id,t.name,f.test)).join("")}</select>`):""}
+          ${button("清除筛选","clear-filters")}
+        </div>
+      </details>
+    </div>`;
+  }
+  function testLabel(record){
+    if(record.title)return record.title;
+    const names=Object.keys(record.enabled||{}).filter(key=>record.enabled[key]).map(key=>lib().catalog.tests.find(t=>t.id===key)?.name||key);
+    return (names.slice(0,3).join("、")+(names.length>3?`等 ${names.length} 项`:""))||"未命名测试";
+  }
+  function rowActions(id,a,state){
+    if(state==="trash"){
+      const restore=!athleteView()&&a.deletedAt?button("恢复所属运动员","owner-manage",a.id):button("恢复","restore",id);
+      return restore+more(button("永久删除","purge",id));
+    }
+    if(athleteView()){
+      const active=state==="active",history=button("测试记录","athlete-records",id);
+      const team=current==="teams"?button("转队","team-transfer",id)+button("移出队伍","team-remove",id):"";
+      return (active?button("新建测试","new-record",id):history)+more(button("资料","edit-athlete",id)+(active?history:"")+team+stateActions(state,id));
+    }
+    const settings=button("名称 / 日期","edit-record",id)+button("更换评价方案","record-profile",id);
+    const cleanup=a.archived?button("恢复所属运动员","owner-manage",a.id)+button("移入回收站","trash",id):stateActions(state,id);
+    return button("查看报告","report",id)+button(icon("edit"),"entry",id,'title="录入 / 编辑" aria-label="录入 / 编辑"')+more(settings+cleanup);
   }
   function lists() {
-    const rows=allRows(),f=filter(),pages=Math.max(1,Math.ceil(rows.length/30));f.page=Math.min(pages,Math.max(1,f.page));
+    const rows=allRows(),f=filter(),{page,pagination}=pageSlice(rows);
     const allowed=new Set(rows.map(r=>r.id));for(const id of selected)if(!allowed.has(id))selected.delete(id);
-    const page=rows.slice((f.page-1)*30,f.page*30),athletes=athleteView(),selectedRows=rows.filter(r=>selected.has(r.id));
+    const athletes=athleteView(),selectedRows=rows.filter(r=>selected.has(r.id));
     const states=new Set(selectedRows.map(r=>visibleStatus(r.item,r.athlete))),actions=states.has("trash")?button("恢复","restore")+button("永久删除","purge"):(states.has("active")?button("归档","archive"):"")+(states.has("archived")?button("恢复在用","unarchive"):"")+(athletes?button("调整队伍","batch-group"):button("更换评价方案","batch-profile"))+more(button("移入回收站","trash"));
     const selectedOnPage=page.filter(r=>selected.has(r.id)).length;
-    return toolbar()+(selected.size?`<div class="management-batch" role="region" aria-label="已选项目操作"><b>已选 ${selected.size} 项${selected.size!==selectedOnPage?`（本页 ${selectedOnPage} 项）`:""}</b>${button("取消选择","clear-selection")}<div class="row">${athletes&&selectedRows.every(r=>visibleStatus(r.item,r.athlete)==="active")?button("开始测试","batch-new-record"):""}${actions}</div></div>`:"")+`<div class="management-table-wrap"><table class="management-table"><thead><tr><th><label class="management-select-all"><input type="checkbox" id="selectManagementPage" aria-label="选择本页" ${page.length&&page.every(r=>selected.has(r.id))?"checked":""}>本页</label></th><th>运动员</th><th>队伍 / 专项</th><th>${athletes?"历次测试":"日期 / 项目"}</th><th>${athletes?"状态":"评价方案"}</th><th>操作</th></tr></thead><tbody>${page.map(({id,athlete:a,item:r})=>{
-      const state=visibleStatus(r,a),count=a.records.filter(x=>!x.deletedAt).length;
-      const rowActions=state==="trash"?(!athletes&&a.deletedAt?button("恢复所属运动员","owner-manage",a.id):button("恢复","restore",id))+more(button("永久删除","purge",id)):athletes?(state==="active"?button("新建测试","new-record",id):button("测试记录","athlete-records",id))+more(button("资料","edit-athlete",id)+(state==="active"?button("测试记录","athlete-records",id):"")+(current==="teams"?button("转队","team-transfer",id)+button("移出队伍","team-remove",id):"")+stateActions(state,id)):button("查看报告","report",id)+button("录入 / 编辑","entry",id)+more(button("名称 / 日期","edit-record",id)+button("更换评价方案","record-profile",id)+(a.archived?button("恢复所属运动员","owner-manage",a.id)+button("移入回收站","trash",id):stateActions(state,id)));
-      const names=Object.entries(r.enabled||{}).filter(([,v])=>v).map(([k])=>lib().catalog.tests.find(t=>t.id===k)?.name||k);
-      return `<tr data-managed-id="${esc(id)}" ${current==="teams"?`data-team-member="${esc(id)}"`:""}><td data-label="选择"><input type="checkbox" data-manager-select="${esc(id)}" aria-label="选择 ${esc(a.name)} ${esc(r.athlete?.date||"")}" ${selected.has(id)?"checked":""}></td><td data-label="运动员">${athletes?button(esc(a.name),"athlete-records",a.id):`<b>${esc(a.name)}</b>`}<small>${esc(a.id.slice(-8))}</small></td><td data-label="队伍 / 专项">${esc(lib().groups.find(g=>g.id===a.groupId)?.name||"未分组")}<small>${esc(sportInfo(a.profile).sportName||"未填写专项")}</small></td><td data-label="${athletes?"历次测试":"日期 / 项目"}">${athletes?count+" 条":esc(r.athlete.date||"未填日期")+`<small>${esc(r.title||names.slice(0,3).join("、"))}${!r.title&&names.length>3?`等 ${names.length} 项`:""}</small>`}</td><td data-label="${athletes?"状态":"评价方案"}">${athletes?({active:"在用",archived:"已归档",trash:"回收站"}[state]):esc(profileName(r.evaluationProfileId))+(a.deletedAt?'<small>所属运动员在回收站</small>':a.archived?'<small>所属运动员已归档</small>':"" )}</td><td data-label="操作"><div class="row">${rowActions}</div></td></tr>`;
-    }).join("")||'<tr><td colspan="6" class="empty">没有符合条件的资料。</td></tr>'}</tbody></table></div><div class="management-pagination"><span>${rows.length} 项 · 每页 30 项</span><div class="row">${button("上一页","page",String(f.page-1),f.page<=1?"disabled":"")}<span>${f.page} / ${pages}</span>${button("下一页","page",String(f.page+1),f.page>=pages?"disabled":"")}</div></div>`;
+    const batch=selected.size?`<div class="management-batch" role="region" aria-label="已选项目操作">
+      <b>已选 ${selected.size} 项${selected.size!==selectedOnPage?`（本页 ${selectedOnPage} 项）`:""}</b>${button("取消选择","clear-selection")}
+      <div class="row">${athletes&&selectedRows.every(r=>visibleStatus(r.item,r.athlete)==="active")?button("开始测试","batch-new-record"):""}${actions}</div>
+    </div>`:"";
+    const checked=selectedOnPage===page.length?"checked":selectedOnPage?"data-partial":"";
+    const checkbox=`<label class="management-select-all" title="选择本页"><input type="checkbox" id="selectManagementPage" aria-label="选择本页" ${page.length?checked:"disabled"}><span>选择本页</span></label>`;
+    const direction=({recent:"descending",oldest:"ascending"})[f.sort]||"none";
+    const sortTitle=f.sort==="recent"?"按日期从早到晚排序":"按日期从晚到早排序";
+    const dateHeader=`<th aria-sort="${direction}">${button("测试日期"+(direction==="none"?"":icon(f.sort)),"sort-date","",`title="${sortTitle}"`)}</th>`;
+    const names=new Map();
+    for(const {name} of lib().athletes)names.set(name,(names.get(name)||0)+1);
+    const body=page.map(({id,athlete:a,item:r})=>{
+      const state=visibleStatus(r,a),date=r.athlete?.date||"未填日期",number=esc(a.id.slice(-8));
+      const name=athletes?button(esc(a.name),"athlete-records",a.id):esc(a.name);
+      const showNumber=names.get(a.name)>1||f.q.trim()&&a.id.toLocaleLowerCase().includes(f.q.trim().toLocaleLowerCase());
+      const team=lib().groups.find(g=>g.id===a.groupId)?.name||"未分组",sport=sportInfo(a.profile).sportName||"未填写专项";
+      const cells=athletes
+        ?`<td data-label="历次测试">${a.records.filter(x=>!x.deletedAt).length} 条</td>
+          <td data-label="状态">${({active:"在用",archived:"已归档",trash:"回收站"})[state]}</td>`
+        :`<td data-label="测试日期">${esc(date)}</td>
+          <td data-label="测试名称">${esc(testLabel(r))}</td>
+          <td data-label="评价方案">${esc(profileName(r.evaluationProfileId))}${a.deletedAt?'<small>所属运动员在回收站</small>':""}</td>`;
+      return `<tr data-managed-id="${esc(id)}" ${current==="teams"?`data-team-member="${esc(id)}"`:""}>
+        <td data-label="选择"><label class="management-row-check"><input type="checkbox" data-manager-select="${esc(id)}" aria-label="选择 ${esc(a.name)} ${showNumber?number:""} ${athletes?"":esc(date)}" ${selected.has(id)?"checked":""}></label></td>
+        <td data-label="运动员" title="编号 ${number}">${name}${showNumber?`<small>${number}</small>`:""}</td>
+        <td data-label="队伍 / 专项">${esc(team)} / ${esc(sport)}</td>
+        ${cells}
+        <td data-label="操作"><div class="row">${rowActions(id,a,state)}</div></td>
+      </tr>`;
+    }).join("");
+    return `${toolbar()}${batch}<div class="management-table-wrap management-directory">
+      <table class="management-table" aria-label="${athletes?"运动员名单":"测试记录"}">
+        <thead><tr><th>${checkbox}</th><th>运动员</th><th>队伍 / 专项</th>
+          ${athletes?"<th>历次测试</th><th>状态</th>":dateHeader+"<th>测试名称</th><th>评价方案</th>"}<th>操作</th></tr></thead>
+        <tbody>${body||`<tr><td colspan="${athletes?6:7}" class="empty">没有符合条件的资料。</td></tr>`}</tbody>
+      </table>
+    </div>${pagination}`;
   }
   function teams() {
     const f=filter(),q=f.q.trim().toLocaleLowerCase(),team=lib().groups.find(g=>g.id===f.teamId);
@@ -23618,7 +24848,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const members=lib().athletes.filter(a=>a.groupId===team.id&&!a.deletedAt);
       return `<div class="management-team-heading"><div>${button("返回队伍列表","team-close")}<h2>${esc(team.name)}</h2><p class="note">${members.filter(a=>!a.archived).length} 名在用运动员 · ${members.filter(a=>a.archived).length} 名已归档</p></div><div class="row">${button("添加成员","team-add",team.id)}${more(button("新建运动员并加入","team-new-athlete",team.id)+button("改名","group-edit",team.id)+button("删除队伍","group-delete",team.id))}</div></div>${lists()}`;
     }
-    return field("搜索队伍",`<input type="search" data-manager-filter="q" value="${esc(f.q)}" placeholder="队伍名称">`)+(lib().groups.filter(g=>!q||g.name.toLocaleLowerCase().includes(q)).map(g=>{
+    return searchField("搜索队伍名称")+(lib().groups.filter(g=>!q||g.name.toLocaleLowerCase().includes(q)).map(g=>{
       const members=lib().athletes.filter(a=>a.groupId===g.id&&!a.deletedAt);
       return `<article class="management-catalog-item" data-team-id="${esc(g.id)}"><div><h3>${esc(g.name)}</h3><p class="note">${members.filter(a=>!a.archived).length} 名在用运动员 · ${members.filter(a=>a.archived).length} 名已归档</p></div><div class="row">${button("成员名单","team-open",g.id)}${more(button("添加成员","team-add",g.id)+button("改名","group-edit",g.id)+button("删除队伍","group-delete",g.id))}</div></article>`;
     }).join("")||'<p class="empty">暂无符合条件的队伍。</p>');
@@ -23635,7 +24865,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       return `<div class="test-plan-editor"><div class="form-grid">${field("方案名称",`<input id="testPlanName" maxlength="100" value="${esc(planDraft.name)}">`)}${field("推荐评价方案",`<select id="testPlanProfile">${profileOptions(planDraft.defaultEvaluationProfileId,true)}</select>`)}</div>${field("方案说明（可选）",`<textarea id="testPlanDescription" maxlength="${M.TEST_PLAN_DESCRIPTION_MAX}" rows="3">${esc(planDraft.description||"")}</textarea>`)}<h2>选择测试项目</h2><div id="testPlanPicker">${root.RingsidePicker.render(planPickerOptions())}</div><div class="form-grid" id="testPlanCalculationBindings">${root.RingsideCalculations?.bindingEditor(lib().catalog,planDraft)||""}</div><p id="testPlanError" class="field-error" role="alert"></p><div class="row">${button("保存测试方案","plan-save")}${button("取消","plan-close")}</div></div>`;
     }
     const q=filter().q.trim().toLocaleLowerCase(),plans=(lib().testPlans||[]).filter(p=>!q||p.name.toLocaleLowerCase().includes(q));
-    return field("搜索测试方案",`<input type="search" data-manager-filter="q" value="${esc(filter().q)}" placeholder="方案名称">`)+(plans.map(p=>`<article class="management-catalog-item" data-test-plan="${esc(p.id)}"><div><h3>${esc(p.name)} ${p.disabled?'<span class="pill">已停用</span>':""}</h3>${p.description?`<p class="note" data-test-plan-description>${esc(p.description).replace(/\n/g,"<br>")}</p>`:""}<p class="note">默认评价：${esc(profileName(p.defaultEvaluationProfileId))}</p></div><div class="row">${button("编辑","plan-edit",p.id)}${button("复制","plan-copy",p.id)}${button(p.disabled?"启用":"停用","plan-toggle",p.id)}${button("删除","plan-delete",p.id)}</div></article>`).join("")||'<p class="empty">暂无测试方案。保存常用项目组合，录入时即可复用。</p>');
+    return searchField("搜索测试方案")+(plans.map(p=>`<article class="management-catalog-item" data-test-plan="${esc(p.id)}"><div><h3>${esc(p.name)} ${p.disabled?'<span class="pill">已停用</span>':""}</h3>${p.description?`<p class="note" data-test-plan-description>${esc(p.description).replace(/\n/g,"<br>")}</p>`:""}<p class="note">默认评价：${esc(profileName(p.defaultEvaluationProfileId))}</p></div><div class="row">${button("编辑","plan-edit",p.id)}${more(button("复制","plan-copy",p.id)+button(p.disabled?"启用":"停用","plan-toggle",p.id)+button("删除","plan-delete",p.id))}</div></article>`).join("")||'<p class="empty">暂无符合条件的测试方案。</p>');
   }
   function catalogNotices() {
     const conflicts=lib().catalog.conflicts.map((c,i)=>c.resolved?"":`<section class="notice" data-catalog-conflict="${esc(c.testId)}"><h3>${esc(c.name)} · 待确认目录版本</h3><p>已有记录保留测量定义。请选择供后续新测试使用的版本。</p>${c.variants.map((v,j)=>`<div class="reference-row"><span>${esc(v.source||"导入版本")} · ${esc(v.test.name)}<small>${esc(v.protocol)} · ${esc(v.definitions.map(d=>T.metricName(d)+" ("+d.unit+")").join("、"))}</small></span>${button("采用此版本","catalog-resolve",i+":"+j)}</div>`).join("")}</section>`).join("");
@@ -23711,7 +24941,11 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     for(const t of projects){const key=t.primaryAbility||"unclassified";if(!abilities.some(g=>g.key===key))abilities.push({key,name:t.primaryAbility?T.abilityLabel(lib().catalog,t.primaryAbility):"未分类",synthetic:true});}
     const project=projects.find(t=>t.id===f.test),status=f.catalogStatus||"active";
     const filtered=projects.filter(t=>(!f.ability||(t.primaryAbility||"unclassified")===f.ability)&&(status==="all"||status==="disabled"?status==="all"||t.disabled:status==="conflict"?lib().catalog.conflicts.some(c=>c.testId===t.id&&!c.resolved):!t.disabled)&&(!q||[t.name,T.abilityLabel(lib().catalog,t.primaryAbility),...t.definitions.map(T.metricName)].join(" ").toLocaleLowerCase().includes(q)));
-    const search=`<div class="management-filters catalog-filters">${field("查找项目或指标",`<input type="search" data-manager-filter="q" value="${esc(f.q)}" placeholder="名称或指标">`)}${field("能力分类",`<select data-manager-filter="ability">${option("","全部能力",f.ability)}${abilities.map(g=>option(g.key,g.name,f.ability)).join("")}${option("training-analysis",T.analysisLabel,f.ability)}</select>`)}${field("项目状态",`<select data-manager-filter="catalogStatus">${[["active","在用"],["disabled","已停用"],["conflict","待确认"],["all","全部"]].map(([v,n])=>option(v,n,status)).join("")}</select>`)}</div>`;
+    const search=`<div class="management-filters catalog-filters">
+      ${searchField("搜索项目或指标")}
+      ${quickSelect("能力分类","ability",option("","全部能力",f.ability)+abilities.map(g=>option(g.key,g.name,f.ability)).join("")+option("training-analysis",T.analysisLabel,f.ability))}
+      ${quickSelect("项目状态","catalogStatus",[["active","在用"],["disabled","已停用"],["conflict","待确认"],["all","全部"]].map(([v,n])=>option(v,n,status)).join(""))}
+    </div>`;
     if(f.ability==="training-analysis")return catalogNotices()+search+derivedLibrary(q);
     const index=abilities.map(g=>{const items=filtered.filter(t=>(t.primaryAbility||"unclassified")===g.key);if(!items.length)return "";return `<section class="catalog-index-group" data-metric-ability="${esc(g.key)}"><div class="catalog-index-heading"><h2>${esc(g.name)}</h2>${g.synthetic?"":more(button("改名","ability-edit",g.key)+button("上移","ability-up",g.key)+button("下移","ability-down",g.key),"分类")}</div>${items.map(t=>{const hits=q?t.definitions.filter(d=>T.metricName(d).toLocaleLowerCase().includes(q)):[],conflict=lib().catalog.conflicts.some(c=>c.testId===t.id&&!c.resolved);return `<article class="catalog-index-item" data-metric-project="${esc(t.id)}">${button(`${esc(t.name)}<small>${t.definitions.length} 个结果指标 · ${conflict?"待确认":t.disabled?"已停用":"在用"}</small>`,"catalog-open",t.id,t.id===f.test?'aria-current="true"':"")}${hits.length?`<div class="catalog-search-hits">${hits.map(d=>button(`${esc(T.metricName(d))} · ${esc(d.unit||"无单位")}`,"catalog-metric",encodeURIComponent(t.id)+"/"+encodeURIComponent(d.id),d.id===f.metricId?'aria-current="true"':"")).join("")}</div>`:""}</article>`;}).join("")}</section>`;}).join("")||'<p class="empty">没有符合条件的项目。</p>';
     let detail='<div class="catalog-detail-empty"><h2>项目与指标</h2><p>选择一个项目，查看测量方法、录入内容和结果指标。</p></div>';
@@ -23770,11 +25004,11 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   function profiles() {
     if(editor)return profileEditor();
     const q=filter().q.trim().toLocaleLowerCase();
-    return (profileOrigin?`<div class="management-scope">${button("返回项目与指标库","profile-origin")}</div>`:"")+field("搜索评价方案",`<input type="search" data-manager-filter="q" value="${esc(filter().q)}" placeholder="方案名称">`)+lib().evaluationProfiles.filter(p=>!q||p.name.toLocaleLowerCase().includes(q)).map(p=>{
+    return (profileOrigin?`<div class="management-scope">${button("返回项目与指标库","profile-origin")}</div>`:"")+searchField("搜索评价方案")+(lib().evaluationProfiles.filter(p=>!q||p.name.toLocaleLowerCase().includes(q)).map(p=>{
       const count=lib().athletes.reduce((n,a)=>n+a.records.filter(r=>r.evaluationProfileId===p.id).length,0);
       const standards=p.standards||[],enabled=standards.filter(s=>s.enabled!==false),abilityCount=Object.values(p.aggregations||{}).filter(a=>a.method!=="disabled").length;
       return `<article class="management-catalog-item" data-evaluation-profile="${esc(p.id)}"><div><h3>${esc(p.name)} ${p.id===lib().defaultEvaluationProfileId?'<span class="pill">默认</span>':""}${p.disabled?'<span class="pill">已停用</span>':""}</h3><p class="note">版本 ${p.revision} · 关联 ${count} 条记录</p><p class="note">${new Set(enabled.map(s=>s.testId)).size} 个项目 · ${enabled.length} 项启用标准 · ${abilityCount} 个能力配置</p></div><div class="row">${button("编辑","profile-edit",p.id)}${more(button("复制","profile-copy",p.id)+button("设为默认","profile-default",p.id,p.disabled?"disabled":"")+button("关联记录","profile-records",p.id)+button(p.disabled?"启用":"停用","profile-toggle",p.id,p.id===lib().defaultEvaluationProfileId?"disabled":"")+(p.previous||p.releases?.length?button("版本历史","profile-history",p.id)+button("恢复上一版","profile-revert",p.id):""))}</div></article>`;
-    }).join("");
+    }).join("")||'<p class="empty">没有符合条件的评价方案。</p>');
   }
   function structuredRanges(path,items=[],scores=false) {
     return `<div class="management-table-wrap structured-ranges"><table class="management-table"><thead><tr><th>下限</th><th>含下限</th><th>上限</th><th>含上限</th>${scores?'<th>转换分数</th>':'<th>等级名称</th><th>显示颜色</th>'}<th>操作</th></tr></thead><tbody>${items.map((r,i)=>{const p=path+"."+i;return `<tr><td data-label="下限">${input(p+".min",r.min)}</td><td data-label="含下限">${check(p+".includeMin",r.includeMin!==false,"包含")}</td><td data-label="上限">${input(p+".max",r.max)}</td><td data-label="含上限">${check(p+".includeMax",r.includeMax!==false,"包含")}</td>${scores?`<td data-label="转换分数">${input(p+".score",r.score)}</td>`:`<td data-label="等级名称">${input(p+".label",r.label,"text")}</td><td data-label="显示颜色">${select(p+".status",r.status,[["gray","中性"],["red","红色"],["amber","黄色"],["green","绿色"]])}</td>`}<td data-label="操作">${button("删除","rule-range-delete",p)}</td></tr>`;}).join("")||`<tr><td colspan="${scores?6:7}">尚未设置区间。</td></tr>`}</tbody></table></div><div class="rule-range-footer"><small>端点留空表示不限制；边界是否包含分别设置。</small>${button("添加区间",scores?"score-range-add":"rule-range-add",path)}</div>`;
@@ -23888,8 +25122,12 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if(classificationTab(current))classificationEditor?.isDirty();
     const focused=document.activeElement, key=focused?.dataset.managerFilter, caret=focused?.selectionStart;
     const title=sections.find(([id])=>id===current)[1];
-    const action=classificationTab(current)&&classificationReturn?button(esc(classificationReturn.label),"classification-return"):current==="athletes"?button("＋ 新建运动员","new-athlete"):current==="teams"&&!filter().teamId?button("＋ 新建队伍","group-new"):current==="plans"&&!planDraft?button("＋ 新建测试方案","plan-new"):current==="records"&&recordsTab==="records"?button("＋ 新建测试","choose-new-record"):current==="metrics"?button("＋ 新建项目","new-test")+more(button("新建能力分类","ability-new")+button("指标方向核对","metric-directions"),"更多设置"):current==="profiles"&&!editor?button("＋ 新建方案","profile-new"):"";
-    const content=$("managementContent"),html=`<div class="management-heading"><div><h1>${title}</h1></div><div class="row">${action}</div></div>`+(classificationTab(current)?'<div id="classificationContent"></div>':current==="athletes"?lists():current==="records"?recordLists():current==="teams"?teams():current==="plans"?testPlans():current==="metrics"?metrics():current==="profiles"?profiles():backup());
+    const action=classificationTab(current)&&classificationReturn?button(esc(classificationReturn.label),"classification-return"):current==="athletes"?button("＋ 新建运动员","new-athlete"):current==="teams"&&!filter().teamId?button("＋ 新建队伍","group-new"):current==="plans"&&!planDraft?button("＋ 新建测试方案","plan-new"):current==="metrics"?button("＋ 新建项目","new-test")+more(button("新建能力分类","ability-new")+button("指标方向核对","metric-directions"),"更多设置"):current==="profiles"&&!editor?button("＋ 新建方案","profile-new"):"";
+    const content=$("managementContent"),newRecord=$("managementNewRecord");
+    if(newRecord)newRecord.hidden=!(current==="records"&&recordsTab==="records");
+    content.dataset.managementPage=current;
+    const heading=current==="records"?"":`<div class="management-heading"><h1>${title}</h1>${action?`<div class="row">${action}</div>`:""}</div>`;
+    const html=heading+(classificationTab(current)?'<div id="classificationContent"></div>':current==="athletes"?lists():current==="records"?recordLists():current==="teams"?teams():current==="plans"?testPlans():current==="metrics"?metrics():current==="profiles"?profiles():backup());
     const filterBar=node=>{const control=node.querySelector("[data-manager-filter]");return control?.closest(".manager-filter-shell")||control?.closest(".management-filters")||control?.closest(".field");};
     const retained=options.preserveFilters&&filterBar(content);
     if(retained?.parentNode===content){
@@ -23897,6 +25135,8 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const incoming=filterBar(draft);
       if(incoming?.parentNode===draft){
         // An open native select must stay connected. Replace only its siblings.
+        const count=retained.querySelector(".filter-count");
+        if(count)count.textContent=incoming.querySelector(".filter-count").textContent;
         [...content.children].filter(node=>node!==retained).forEach(node=>node.remove());
         let after=false;
         for(const node of [...draft.children]){if(node===incoming){after=true;continue;}if(after)content.append(node);else content.insertBefore(node,retained);}
@@ -23906,6 +25146,12 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if(current==="plans"&&planDraft)root.RingsidePicker.bind($("testPlanPicker"),planPickerOptions());
     if(editor?.readOnly&&current==="profiles") $("profileEditorFields")?.querySelectorAll("input,select,textarea,button").forEach(el=>{if(el.id!=="profileProjectSelect"&&el.dataset.managerAction!=="profile-subject")el.disabled=true;});
     if(key){const el=$("managementContent").querySelector(`[data-manager-filter="${key}"]`);el?.focus({preventScroll:true});if(caret!==null&&el?.setSelectionRange)try{el.setSelectionRange(caret,caret);}catch{}}
+    const pageCheck=$("selectManagementPage");
+    if(pageCheck)pageCheck.indeterminate=pageCheck.hasAttribute("data-partial");
+    if(focused?.dataset.managerSelect)content.querySelector(`[data-manager-select="${CSS.escape(focused.dataset.managerSelect)}"]`)?.focus({preventScroll:true});
+    if(focused?.id==="selectManagementPage")pageCheck?.focus({preventScroll:true});
+    if(focused?.dataset.managerAction==="records-tab")content.querySelector(".records-tabs [aria-current]")?.focus({preventScroll:true});
+    if(focused?.dataset.managerAction==="sort-date")content.querySelector('[data-manager-action="sort-date"]')?.focus({preventScroll:true});
     updateStickyOffsets();requestAnimationFrame(updateStickyOffsets);
   }
   function updateStickyOffsets(){const content=$("managementContent"),topbar=document.querySelector('.topbar');if(!content||!topbar)return;content.style.setProperty("--management-topbar-height",topbar.getBoundingClientRect().height+"px");content.style.setProperty("--management-editor-height",(content.querySelector('.profile-editor-header')?.getBoundingClientRect().height||0)+"px");}
@@ -24047,12 +25293,23 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   }
   async function action(name,id) {
     if(name==="classification-return"){const callback=classificationReturn?.action;if(beforeLeave()&&callback)await callback();return;}
-    if(name==="records-tab"){recordsTab=id==="reports"?"reports":"records";if(recordsTab==="reports"){loadSavedReports();return;}reportsSequence++;reportsLoading=false;return render();}
+    if(name==="records-tab"){clearTimeout(filterTimer);recordsTab=id==="reports"?"reports":"records";if(recordsTab==="reports"){loadSavedReports();return;}reportsSequence++;reportsLoading=false;return render();}
     if(name==="reports-refresh"){loadSavedReports();return;}
     if(name==="saved-report-open")return App.restoreSavedReport(id);
     if(name==="saved-report-delete"){if(await App.deleteSavedReport(id)!==false)await loadSavedReports();return;}
     if(name==="section")return App.openManagement(id);
-    if(name==="page"){filter().page=Number(id);return render();}
+    if(name==="page"){
+      filter().page=Number(id);
+      render();
+      const start=$("managementContent").querySelector(".management-directory,[data-saved-report]");
+      if(start){
+        start.tabIndex=-1;
+        start.focus({preventScroll:true});
+        start.scrollIntoView({block:"start",behavior:"instant"});
+      }
+      return;
+    }
+    if(name==="sort-date"){filter().sort=filter().sort==="recent"?"oldest":"recent";filter().page=1;return render();}
     if(name==="clear-selection"){selected.clear();return render();}
     if(name==="clear-filters"){const old=filter();filters[current]={...freshFilters(),teamId:old.teamId,athleteId:old.athleteId,originTab:old.originTab};selected.clear();return render();}
     if(name==="clear-scope"){filter().athleteId="";filter().evaluationProfileId="";filter().page=1;return render();}
@@ -24232,7 +25489,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       if(t.id==="teamMemberSearch"){const q=t.value.trim().toLocaleLowerCase();$("managementFields").querySelectorAll("[data-team-candidate]").forEach(el=>el.hidden=!!q&&!el.dataset.teamCandidate.includes(q));}
       if(t.id==="testPlanName"&&planDraft)planDraft.name=t.value;
       if(t.id==="testPlanDescription"&&planDraft){if(t.value.trim())planDraft.description=t.value;else delete planDraft.description;}
-      if(t.dataset.managerFilter&&t.tagName!=="SELECT"){filter()[t.dataset.managerFilter]=t.value;filter().page=1;selected.clear();revealCatalogFilterResults();clearTimeout(filterTimer);const tab=current;filterTimer=setTimeout(()=>{if(current===tab&&App.getUIState().mode==="management")render({preserveFilters:true});},140);}
+      if(t.dataset.managerFilter&&t.tagName!=="SELECT"){filter()[t.dataset.managerFilter]=t.value;filter().page=1;if(!savedReportsActive())selected.clear();revealCatalogFilterResults();clearTimeout(filterTimer);const tab=current;filterTimer=setTimeout(()=>{if(current===tab&&App.getUIState().mode==="management")render({preserveFilters:true});},140);}
       if(t.id==="profileName"&&editor)editor.profile.name=t.value;
       profileInput(t);
       if(t.dataset.scorePreviewSubject&&editor){editor.previewValues[t.dataset.scorePreviewAxis+"/"+t.dataset.scorePreviewSubject]=t.value;updateScorePreviews();}
@@ -24242,7 +25499,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const t=event.target;
       if(t.dataset.managerFilter&&t.tagName==="SELECT"){clearTimeout(filterTimer);filter()[t.dataset.managerFilter]=t.value;filter().page=1;selected.clear();revealCatalogFilterResults();render({preserveFilters:true});}
       if(t.dataset.managerSelect){if(t.checked)selected.add(t.dataset.managerSelect);else selected.delete(t.dataset.managerSelect);render();}
-      if(t.id==="selectManagementPage"){const f=filter();allRows().slice((f.page-1)*30,f.page*30).forEach(r=>t.checked?selected.add(r.id):selected.delete(r.id));render();}
+      if(t.id==="selectManagementPage"){const f=filter();allRows().slice((f.page-1)*pageSize,f.page*pageSize).forEach(r=>t.checked?selected.add(r.id):selected.delete(r.id));render();}
       if(t.id==="profileProjectSelect"){editor.projectId=t.value;editor.subjectId="";render();}
       if(t.id==="profileAbilitySelect"){editor.ability=t.value;editor.transformId="";render();}
       if(t.id==="profilePreviewRecord")loadPreview(t.value);
@@ -24824,7 +26081,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const { height, top, bottom, right, left, low, high, ticks, tickLabels, unit } = measured, color = colors.neutral;
     width = measured.width;
     const x = i => left + (right - left) * i / (spec.points.length - 1), y = value => bottom - (value - low) / (high - low) * (bottom - top), coord = n => Number(n.toFixed(2));
-    const text = (x, y, label, anchor = "middle") => `<text x="${coord(x)}" y="${coord(y)}" text-anchor="${anchor}" font-family="Microsoft YaHei,Segoe UI,sans-serif" font-size="9" fill="#667684">${escape(label)}</text>`;
+    const text = (x, y, label, anchor = "middle") => `<text x="${coord(x)}" y="${coord(y)}" text-anchor="${anchor}" font-family="${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}" font-size="9" fill="#667684">${escape(label)}</text>`;
     const referenceSlots = spec.reference ? [{ reference: spec.reference, start: left, end: right, scope: "shared" }] : (spec.references || []).map((reference, index) => ({ reference, index, scope: "period",
       start: index ? (x(index - 1) + x(index)) / 2 : left, end: index < spec.points.length - 1 ? (x(index) + x(index + 1)) / 2 : right })).filter(slot => slot.reference);
     // A changed standard belongs only to its own test-date slot. Both screen
@@ -26568,7 +27825,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   const text = (x, y, value, attrs = "") => `<text x="${x}" y="${y}" fill="${theme().ink}"${/font-size=/.test(attrs) ? "" : ' font-size="12"'} ${attrs}>${E(value)}</text>`;
   const words = (value, width = 6) => { const chars = Array.from(String(value || "")); return chunks(chars, width).map(group => group.join("")); };
   const lines = (x, y, values, attrs = "", step = 15) => `<text x="${x}" y="${y}" fill="${theme().ink}"${/font-size=/.test(attrs) ? "" : ' font-size="12"'} ${attrs}>${values.map((value, i) => `<tspan x="${x}" dy="${i ? step : 0}">${E(value)}</tspan>`).join("")}</text>`;
-  const svg = (width, height, title, content, description = title) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${E(title)}" data-pixel-layout="true" style="font-family:Segoe UI,Microsoft YaHei,sans-serif;--team-chart-width:${width}px"><desc>${E(description)}</desc>${content}</svg>`;
+  const svg = (width, height, title, content, description = title) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${E(title)}" data-pixel-layout="true" font-family="${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}" style="--team-chart-width:${width}px"><desc>${E(description)}</desc>${content}</svg>`;
   const hit = (content, tooltip, attrs = "") => `<g class="team-chart-hit" tabindex="0" data-team-tooltip="${E(tooltip)}" aria-label="${E(tooltip)}" ${attrs}>${content}</g>`;
   function range(values, zero = false) {
     const finite = values.map(N).filter(value => value !== null);
@@ -26896,7 +28153,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   const coordinate = value => Number(value).toFixed(2);
   const theme = root.RingsideReportAppearance?.theme;
   const C = { ink:theme?.ink||"#263747", grid:theme?.grid||"#dbe2e8", muted:theme?.muted||"#667684", blue:theme?.accent||"#7895ad", green:theme?.rsi||"#176b68", red:"#bd514b", amber:"#ac7a21" };
-  const FONT = "Microsoft YaHei,Segoe UI,sans-serif";
+  const FONT = root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif";
   const text = (x,y,value,attrs="") => `<text x="${coordinate(x)}" y="${coordinate(y)}" font-family="${FONT}" font-size="11" fill="${C.ink}" ${attrs}>${E(value)}</text>`;
   const line = (x1,y1,x2,y2,attrs="") => `<line x1="${coordinate(x1)}" y1="${coordinate(y1)}" x2="${coordinate(x2)}" y2="${coordinate(y2)}" stroke="${C.grid}" ${attrs}/>`;
   const dot = (x,y,color,tip,r=3.7,attrs="") => `<circle cx="${coordinate(x)}" cy="${coordinate(y)}" r="${r}" fill="${color}" stroke="white" stroke-width="1.3" ${attrs}><title>${E(tip)}</title></circle>`;
@@ -27753,7 +29010,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const left=Math.min(190,Math.max(110,width*.28)),right=width-70,max=Math.max(0,...spec.values.map(v=>v.value)),min=Math.min(0,...spec.values.map(v=>v.value)),span=max-min||1,x=v=>left+(v-min)/span*(right-left);
     const wrap=value=>{const result=[];let line="",used=0;for(const char of Array.from(value)){const size=/[\u2e80-\u9fff\uff00-\uffef]/.test(char)?10:6;if(line&&used+size>left-14){result.push(line);line="";used=0;}line+=char;used+=size;}if(line)result.push(line);return result;};let offset=8;
     const content=spec.values.map(v=>{const date=String(v.label).match(/\s*·\s*(\d{4}-\d{2}-\d{2})$/),lines=wrap(date?String(v.label).slice(0,date.index):String(v.label));if(date)lines.push(date[1]);const center=offset+lines.length*13/2,label=lines.map((line,i)=>`<tspan x="2" y="${offset+10+i*13}">${E(line)}</tspan>`).join("");offset+=Math.max(44,lines.length*13+16);return `<text x="2" font-size="10" fill="#263747">${label}<title>${E(v.label)}</title></text>${v.reference?`<line x1="${x(v.value)}" x2="${x(v.value)}" y1="${center-7}" y2="${center+7}" stroke="${v.color}" stroke-width="3"${v.best?' stroke-dasharray="3 2"':""}/>`:`<rect x="${Math.min(x(0),x(v.value))}" y="${center-7}" width="${Math.max(1,Math.abs(x(v.value)-x(0)))}" height="14" rx="3" fill="${v.color}"/>`}<text x="${right+8}" y="${center+4}" font-size="11" fill="#263747">${F(v.value,spec.digits)}</text>`;}).join(""),h=offset+12;
-    return `<p class="longitudinal-chart-title">${E(spec.title)}${spec.unit?" · "+E(spec.unit):""}</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${h}" width="${width}" height="${h}" role="img" aria-label="${E(spec.title)}" data-pixel-layout="true" style="font-family:Microsoft YaHei,Segoe UI,sans-serif">${content}</svg>`;
+    return `<p class="longitudinal-chart-title">${E(spec.title)}${spec.unit?" · "+E(spec.unit):""}</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${h}" width="${width}" height="${h}" role="img" aria-label="${E(spec.title)}" data-pixel-layout="true" font-family="${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}">${content}</svg>`;
   }
   function reconstructed(model){
     return model.participants.map(p=>{const report=root.RingsideReport.build(copy(p.record),{catalog:model.catalog});return {...p,id:p.recordId||p.id,date:p.date,label:label(p),record:report.record,report,stats:report.stats,rawHTML:root.RingsideReport.render(report)+root.RingsideReport.renderCapabilityAnalysis(report,{print:true})};});
@@ -30690,7 +31947,17 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     }));
     const data = JSON.stringify({reports, fragments}).replace(/</g, "\\u003c");
     return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>运动表现测试报告</title><style>body{margin:0;height:100dvh;display:flex;flex-direction:column;color:#213836;font:14px "Microsoft YaHei",sans-serif}header{display:flex;gap:12px;align-items:center;padding:12px 4vw;border-bottom:1px solid #dce6e2}select,button{max-width:100%;min-width:0;font:inherit;padding:8px 12px;border:1px solid #becfc9;border-radius:6px;color:inherit;background:white}button{margin-left:auto;flex:none;cursor:pointer}iframe{width:100%;flex:auto;border:0}@media print{header{display:none}}</style></head>
+<title>运动表现测试报告</title><style>
+body{margin:0;height:100dvh;display:flex;flex-direction:column;color:#20272e;background:#f3f6f9;font:14px/1.5 ${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}}
+header{display:flex;gap:12px;align-items:center;padding:12px 4vw;background:white;border-bottom:1px solid #e1e7ec}
+select,button{max-width:100%;min-width:0;font:inherit;padding:8px 12px;border:1px solid #c9d3db;border-radius:8px;color:inherit;background:white;cursor:pointer}
+button{margin-left:auto;flex:none;border-color:#08675f;background:#08675f;color:white}
+button:hover{background:#06524c}
+:focus-visible{outline:2px solid #08675f;outline-offset:2px}
+iframe{width:100%;flex:auto;border:0}
+@media(max-width:760px){select,button{font-size:16px;min-height:44px}}
+@media print{header{display:none}}
+</style></head>
 <body><header><select aria-label="选择报告"></select><button type="button">打印当前报告</button></header>
 <iframe title="报告" sandbox="allow-same-origin allow-modals"></iframe><script type="application/json" id="report-data">${data}<\/script><script>(${switchReports.toString()})();<\/script></body></html>`;
   }
@@ -31848,6 +33115,20 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       });
       session.records = session.records.filter(r => library.athletes.some(a => a.id === r.athleteId && !a.deletedAt && !a.archived) || session.pendingAthletes.some(a => a.id === r.athleteId));
       if (!session.records.length) { draftStorage.removeItem(entrySessionKey); return; }
+      // A reload can interrupt the UI after its first transaction commits but before
+      // savedIds is updated. Only acknowledge an identical, committed record.
+      for (const [index, draft] of session.records.entries()) {
+        if (session.savedIds.has(draft.recordId)) continue;
+        const owner = library.athletes.find(a => a.id === draft.athleteId && !a.deletedAt && !a.archived);
+        if (!owner?.records.some(r => r.recordId === draft.recordId)) continue;
+        const stored = await repository.loadRecord(draft.recordId);
+        if (!stored || stored.athleteId !== draft.athleteId || stored.recordId !== draft.recordId) continue;
+        const content = recordContent(stored);
+        if (content !== recordContent(draft)) continue;
+        session.records[index] = stored;
+        session.savedIds.add(stored.recordId);
+        baselines.set(stored.recordId, content);
+      }
       entrySession = session;
       for (const record of session.records) if (T.isNative(record, "sprint_fvp")) record.data.sprint_fvp = window.RingsideSprintFVP.normalizeTrials(record.data.sprint_fvp);
       for (const r of session.records) if (session.savedIds.has(r.recordId)) {
@@ -32096,10 +33377,16 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if(reports.active())return [["narrative","数据解读与训练建议"]];
     return [["athlete", "本次背景"], ["plan", "测试项目与标准"], ...orderedEntryProjects().map(t=>[t.id,t.name]), ["review", "核对本次结果"], ["narrative", "数据解读与训练建议"]];
   }
-  function workflowSteps(step,{report=false,disabled=false}={}) {
+  function workflowSteps(step,{report=false,disabled=false,editing=false}={}) {
     const names=report?["选择报告类型","选择分析方式与对象","选择测试记录","核对并查看报告"]:["选择运动员","设置本次测试","按项目录入","核对并查看报告"];
     disabled=disabled||!report&&(entryWorkflowPending||!!creation?.submitting);
-    return names.map((name,i)=>`<button type="button" class="workflow-step ${step===i+1?"active":step>i+1?"done":""}" data-${report?"report":"entry"}-step="${i+1}" onclick="App.${report?"reportWorkflowGoTo":"entryWorkflowGoTo"}(${i+1})" ${step===i+1?'aria-current="step"':""}${disabled?" disabled":""}><b>${i+1}</b>${name}</button>`).join("");
+    const captions = editing ? ["选择运动员","设置测试","按项目录入","核对报告"] : names;
+    const compact = report ? ["报告类型","分析对象","测试记录","核对报告"] : ["选运动员","设置测试","项目录入","核对报告"];
+    return names.map((name,i)=>{
+      const tab = editing && ["athlete","plan"][i];
+      const issues = tab && Object.values(draftsFor()).some(d => d.mode === "entry" && d.tab === tab);
+      return `<button type="button" class="workflow-step ${step===i+1?"active":step>i+1?"done":""}" aria-label="${name}${issues?"，待核对":""}" ${tab?`data-entry-tab="${tab}"`:""} data-${report?"report":"entry"}-step="${i+1}" onclick="App.${report?"reportWorkflowGoTo":"entryWorkflowGoTo"}(${i+1})" ${step===i+1?'aria-current="step"':""}${disabled?" disabled":""}><b>${i+1}</b><span data-compact="${compact[i]}">${captions[i]}</span>${issues?'<small class="amber">待核对</small>':""}</button>`;
+    }).join("");
   }
   async function entryWorkflowGoTo(target) {
     if(entryWorkflowPending||creation?.submitting||!Number.isInteger(target)||target<1||target>4||!["creation","entry"].includes(ui.mode))return false;
@@ -32123,6 +33410,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       document.querySelectorAll("[data-entry-step]").forEach(button=>button.disabled=!!creation?.submitting);
     }
   }
+  let lastProjectList = "", lastEntrySteps = "";
   function renderEntryNavigation() {
     const computed = reports.active() ? null : M.stats(effectiveRecord());
     const button = ([id, name], project) => {
@@ -32145,10 +33433,32 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         ).map(ability => T.abilityLabel(state, ability)) || [];
       const statusLabel = text === "有结果" ? "已有有效结果" : text;
       const accessibleLabel = [name, ...other, statusLabel].filter(Boolean).join(" · ");
-      return `<button data-entry-tab="${E(id)}" aria-label="${E(accessibleLabel)}" class="${entryTab === id ? "active" : ""}" ${entryTab === id ? 'aria-current="page"' : ""} onclick="App.entry('${E(id)}')"><span>${E(name)}${other.length ? '<small class="ability-tags">' + other.map(E).join(" · ") + "</small>" : ""}</span>${text ? '<small class="entry-status-pill ' + (issues ? "amber" : "") + '" title="' + E(statusLabel) + '">' + E(text) + "</small>" : ""}</button>`;
+      const status = text === "有结果"
+        ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>'
+        : E(text);
+      return `<button data-entry-tab="${E(id)}" aria-label="${E(accessibleLabel)}" class="${entryTab === id ? "active" : ""}" ${entryTab === id ? 'aria-current="page"' : ""} onclick="App.entry('${E(id)}')"><span>${E(name)}</span>${text ? '<small class="entry-status-pill ' + (text === "有结果" ? "green" : "amber") + '" title="' + E(statusLabel) + '">' + status + "</small>" : ""}</button>`;
     };
-    $("entryNav").innerHTML = reports.active() ? button(["narrative","解读与建议"]) : button(["athlete", "本次背景"]) + button(["plan", "项目与标准"]) + orderedEntryProjects().map(test=>button([test.id,test.name],test)).join("") + button(["review","核对结果"]) + button(["narrative","解读与建议"]);
-    revealActiveNavigation();
+    const nav = $("entryNav");
+    if (reports.active()) { lastProjectList = ""; nav.replaceChildren(); return; }
+    const projects = orderedEntryProjects();
+    const html = `<div class="project-heading">本次项目 <span>${projects.length}</span></div>
+      <div class="project-list">${projects.map(test=>button([test.id,test.name],test)).join("")}</div>
+      <div class="project-review">${button(["review","核对结果"])}${button(["narrative","解读与建议"])}</div>`;
+    if (lastProjectList === html) return;
+    lastProjectList = html;
+    const scroll = nav.querySelector(".project-list")?.scrollTop || 0;
+    const changed = nav.querySelector('[aria-current="page"]')?.dataset.entryTab !== entryTab;
+    nav.innerHTML = html;
+    nav.querySelector(".project-list").scrollTop = scroll;
+    if (changed) requestAnimationFrame(revealProject);
+  }
+  function revealProject() {
+    const list = $("entryNav").querySelector(".project-list");
+    const selected = list?.querySelector('[aria-current="page"]');
+    if (!selected || !list.clientHeight) return;
+    const row = selected.getBoundingClientRect(), bounds = list.getBoundingClientRect();
+    if (row.top < bounds.top) list.scrollTop += row.top - bounds.top;
+    else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
   }
   function refreshEntryChrome() {
     if(reports.active()){
@@ -32157,6 +33467,12 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       $("entryAthleteControls")?.replaceChildren();
       $("entryProjectTitle").textContent="数据解读与训练建议";
       $("entryPrevious").disabled=true;$("entryNext").hidden=true;
+      $("entryFinish").hidden=false;
+      $("entryFinish").textContent="保存并查看报告";
+      $("entrySave").textContent=$("saveStatus").textContent;
+      $("entrySave").removeAttribute("data-status");
+      $("entryProblemSummary").hidden=true;
+      $("undoDeleteButton").hidden=true;
       document.querySelectorAll("[data-entry-excel-action]").forEach(el=>{el.disabled=true;el.title="打开测试录入后使用 Excel";});
       if(ui.mode==="entry")$("workspaceLabel").textContent="数据解读与训练建议";
       return;
@@ -32165,7 +33481,8 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if (!state || !$("entryIdentity")) return;
     const a = activeAthlete(),
       number = a?.records.findIndex((r) => r.recordId === state.recordId) + 1;
-    const context = `${a?.profile.name || state.athlete.name || "未命名运动员"} · ${state.athlete.date || "未填日期"} · ${number ? "第"+number+"次" : "本次新测试"}`;
+    const dateAndTest = `${state.athlete.date || "未填日期"} · ${number ? "第 "+number+" 次" : "本次新测试"}`;
+    const context = `${a?.profile.name || state.athlete.name || "未命名运动员"} · ${dateAndTest}`;
     const people = entryRecords(), controls = $("entryAthleteControls");
     if (people.length > 1) {
       if (!$("entryAthleteSelect") || [...$("entryAthleteSelect").options].map(o=>o.value).join() !== people.map(r=>r.recordId).join()) controls.innerHTML = `<label class="field"><span>本次运动员</span><select id="entryAthleteSelect" onchange="App.selectEntryAthlete(this.value)">${people.map(r=>`<option value="${E(r.recordId)}">${E(r.athlete.name)} · ${E(r.athleteId.slice(-6))}</option>`).join("")}</select></label>`;
@@ -32174,7 +33491,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const canUseExcel = people.every(r => library.athletes.some(a => a.id === r.athleteId && !a.deletedAt && !a.archived));
     if (!window.RingsideExcelFlow.isBusy()) document.querySelectorAll("[data-entry-excel-action]").forEach(el => { el.disabled = !canUseExcel; el.title = canUseExcel ? "" : "录入并保存后，运动员建档完成即可使用 Excel"; });
     $("recordContext").textContent = ui.mode === "settings" && settingsTab === "app" ? "" : team.active() && ui.mode === "report" ? `${team.model().participants.length} 名运动员 · 团队报告` : horizontal.active() && ui.mode === "report" ? `${horizontal.model().participants.length} 名运动员 · 横向比较` : longitudinal.active() && ui.mode === "report" ? `${a?.profile.name || state.athlete.name || ""} · ${longitudinal.selection().recordIds.length} 次测试` : context;
-    $("entryIdentity").textContent = context;
+    $("entryIdentity").textContent = people.length > 1 ? dateAndTest : context;
     const tabs = entryTabs(),
       index = tabs.findIndex((t) => t[0] === entryTab);
     $("entryProjectTitle").textContent = tabs[index]?.[1] || "";
@@ -32186,7 +33503,11 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     $("entryNext").textContent = tabs[index+1]?.[0] === "review" ? "下一步：核对结果" : "下一项";
     $("entryFinish").hidden = !["review","narrative"].includes(entryTab);
     $("entryFinish").textContent = "保存并查看报告";
-    $("entrySteps").innerHTML = workflowSteps(entryTab==="athlete" ? 1 : entryTab==="plan" ? 2 : ["review","narrative"].includes(entryTab) ? 4 : 3);
+    const steps = workflowSteps(entryTab==="athlete" ? 1 : entryTab==="plan" ? 2 : ["review","narrative"].includes(entryTab) ? 4 : 3,{editing:true});
+    if (lastEntrySteps !== steps) {
+      $("entrySteps").innerHTML = steps;
+      lastEntrySteps = steps;
+    }
     const drafts = Object.entries(draftsFor()).filter(([key]) =>
       resolveDraftPath(key),
     );
@@ -32204,11 +33525,15 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
           .join("")
       : "";
     if (storageFailed || entrySessionStorageFailed)
-      $("entrySave").textContent = "仅在当前页面保留，浏览器保存失败，请备份";
+      $("entrySave").textContent = $("saveStatus").textContent.includes("其他页面")
+        ? "保存失败，其他页面已更改记录。请保留当前输入并核对。"
+        : "保存失败，请保留当前页面并重试。";
     else
       $("entrySave").textContent = drafts.length
         ? "部分输入未保存，请核对标红字段"
         : entrySession && !entrySession.savedIds.has(state.recordId) ? "尚未录入测量，未创建测试记录" : "已保留当前修改";
+    $("entrySave").dataset.status = storageFailed || entrySessionStorageFailed || drafts.length ? "warning" :
+      entrySession && !entrySession.savedIds.has(state.recordId) ? "new" : "saved";
     $("undoDeleteButton").hidden = !undoDeletes.has(state.recordId);
     $("undoDeleteButton").textContent =
       undoDeletes.get(state.recordId)?.type === "unit"
@@ -32384,10 +33709,15 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     $("reportView").hidden = !reading || !reports.hasContent();
     $("entryView").hidden = ui.mode !== "entry";
     $("settingsView").hidden = ui.mode !== "settings";
-    $("entryNav").hidden = ui.mode !== "entry";
+    const projects = ui.mode === "entry" && !reports.active();
+    const changedLayout = projects !== document.body.classList.contains("project-mode");
+    document.body.classList.toggle("project-mode", projects);
+    $("entryNav").hidden = $("entrySteps").hidden = $("entryExcelActions").hidden = !projects;
+    if (!projects) $("entryExcelActions").open = false;
+    if (changedLayout) updateNavigationLayout();
     $("editButton").hidden = !reports.hasContent();
     $("workspaceLabel").textContent = management ? "资料管理" : ui.mode === "creation" || ui.mode === "entry" ? "数据录入" : ui.mode === "settings" ? window.RingsideSettings.scopes[window.RingsideSettings.scopeFor(settingsTab)].title : "测试报告";
-    if (management || ui.mode === "creation" || ui.mode === "settings" && settingsTab === "app") $("recordContext").textContent = "";
+    if (management || ui.mode === "creation" || ui.mode === "settings") $("recordContext").textContent = "";
     if(selecting)$("recordContext").textContent=(reportSetup.family==="team"?"团队报告":"个人报告")+" · 选择数据";
     $("workspaceBack").hidden = reading||selecting;
     $("workspaceBack").textContent = ui.mode === "creation" ? "取消本次创建" : ui.mode === "entry" && entryReturn?.mode === "management" ? "返回原列表" : ui.mode === "settings" && settingsReturn?.mode === "management" ? "返回原管理页面" : ui.mode === "settings" && settingsReturn?.mode === "creation" ? "返回测试设置" : (ui.mode === "settings" || management) && ui.returnMode === "entry" ? "返回数据录入" : "返回报告首页";
@@ -32429,7 +33759,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const sidebar=$("sidebar"),active=sidebar.querySelector('[aria-current="page"]');
       if(sidebar.inert||!active?.getClientRects().length)return;
       const whole=matchMedia("(max-height:720px)").matches,scroller=whole?sidebar:sidebar.querySelector(".sidebar-directory");
-      const viewport=scroller.getBoundingClientRect(),item=active.getBoundingClientRect(),top=whole?sidebar.querySelector(".brand").getBoundingClientRect().bottom:viewport.top;
+      const viewport=scroller.getBoundingClientRect(),item=active.getBoundingClientRect(),top=whole?Math.max(viewport.top,sidebar.querySelector(".brand").getBoundingClientRect().bottom):viewport.top;
       const delta=item.top<top+8?item.top-top-8:item.bottom>viewport.bottom-8?item.bottom-viewport.bottom+8:0;
       if(delta)scroller.scrollBy({top:delta,behavior:"instant"});sidebarNavKey=key;
     });
@@ -32440,9 +33770,30 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     heading.setAttribute("tabindex", "-1");
     heading.focus({ preventScroll: true });
   }
+  function usesDrawer() {
+    return matchMedia("(max-width:1100px)").matches || document.body.classList.contains("project-mode");
+  }
+  function updateNavigationLayout() {
+    const narrow = matchMedia("(max-width:1100px)").matches;
+    const nav = $("entryNav");
+    if (narrow && !nav.hidden) nav.setAttribute("popover", "auto");
+    else nav.removeAttribute("popover");
+    $("projectToggle").hidden = nav.hidden || !narrow;
+    if (document.body.classList.contains("sidebar-open")) {
+      document.body.classList.remove("sidebar-open");
+      $("sidebarScrim").hidden = true;
+      $("workspace").inert = false;
+      document.body.style.overflow = "";
+    }
+    const expanded = !usesDrawer() && !ui.sidebarCollapsed;
+    $("sidebar").inert = !expanded || !!document.querySelector(".modal-backdrop.show") || !!creation?.submitting;
+    $("sidebarToggle").setAttribute("aria-expanded",String(expanded));
+    if (expanded) revealActiveNavigation(true);
+    if (!nav.hidden && !narrow) requestAnimationFrame(revealProject);
+  }
   function toggleSidebar(force) {
     if (creation?.submitting) return;
-    const mobile = matchMedia("(max-width:1100px)").matches;
+    const mobile = usesDrawer();
     const open =
       force === undefined
         ? mobile
@@ -32467,7 +33818,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     rememberUI();
   }
   function closeMobileSidebar() {
-    if (matchMedia("(max-width:1100px)").matches) toggleSidebar(false);
+    if (document.body.classList.contains("sidebar-open")) toggleSidebar(false);
   }
   async function showReport(restoreScroll = true) {
     if(reportSetup)return cancelReportSetup();
@@ -32824,7 +34175,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     document.body.style.overflow = "";
     $("workspace").inert = false;
     $("sidebar").inert =
-      matchMedia("(max-width:1100px)").matches || ui.sidebarCollapsed;
+      usesDrawer() || ui.sidebarCollapsed;
     modalFocus.get(id)?.focus({ preventScroll: true });
     modalFocus.delete(id);
     if (returnToCatalog && catalogEdit) {
@@ -32846,7 +34197,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     document.body.style.overflow = modalOpen ? "hidden" : "";
     $("workspace").inert = modalOpen;
     $("sidebar").inert =
-      modalOpen || matchMedia("(max-width:1100px)").matches || ui.sidebarCollapsed;
+      modalOpen || usesDrawer() || ui.sidebarCollapsed;
     $("tooltip").style.display = "none";
     renderNarrativeStatus();
   }
@@ -33501,14 +34852,28 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   function pill(label, status = "gray") {
     return `<span class="pill ${E(status)}"><i class="dot"></i>${E(label)}</span>`;
   }
-  function table(headers, rows) {
-    return `<div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v, i) => `<td data-label="${E(headers[i] || "操作")}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  function table(headers, rows, tableClass = "") {
+    const labels = headers.map(header => Array.isArray(header) ? header.filter(Boolean).join(" ") : header);
+    const columns = headers.map(header => {
+      if (!Array.isArray(header)) return `<th scope="col">${header}</th>`;
+      const [name, unit] = header;
+      return `<th scope="col">${E(name)}${unit ? `<span class="entry-unit">(${E(unit)})</span>` : ""}</th>`;
+    });
+    return `<div class="table-wrap"><table class="${tableClass}"><thead><tr>${columns.join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v, i) => `<td data-label="${E(labels[i] || "操作")}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
   function supplement(path, value, label) {
     return `<details class="supplement"><summary>${E(label)}</summary><textarea data-path="${E(path)}" rows="2">${E(value)}</textarea></details>`;
   }
   function setPath(path, value) {
     if (libraryTransferActive || (path === "athlete.age" && state.athlete.birthDate)) return;
+    if (path === "dsi.source" && state.dsi.source === "manual") {
+      const issue = $("entryContent").querySelector('[data-dsi-entry] [aria-invalid="true"]');
+      if (issue) {
+        $("entryContent").querySelector('[data-path="dsi.source"]').value = "manual";
+        issue.focus();
+        return;
+      }
+    }
     const undo = undoDeletes.get(state.recordId),
       rowIndex = path.match(/^data\.iso\.(\d+)\./);
     if (
@@ -33747,7 +35112,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
           )
           .join("") +
         (sig.length > 3
-          ? `<a style="font-size:11px" href="#screenDetail">另有 ${sig.length - 3} 项 ↗</a>`
+          ? `<a href="#screenDetail">另有 ${sig.length - 3} 项 ↗</a>`
           : "")
       : '<div class="screen-item"><h4>' +
         (s.validTests.has("iso") || s.validTests.has("fms")
@@ -33879,8 +35244,9 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
           ...(repeat ? [input(`data.${t}.${i}.notes`, r.notes || "", { type: "text", label: "试次 " + (i + 1) + " 备注" })] : []),
           `${lvp ? `<button type="button" class="btn small" onclick="App.addRow('${t}',${i})">＋ 同负荷试次</button>` : ""}<button class="remove" aria-label="删除此尝试" onclick="App.removeRow('${t}',${i})"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`,
         ]),
+        ["cmj", "sj"].includes(t) ? "jump-trials" : "",
       ) +
-      `<button class="btn small" style="margin-top:12px" onclick="App.addRow('${t}')">＋ ${t === "lactate" ? "增加阶段" : lvp ? "新增负荷" : "新增试次"}</button>`
+      `<button type="button" class="btn small entry-add-trial" onclick="App.addRow('${t}')">＋ ${t === "lactate" ? "增加阶段" : lvp ? "新增负荷" : "新增试次"}</button>`
     );
   }
   function stiffnessFields(base, row) {
@@ -33971,10 +35337,52 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       });
     });
   }
-  function dsiEntryForm() {
-    return '<section data-dsi-entry><div class="subheading">DSI · 力比值</div><p class="note" data-dsi-status role="status" aria-live="polite"></p><p class="note" data-dsi-components></p>' +
-      (state.dsi.source === "manual" ? '<div class="form-grid">' + field("其他等长力定义", select("dsi.definition", state.dsi.definition, [["gross", "总力"], ["net", "净力"]])) + '</div>' : "") +
-      check("dsi.confirmed", state.dsi.confirmed, "确认 CMJ 与等长测试的力定义、单位及协议可比较") + '</section>';
+  function entryDisclosure(id, title, content) {
+    return `<details class="entry-disclosure" data-entry-disclosure="${id}">
+      <summary>${title}<span class="entry-disclosure-warning">输入待核对</span><span class="entry-disclosure-value"></span></summary>
+      <div class="entry-disclosure-body">${content}</div></details>`;
+  }
+  function fmsEntryForm() {
+    const scores = [["", "未测"], "0", "1", "2", "3"];
+    const rows = state.data.fms.map((action, i) => {
+      const path = "data.fms." + i + ".";
+      const key = action.bilateral ? "left" : "score";
+      return [
+        E(action.name),
+        select(path + key, action[key], scores),
+        action.bilateral ? select(path + "right", action.right, scores) : "—",
+        check(path + "pain", action.pain, ""),
+        select(path + "location", action.location, regionOptions()),
+      ];
+    });
+    const notes = state.data.fms.map((action, i) => field(action.name,
+      `<textarea data-path="data.fms.${i}.notes" rows="2">${E(action.notes)}</textarea>`));
+    return '<p class="fms-scale"><span>0 疼痛</span><span>1 无法完成</span><span>2 代偿完成</span><span>3 按标准完成</span></p>' +
+      table(["动作", "左 / 单项", "右", "疼痛或清除阳性", "部位"], rows, "fms-matrix") +
+      entryDisclosure("fms", "补充观察", `<div class="fms-notes">${notes.join("")}</div>`);
+  }
+  function forceDefinition(path, value) {
+    return select(path, value, [["gross", "总力"], ["net", "净力"]]);
+  }
+  function dsiEntryForm(key) {
+    const cmj = entryTab === "cmj", manual = state.dsi.source === "manual";
+    const source = cmj ? field("等长来源", select("dsi.source", state.dsi.source, [
+      ["imtp", "IMTP 汇总结果"], ["manual", "其他全身等长测试"],
+    ])) : "";
+    const measurement = cmj && manual ?
+      field("全身等长峰值力 " + (state.dsi.unit || "N"), input("dsi.force", state.dsi.force)) +
+      field("测试名称", input("dsi.protocol", state.dsi.protocol, { type: "text" })) : "";
+    const definition = manual ? field("其他等长力定义", forceDefinition("dsi.definition", state.dsi.definition)) : "";
+    const dsi = entryDisclosure("dsi", cmj ? "DSI 数据来源" : "DSI 力比值",
+      '<section data-dsi-entry>' +
+      (source || definition ? `<div class="form-grid">${source}${measurement}${definition}</div>` : "") +
+      '<p class="note" data-dsi-status role="status" aria-live="polite"></p><p class="note" data-dsi-components></p>' +
+      check("dsi.confirmed", state.dsi.confirmed, "确认 CMJ 与等长测试的力定义、单位及协议可比较") + '</section>');
+    const impulse = entryDisclosure("impulse", "冲量计算口径",
+      field("设备冲量口径", select(key + ".impulseDefinition", state[key].impulseDefinition, [
+        ["gross", "总力积分"], ["net", "净力积分（扣除体重）"],
+      ])) + check("impulseConfig.confirmed", state.impulseConfig.confirmed, "确认 CMJ 与 IMTP 冲量口径及发力起点可比较"));
+    return dsi + impulse;
   }
   function updateDSIEntryResult() {
     const panel = $("entryContent")?.querySelector("[data-dsi-entry]");
@@ -33982,6 +35390,15 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const record = effectiveRecord(), computed = M.stats(record), raw = computed.raw, context = raw.dsiContext;
     const status = panel.querySelector("[data-dsi-status]"), components = panel.querySelector("[data-dsi-components]");
     const enabled = record.derivedEnabled?.fdsi !== false, available = enabled && Number.isFinite(raw.dsi);
+    const summary = panel.closest("details").querySelector(".entry-disclosure-value");
+    const sourceLabel = context.source === "manual" ? "其他全身等长测试" : "IMTP 汇总结果";
+    const mismatch = context.cmjUnit !== context.isometricUnit || context.cmjDefinition !== context.isometricDefinition;
+    const requireConfirmation = !context.confirmed && context.cmjForce !== null && context.isometricForce !== null;
+    summary.textContent = sourceLabel + (!enabled ? " · 未启用" : mismatch ? " · 口径不一致" : requireConfirmation ? " · 待确认" : "");
+    const impulse = $("entryContent").querySelector('[data-entry-disclosure="impulse"]');
+    const different = record.cmjConfig.impulseDefinition !== record.imtpConfig.impulseDefinition;
+    impulse.querySelector(".entry-disclosure-value").textContent =
+      impulse.querySelector("select").selectedOptions[0].textContent + (different ? " · 口径不一致" : "");
     status.dataset.dsiAvailable = String(available);
     status.textContent = !enabled ? "DSI 未启用；请在本次训练方向分析中启用。" : available
       ? `DSI ${F(raw.dsi, 3)} · ${computed.derived.results.find(result => result.id === "fdsi")?.directionHint || ""}`
@@ -34096,6 +35513,47 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       if (section === "training") editor.scrollIntoView({block:"center"});
     }
   }
+  let renderedEntry = null;
+  function replaceEntryContent(html) {
+    const content = $("entryContent");
+    const sameProject = renderedEntry?.project === entryTab && renderedEntry.record === state.recordId;
+    const open = sameProject ? [...content.querySelectorAll("[data-entry-disclosure][open]")].map(el => el.dataset.entryDisclosure) : [];
+    const restoreSource = sameProject && document.activeElement?.dataset.path === "dsi.source";
+    renderedEntry = {project:entryTab, record:state.recordId};
+    content.dataset.entryProject = entryTab;
+    content.innerHTML = html;
+    for (const key of open) {
+      const section = content.querySelector(`[data-entry-disclosure="${key}"]`);
+      if (section) section.open = true;
+    }
+    if (restoreSource) content.querySelector('[data-path="dsi.source"]')?.focus({preventScroll:true});
+    const notes = content.querySelector('[data-entry-disclosure="fms"]');
+    if (notes) {
+      const refreshCount = () => {
+        const count = [...notes.querySelectorAll("textarea")].filter(input => input.value.trim()).length;
+        notes.querySelector(".entry-disclosure-value").textContent = count ? `已填写 ${count} 项` : "";
+      };
+      notes.addEventListener("input", refreshCount);
+      refreshCount();
+    }
+    const trials = content.querySelector(".jump-trials");
+    if (trials) {
+      const rule = "按最高垂直跳跃高度选择同一次试跳，或按有效试次均值汇总。缺测留空。";
+      trials.setAttribute("aria-description", rule);
+      trials.querySelector("thead").title = rule;
+      trials.style.setProperty("--entry-columns", trials.rows[0].cells.length - 2);
+      // Preserve all stored precision and leave the actual editable input untouched.
+      const displayRSI = input => {
+        const preview = input.parentElement.querySelector(".rsi-preview");
+        const value = input.valueAsNumber;
+        preview.textContent = Number.isFinite(value) && value >= 0.001 && /\.\d{4}/.test(input.value) ? value.toFixed(3) : "";
+      };
+      trials.querySelectorAll(".jump-rsi input").forEach(input => {
+        displayRSI(input);
+        input.addEventListener("input", () => displayRSI(input));
+      });
+    }
+  }
   function renderEntry() {
     if (!reports.hasContent()) return showReport();
     const all = entryTabs();
@@ -34128,45 +35586,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     else if (entryTab === "sprint_fvp" && T.isNative(state, entryTab))
       h += window.RingsideSprintFVPEntry.render(state, { input, select, check, field, table });
     else if (entryTab === "fms") {
-      h +=
-        '<p class="intro">0疼痛、1无法完成、2有代偿完成、3按标准完成。</p>' +
-        table(
-          ["动作", "L／单项", "R", "疼痛／清除阳性", "部位"],
-          state.data.fms.map((x, i) => [
-            E(x.name),
-            select(
-              "data.fms." + i + "." + (x.bilateral ? "left" : "score"),
-              x.bilateral ? x.left : x.score,
-              [
-                ["", "未测"],
-                ["0", "0"],
-                ["1", "1"],
-                ["2", "2"],
-                ["3", "3"],
-              ],
-            ),
-            x.bilateral
-              ? select("data.fms." + i + ".right", x.right, [
-                  ["", "未测"],
-                  ["0", "0"],
-                  ["1", "1"],
-                  ["2", "2"],
-                  ["3", "3"],
-                ])
-              : "—",
-            check("data.fms." + i + ".pain", x.pain, ""),
-            select("data.fms." + i + ".location", x.location, regionOptions()),
-          ]),
-        ) +
-        state.data.fms
-          .map((x, i) =>
-            supplement(
-              "data.fms." + i + ".notes",
-              x.notes,
-              x.name + " · 补充观察",
-            ),
-          )
-          .join("");
+      h += fmsEntryForm();
     } else if (entryTab === "iso") {
       const isoValues = new Map(M.stats(effectiveRecord()).isoAnalyses.map(row=>[row.id,row])), selectedIso = new Set(M.selectedIsoRows(state).map(row=>row.id));
       h +=
@@ -34210,47 +35630,23 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     else if (entryTab==="hop"&&T.isNative(state,entryTab)) h+=hopForm();
     else if (["dj","cmrj"].includes(entryTab)&&T.isNative(state,entryTab)) h+=reactiveJumpForm(entryTab);
     else if (["cmj", "sj"].includes(entryTab)) {
-      const t = entryTab,
-        fields = T.attemptFields(state, t).filter(f=>!f.computed);
-      h +=
-        '<p class="intro">按最高垂直跳跃高度选择同一次试跳，或按有效试次均值汇总；缺测留空。</p>' +
-        field(
-          "协议 / 设备",
-          input("protocol." + t, state.protocol[t], { type: "text" }),
-        ) +
-        editableRows(
-          t,
-          ["尝试", ...fields.map((f) => f.label + " " + f.unit)],
-          (row, i) => [
-            i + 1,
-            ...fields.map((f) =>
-              input(
-                `data.${t}.${i}.${f.key || "metrics." + f.id}`,
-                f.key ? row[f.key] : (row.metrics?.[f.id] ?? ""),
-              ),
-            ),
-          ],
-        );
-      if (t === "cmj")
-        h +=
-          '<div class="subheading">DSI数据来源</div><div class="form-grid">' +
-          field(
-            "等长来源",
-            select("dsi.source", state.dsi.source, [
-              ["imtp", "IMTP汇总结果"],
-              ["manual", "其他全身等长测试"],
-            ]),
-          ) +
-          "</div>" +
-          (state.dsi.source === "manual"
-            ? '<div class="form-grid">' +
-              field("全身等长峰值力 N", input("dsi.force", state.dsi.force)) +
-              field(
-                "测试名称",
-                input("dsi.protocol", state.dsi.protocol, { type: "text" }),
-              ) +
-              "</div>"
-            : '<p class="note">IMTP在独立测试中录入。</p>');
+      const t = entryTab, fields = T.attemptFields(state, t).filter(f => !f.computed);
+      h += '<div class="jump-protocol">' +
+        (t === "cmj" ? field("设备输出力定义", forceDefinition("cmjConfig.definition", state.cmjConfig.definition)) : "") +
+        field("协议 / 设备", input("protocol." + t, state.protocol[t], { type: "text", placeholder: "填写协议或设备" })) +
+        '</div>' +
+        editableRows(t, ["试次", ...fields.map(f => [f.label, f.unit])], (row, i) => [
+          i + 1,
+          ...fields.map(f => {
+            const control = input(
+              `data.${t}.${i}.${f.key || "metrics." + f.id}`,
+              f.key ? row[f.key] : (row.metrics?.[f.id] ?? ""),
+              { label: `试次 ${i + 1} ${f.label} ${f.unit || ""}` },
+            );
+            return f.key === "rsiModified"
+              ? `<div class="jump-rsi">${control}<span class="rsi-preview" aria-hidden="true"></span></div>` : control;
+          }),
+        ]);
     } else if (entryTab === "imtp") h += imtpForm();
     else if (["landmine", "squat", "bench", "deadlift"].includes(entryTab)) {
       const t = entryTab;
@@ -34402,17 +35798,16 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
           )
           .join("");
     if (["cmj","imtp"].includes(entryTab)) {
-      const key=entryTab==="cmj"?"cmjConfig":"imtpConfig";
-      h='<div class="form-grid">'+field("设备输出力定义",select(key+".definition",state[key].definition,[["gross","总力"],["net","净力"]]))+'</div>'+h;
-      h+=dsiEntryForm();
-      h+='<div class="subheading">冲量计算口径</div><div class="form-grid">'+field("设备冲量口径",select(key+".impulseDefinition",state[key].impulseDefinition,[["gross","总力积分"],["net","净力积分（扣除体重）"]]))+'</div>'+check("impulseConfig.confirmed",state.impulseConfig.confirmed,"确认 CMJ 与 IMTP 冲量口径及发力起点可比较");
+      if (entryTab === "imtp")
+        h = '<div class="form-grid">' + field("设备输出力定义", forceDefinition("imtpConfig.definition", state.imtpConfig.definition)) + '</div>' + h;
+      h += dsiEntryForm(entryTab + "Config");
     }
     if (["landmine","squat","bench","deadlift"].includes(entryTab)) {
       const keys=entryTab==="landmine"?["landmineL","landmineR"]:[entryTab];
       h='<div class="form-grid">'+keys.map(id=>field((id==="landmineL"?"左侧 ":id==="landmineR"?"右侧 ":"")+"设备速度口径",select("lvp."+id+".metric",state.lvp[id].metric,[["MV","平均速度 MV"],["MPV","平均推进速度 MPV"],["PV","峰值速度 PV"]]))).join("")+'</div>'+h;
     }
     if(entryTab==="iso")h+='<details class="supplement"><summary>关节配对测量确认</summary>'+state.balancePairs.map((p,i)=>check("balancePairs."+i+".confirmed",p.confirmed,E(p.label)+" · 测量口径、单位与协议可比较")).join("")+'</details>';
-    $("entryContent").innerHTML = h;
+    replaceEntryContent(h);
     if(entryTab==="plan")bindProjectPicker($("entryContent"));
     $("entryContent")
       .querySelectorAll("table")
@@ -34420,6 +35815,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if (entryTab === "imtp") updateForceWarnings();
     updateJumpEntryResults();
     applyInputDrafts($("entryContent"));
+    $("entryContent").querySelectorAll('details:has([aria-invalid="true"])').forEach(panel => { panel.open = true; });
     $("entryContent")
       .querySelectorAll("textarea[data-path]")
       .forEach((el) =>
@@ -34892,6 +36288,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       ];
     $("settingsTitle").textContent = scope.title;
     $("settingsIntro").textContent = scope.note;
+    $("settingsIntro").hidden = settingsTab === "ai";
     const focusedControl = settingsTab === "app" && $("settingsContent").contains(document.activeElement) ? document.activeElement.id : "";
     const releaseNotesOpen = $("desktopReleaseNotes")?.open;
     $("settingsContent").innerHTML = component.html;
@@ -35788,7 +37185,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     document.body.style.overflow = "";
     $("workspace").inert = false;
     $("sidebar").inert =
-      matchMedia("(max-width:1100px)").matches || ui.sidebarCollapsed;
+      usesDrawer() || ui.sidebarCollapsed;
     persist();
     renderNarrativeStatus();
     setAIStatus("applied", p.origin.startsWith("AI") ? "AI 新建议已应用" : "离线摘要已应用", "正文已更新，上一版保留在当前记录中。");
@@ -36195,6 +37592,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       });
     clone.querySelector("#reportView").hidden = false;
     clone.querySelector("#entryView").hidden = true;
+    clone.querySelector("#entryContent").removeAttribute("data-entry-project");
     clone.querySelector("#creationView").hidden = true;
     clone.querySelector("#reportSetupView").hidden = true;
     clone.querySelector("#reportExportMenu").open = false;
@@ -36207,7 +37605,10 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     clone.querySelector("#startupStatus").textContent = "正在打开本机资料库…";
     clone.querySelector("#reportAthleteSearch").value = "";
     clone.querySelector("#reportGroupFilter").replaceChildren();
-    clone.querySelector("body").classList.remove("management-mode","report-setup-mode");
+    clone.querySelector("body").classList.remove("management-mode","report-setup-mode","project-mode");
+    clone.querySelector("#entryExcelActions").open=false;
+    for (const id of ["entryExcelActions","projectToggle","entrySteps","managementNewRecord"]) clone.querySelector("#"+id).hidden=true;
+    clone.querySelector("#managementNewRecord").dataset.id="";
     clone.querySelector("#sidebarScrim").hidden = true;
     clone.querySelector("#workspace").removeAttribute("inert");
     clone.querySelector("#sidebar").removeAttribute("inert");
@@ -36807,7 +38208,10 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       control.after(feedback);
     }
     feedback.textContent = message + "，此值未保存";
-    if (control.closest("#entryView")) $("entrySave").textContent = "部分输入未保存，请核对标红字段";
+    if (control.closest("#entryView")) {
+      $("entrySave").textContent = "部分输入未保存，请核对标红字段";
+      $("entrySave").dataset.status = "warning";
+    }
   }
   function fvpControlRecord(control) {
     const id = control.dataset.fvpId || control.closest("[data-fvp-id]")?.dataset.fvpId;
@@ -37391,15 +38795,26 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     },
     true,
   );
-  matchMedia("(max-width:1100px)").addEventListener("change", (e) => {
-    document.body.classList.remove("sidebar-open");
-    $("sidebarScrim").hidden = true;
-    $("workspace").inert = false;
-    document.body.style.overflow = "";
-    if (e.matches) {
-      $("sidebar").inert = true;
-      $("sidebarToggle").setAttribute("aria-expanded", "false");
-    } else toggleSidebar(!ui.sidebarCollapsed);
+  matchMedia("(max-width:1100px)").addEventListener("change", updateNavigationLayout);
+  $("entryNav").addEventListener("toggle", e => {
+    if (e.newState === "open") {
+      const list = $("entryNav");
+      (list.querySelector('[aria-current="page"]') || list.querySelector("button"))?.focus({preventScroll:true});
+      revealProject();
+    }
+  });
+  $("entryNav").addEventListener("click", e => {
+    if (e.target.closest("button") && $("entryNav").matches(":popover-open")) $("entryNav").hidePopover();
+  }, true);
+  document.addEventListener("click", e => {
+    const menu = $("entryExcelActions");
+    if (menu.open && (!menu.contains(e.target) || e.target.closest("button"))) menu.open = false;
+  });
+  $("entryExcelActions").addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      e.currentTarget.open = false;
+      e.currentTarget.querySelector("summary").focus();
+    }
   });
   async function initializeApplication() {
     $("startupStatus").hidden = false;
@@ -37454,8 +38869,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       }
       document.body.classList.toggle("sidebar-collapsed",ui.sidebarCollapsed);
       renderReport(false);if(ui.mode==="entry")renderEntry();renderWorkspace();
-      $("sidebar").inert=matchMedia("(max-width:1100px)").matches||ui.sidebarCollapsed;
-      $("sidebarToggle").setAttribute("aria-expanded",String(!$("sidebar").inert));
+      updateNavigationLayout();
       $("startupStatus").hidden=true;
       return true;
     } catch(error) {

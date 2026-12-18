@@ -179,7 +179,17 @@
     }));
     const data = JSON.stringify({reports, fragments}).replace(/</g, "\\u003c");
     return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>运动表现测试报告</title><style>body{margin:0;height:100dvh;display:flex;flex-direction:column;color:#213836;font:14px "Microsoft YaHei",sans-serif}header{display:flex;gap:12px;align-items:center;padding:12px 4vw;border-bottom:1px solid #dce6e2}select,button{max-width:100%;min-width:0;font:inherit;padding:8px 12px;border:1px solid #becfc9;border-radius:6px;color:inherit;background:white}button{margin-left:auto;flex:none;cursor:pointer}iframe{width:100%;flex:auto;border:0}@media print{header{display:none}}</style></head>
+<title>运动表现测试报告</title><style>
+body{margin:0;height:100dvh;display:flex;flex-direction:column;color:#20272e;background:#f3f6f9;font:14px/1.5 ${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}}
+header{display:flex;gap:12px;align-items:center;padding:12px 4vw;background:white;border-bottom:1px solid #e1e7ec}
+select,button{max-width:100%;min-width:0;font:inherit;padding:8px 12px;border:1px solid #c9d3db;border-radius:8px;color:inherit;background:white;cursor:pointer}
+button{margin-left:auto;flex:none;border-color:#08675f;background:#08675f;color:white}
+button:hover{background:#06524c}
+:focus-visible{outline:2px solid #08675f;outline-offset:2px}
+iframe{width:100%;flex:auto;border:0}
+@media(max-width:760px){select,button{font-size:16px;min-height:44px}}
+@media print{header{display:none}}
+</style></head>
 <body><header><select aria-label="选择报告"></select><button type="button">打印当前报告</button></header>
 <iframe title="报告" sandbox="allow-same-origin allow-modals"></iframe><script type="application/json" id="report-data">${data}<\/script><script>(${switchReports.toString()})();<\/script></body></html>`;
   }

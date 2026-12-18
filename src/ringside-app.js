@@ -647,6 +647,20 @@
       });
       session.records = session.records.filter(r => library.athletes.some(a => a.id === r.athleteId && !a.deletedAt && !a.archived) || session.pendingAthletes.some(a => a.id === r.athleteId));
       if (!session.records.length) { draftStorage.removeItem(entrySessionKey); return; }
+      // A reload can interrupt the UI after its first transaction commits but before
+      // savedIds is updated. Only acknowledge an identical, committed record.
+      for (const [index, draft] of session.records.entries()) {
+        if (session.savedIds.has(draft.recordId)) continue;
+        const owner = library.athletes.find(a => a.id === draft.athleteId && !a.deletedAt && !a.archived);
+        if (!owner?.records.some(r => r.recordId === draft.recordId)) continue;
+        const stored = await repository.loadRecord(draft.recordId);
+        if (!stored || stored.athleteId !== draft.athleteId || stored.recordId !== draft.recordId) continue;
+        const content = recordContent(stored);
+        if (content !== recordContent(draft)) continue;
+        session.records[index] = stored;
+        session.savedIds.add(stored.recordId);
+        baselines.set(stored.recordId, content);
+      }
       entrySession = session;
       for (const record of session.records) if (T.isNative(record, "sprint_fvp")) record.data.sprint_fvp = window.RingsideSprintFVP.normalizeTrials(record.data.sprint_fvp);
       for (const r of session.records) if (session.savedIds.has(r.recordId)) {
@@ -895,10 +909,16 @@
     if(reports.active())return [["narrative","数据解读与训练建议"]];
     return [["athlete", "本次背景"], ["plan", "测试项目与标准"], ...orderedEntryProjects().map(t=>[t.id,t.name]), ["review", "核对本次结果"], ["narrative", "数据解读与训练建议"]];
   }
-  function workflowSteps(step,{report=false,disabled=false}={}) {
+  function workflowSteps(step,{report=false,disabled=false,editing=false}={}) {
     const names=report?["选择报告类型","选择分析方式与对象","选择测试记录","核对并查看报告"]:["选择运动员","设置本次测试","按项目录入","核对并查看报告"];
     disabled=disabled||!report&&(entryWorkflowPending||!!creation?.submitting);
-    return names.map((name,i)=>`<button type="button" class="workflow-step ${step===i+1?"active":step>i+1?"done":""}" data-${report?"report":"entry"}-step="${i+1}" onclick="App.${report?"reportWorkflowGoTo":"entryWorkflowGoTo"}(${i+1})" ${step===i+1?'aria-current="step"':""}${disabled?" disabled":""}><b>${i+1}</b>${name}</button>`).join("");
+    const captions = editing ? ["选择运动员","设置测试","按项目录入","核对报告"] : names;
+    const compact = report ? ["报告类型","分析对象","测试记录","核对报告"] : ["选运动员","设置测试","项目录入","核对报告"];
+    return names.map((name,i)=>{
+      const tab = editing && ["athlete","plan"][i];
+      const issues = tab && Object.values(draftsFor()).some(d => d.mode === "entry" && d.tab === tab);
+      return `<button type="button" class="workflow-step ${step===i+1?"active":step>i+1?"done":""}" aria-label="${name}${issues?"，待核对":""}" ${tab?`data-entry-tab="${tab}"`:""} data-${report?"report":"entry"}-step="${i+1}" onclick="App.${report?"reportWorkflowGoTo":"entryWorkflowGoTo"}(${i+1})" ${step===i+1?'aria-current="step"':""}${disabled?" disabled":""}><b>${i+1}</b><span data-compact="${compact[i]}">${captions[i]}</span>${issues?'<small class="amber">待核对</small>':""}</button>`;
+    }).join("");
   }
   async function entryWorkflowGoTo(target) {
     if(entryWorkflowPending||creation?.submitting||!Number.isInteger(target)||target<1||target>4||!["creation","entry"].includes(ui.mode))return false;
@@ -922,6 +942,7 @@
       document.querySelectorAll("[data-entry-step]").forEach(button=>button.disabled=!!creation?.submitting);
     }
   }
+  let lastProjectList = "", lastEntrySteps = "";
   function renderEntryNavigation() {
     const computed = reports.active() ? null : M.stats(effectiveRecord());
     const button = ([id, name], project) => {
@@ -944,10 +965,32 @@
         ).map(ability => T.abilityLabel(state, ability)) || [];
       const statusLabel = text === "有结果" ? "已有有效结果" : text;
       const accessibleLabel = [name, ...other, statusLabel].filter(Boolean).join(" · ");
-      return `<button data-entry-tab="${E(id)}" aria-label="${E(accessibleLabel)}" class="${entryTab === id ? "active" : ""}" ${entryTab === id ? 'aria-current="page"' : ""} onclick="App.entry('${E(id)}')"><span>${E(name)}${other.length ? '<small class="ability-tags">' + other.map(E).join(" · ") + "</small>" : ""}</span>${text ? '<small class="entry-status-pill ' + (issues ? "amber" : "") + '" title="' + E(statusLabel) + '">' + E(text) + "</small>" : ""}</button>`;
+      const status = text === "有结果"
+        ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>'
+        : E(text);
+      return `<button data-entry-tab="${E(id)}" aria-label="${E(accessibleLabel)}" class="${entryTab === id ? "active" : ""}" ${entryTab === id ? 'aria-current="page"' : ""} onclick="App.entry('${E(id)}')"><span>${E(name)}</span>${text ? '<small class="entry-status-pill ' + (text === "有结果" ? "green" : "amber") + '" title="' + E(statusLabel) + '">' + status + "</small>" : ""}</button>`;
     };
-    $("entryNav").innerHTML = reports.active() ? button(["narrative","解读与建议"]) : button(["athlete", "本次背景"]) + button(["plan", "项目与标准"]) + orderedEntryProjects().map(test=>button([test.id,test.name],test)).join("") + button(["review","核对结果"]) + button(["narrative","解读与建议"]);
-    revealActiveNavigation();
+    const nav = $("entryNav");
+    if (reports.active()) { lastProjectList = ""; nav.replaceChildren(); return; }
+    const projects = orderedEntryProjects();
+    const html = `<div class="project-heading">本次项目 <span>${projects.length}</span></div>
+      <div class="project-list">${projects.map(test=>button([test.id,test.name],test)).join("")}</div>
+      <div class="project-review">${button(["review","核对结果"])}${button(["narrative","解读与建议"])}</div>`;
+    if (lastProjectList === html) return;
+    lastProjectList = html;
+    const scroll = nav.querySelector(".project-list")?.scrollTop || 0;
+    const changed = nav.querySelector('[aria-current="page"]')?.dataset.entryTab !== entryTab;
+    nav.innerHTML = html;
+    nav.querySelector(".project-list").scrollTop = scroll;
+    if (changed) requestAnimationFrame(revealProject);
+  }
+  function revealProject() {
+    const list = $("entryNav").querySelector(".project-list");
+    const selected = list?.querySelector('[aria-current="page"]');
+    if (!selected || !list.clientHeight) return;
+    const row = selected.getBoundingClientRect(), bounds = list.getBoundingClientRect();
+    if (row.top < bounds.top) list.scrollTop += row.top - bounds.top;
+    else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
   }
   function refreshEntryChrome() {
     if(reports.active()){
@@ -956,6 +999,12 @@
       $("entryAthleteControls")?.replaceChildren();
       $("entryProjectTitle").textContent="数据解读与训练建议";
       $("entryPrevious").disabled=true;$("entryNext").hidden=true;
+      $("entryFinish").hidden=false;
+      $("entryFinish").textContent="保存并查看报告";
+      $("entrySave").textContent=$("saveStatus").textContent;
+      $("entrySave").removeAttribute("data-status");
+      $("entryProblemSummary").hidden=true;
+      $("undoDeleteButton").hidden=true;
       document.querySelectorAll("[data-entry-excel-action]").forEach(el=>{el.disabled=true;el.title="打开测试录入后使用 Excel";});
       if(ui.mode==="entry")$("workspaceLabel").textContent="数据解读与训练建议";
       return;
@@ -964,7 +1013,8 @@
     if (!state || !$("entryIdentity")) return;
     const a = activeAthlete(),
       number = a?.records.findIndex((r) => r.recordId === state.recordId) + 1;
-    const context = `${a?.profile.name || state.athlete.name || "未命名运动员"} · ${state.athlete.date || "未填日期"} · ${number ? "第"+number+"次" : "本次新测试"}`;
+    const dateAndTest = `${state.athlete.date || "未填日期"} · ${number ? "第 "+number+" 次" : "本次新测试"}`;
+    const context = `${a?.profile.name || state.athlete.name || "未命名运动员"} · ${dateAndTest}`;
     const people = entryRecords(), controls = $("entryAthleteControls");
     if (people.length > 1) {
       if (!$("entryAthleteSelect") || [...$("entryAthleteSelect").options].map(o=>o.value).join() !== people.map(r=>r.recordId).join()) controls.innerHTML = `<label class="field"><span>本次运动员</span><select id="entryAthleteSelect" onchange="App.selectEntryAthlete(this.value)">${people.map(r=>`<option value="${E(r.recordId)}">${E(r.athlete.name)} · ${E(r.athleteId.slice(-6))}</option>`).join("")}</select></label>`;
@@ -973,7 +1023,7 @@
     const canUseExcel = people.every(r => library.athletes.some(a => a.id === r.athleteId && !a.deletedAt && !a.archived));
     if (!window.RingsideExcelFlow.isBusy()) document.querySelectorAll("[data-entry-excel-action]").forEach(el => { el.disabled = !canUseExcel; el.title = canUseExcel ? "" : "录入并保存后，运动员建档完成即可使用 Excel"; });
     $("recordContext").textContent = ui.mode === "settings" && settingsTab === "app" ? "" : team.active() && ui.mode === "report" ? `${team.model().participants.length} 名运动员 · 团队报告` : horizontal.active() && ui.mode === "report" ? `${horizontal.model().participants.length} 名运动员 · 横向比较` : longitudinal.active() && ui.mode === "report" ? `${a?.profile.name || state.athlete.name || ""} · ${longitudinal.selection().recordIds.length} 次测试` : context;
-    $("entryIdentity").textContent = context;
+    $("entryIdentity").textContent = people.length > 1 ? dateAndTest : context;
     const tabs = entryTabs(),
       index = tabs.findIndex((t) => t[0] === entryTab);
     $("entryProjectTitle").textContent = tabs[index]?.[1] || "";
@@ -985,7 +1035,11 @@
     $("entryNext").textContent = tabs[index+1]?.[0] === "review" ? "下一步：核对结果" : "下一项";
     $("entryFinish").hidden = !["review","narrative"].includes(entryTab);
     $("entryFinish").textContent = "保存并查看报告";
-    $("entrySteps").innerHTML = workflowSteps(entryTab==="athlete" ? 1 : entryTab==="plan" ? 2 : ["review","narrative"].includes(entryTab) ? 4 : 3);
+    const steps = workflowSteps(entryTab==="athlete" ? 1 : entryTab==="plan" ? 2 : ["review","narrative"].includes(entryTab) ? 4 : 3,{editing:true});
+    if (lastEntrySteps !== steps) {
+      $("entrySteps").innerHTML = steps;
+      lastEntrySteps = steps;
+    }
     const drafts = Object.entries(draftsFor()).filter(([key]) =>
       resolveDraftPath(key),
     );
@@ -1003,11 +1057,15 @@
           .join("")
       : "";
     if (storageFailed || entrySessionStorageFailed)
-      $("entrySave").textContent = "仅在当前页面保留，浏览器保存失败，请备份";
+      $("entrySave").textContent = $("saveStatus").textContent.includes("其他页面")
+        ? "保存失败，其他页面已更改记录。请保留当前输入并核对。"
+        : "保存失败，请保留当前页面并重试。";
     else
       $("entrySave").textContent = drafts.length
         ? "部分输入未保存，请核对标红字段"
         : entrySession && !entrySession.savedIds.has(state.recordId) ? "尚未录入测量，未创建测试记录" : "已保留当前修改";
+    $("entrySave").dataset.status = storageFailed || entrySessionStorageFailed || drafts.length ? "warning" :
+      entrySession && !entrySession.savedIds.has(state.recordId) ? "new" : "saved";
     $("undoDeleteButton").hidden = !undoDeletes.has(state.recordId);
     $("undoDeleteButton").textContent =
       undoDeletes.get(state.recordId)?.type === "unit"
@@ -1183,10 +1241,15 @@
     $("reportView").hidden = !reading || !reports.hasContent();
     $("entryView").hidden = ui.mode !== "entry";
     $("settingsView").hidden = ui.mode !== "settings";
-    $("entryNav").hidden = ui.mode !== "entry";
+    const projects = ui.mode === "entry" && !reports.active();
+    const changedLayout = projects !== document.body.classList.contains("project-mode");
+    document.body.classList.toggle("project-mode", projects);
+    $("entryNav").hidden = $("entrySteps").hidden = $("entryExcelActions").hidden = !projects;
+    if (!projects) $("entryExcelActions").open = false;
+    if (changedLayout) updateNavigationLayout();
     $("editButton").hidden = !reports.hasContent();
     $("workspaceLabel").textContent = management ? "资料管理" : ui.mode === "creation" || ui.mode === "entry" ? "数据录入" : ui.mode === "settings" ? window.RingsideSettings.scopes[window.RingsideSettings.scopeFor(settingsTab)].title : "测试报告";
-    if (management || ui.mode === "creation" || ui.mode === "settings" && settingsTab === "app") $("recordContext").textContent = "";
+    if (management || ui.mode === "creation" || ui.mode === "settings") $("recordContext").textContent = "";
     if(selecting)$("recordContext").textContent=(reportSetup.family==="team"?"团队报告":"个人报告")+" · 选择数据";
     $("workspaceBack").hidden = reading||selecting;
     $("workspaceBack").textContent = ui.mode === "creation" ? "取消本次创建" : ui.mode === "entry" && entryReturn?.mode === "management" ? "返回原列表" : ui.mode === "settings" && settingsReturn?.mode === "management" ? "返回原管理页面" : ui.mode === "settings" && settingsReturn?.mode === "creation" ? "返回测试设置" : (ui.mode === "settings" || management) && ui.returnMode === "entry" ? "返回数据录入" : "返回报告首页";
@@ -1228,7 +1291,7 @@
       const sidebar=$("sidebar"),active=sidebar.querySelector('[aria-current="page"]');
       if(sidebar.inert||!active?.getClientRects().length)return;
       const whole=matchMedia("(max-height:720px)").matches,scroller=whole?sidebar:sidebar.querySelector(".sidebar-directory");
-      const viewport=scroller.getBoundingClientRect(),item=active.getBoundingClientRect(),top=whole?sidebar.querySelector(".brand").getBoundingClientRect().bottom:viewport.top;
+      const viewport=scroller.getBoundingClientRect(),item=active.getBoundingClientRect(),top=whole?Math.max(viewport.top,sidebar.querySelector(".brand").getBoundingClientRect().bottom):viewport.top;
       const delta=item.top<top+8?item.top-top-8:item.bottom>viewport.bottom-8?item.bottom-viewport.bottom+8:0;
       if(delta)scroller.scrollBy({top:delta,behavior:"instant"});sidebarNavKey=key;
     });
@@ -1239,9 +1302,30 @@
     heading.setAttribute("tabindex", "-1");
     heading.focus({ preventScroll: true });
   }
+  function usesDrawer() {
+    return matchMedia("(max-width:1100px)").matches || document.body.classList.contains("project-mode");
+  }
+  function updateNavigationLayout() {
+    const narrow = matchMedia("(max-width:1100px)").matches;
+    const nav = $("entryNav");
+    if (narrow && !nav.hidden) nav.setAttribute("popover", "auto");
+    else nav.removeAttribute("popover");
+    $("projectToggle").hidden = nav.hidden || !narrow;
+    if (document.body.classList.contains("sidebar-open")) {
+      document.body.classList.remove("sidebar-open");
+      $("sidebarScrim").hidden = true;
+      $("workspace").inert = false;
+      document.body.style.overflow = "";
+    }
+    const expanded = !usesDrawer() && !ui.sidebarCollapsed;
+    $("sidebar").inert = !expanded || !!document.querySelector(".modal-backdrop.show") || !!creation?.submitting;
+    $("sidebarToggle").setAttribute("aria-expanded",String(expanded));
+    if (expanded) revealActiveNavigation(true);
+    if (!nav.hidden && !narrow) requestAnimationFrame(revealProject);
+  }
   function toggleSidebar(force) {
     if (creation?.submitting) return;
-    const mobile = matchMedia("(max-width:1100px)").matches;
+    const mobile = usesDrawer();
     const open =
       force === undefined
         ? mobile
@@ -1266,7 +1350,7 @@
     rememberUI();
   }
   function closeMobileSidebar() {
-    if (matchMedia("(max-width:1100px)").matches) toggleSidebar(false);
+    if (document.body.classList.contains("sidebar-open")) toggleSidebar(false);
   }
   async function showReport(restoreScroll = true) {
     if(reportSetup)return cancelReportSetup();
@@ -1623,7 +1707,7 @@
     document.body.style.overflow = "";
     $("workspace").inert = false;
     $("sidebar").inert =
-      matchMedia("(max-width:1100px)").matches || ui.sidebarCollapsed;
+      usesDrawer() || ui.sidebarCollapsed;
     modalFocus.get(id)?.focus({ preventScroll: true });
     modalFocus.delete(id);
     if (returnToCatalog && catalogEdit) {
@@ -1645,7 +1729,7 @@
     document.body.style.overflow = modalOpen ? "hidden" : "";
     $("workspace").inert = modalOpen;
     $("sidebar").inert =
-      modalOpen || matchMedia("(max-width:1100px)").matches || ui.sidebarCollapsed;
+      modalOpen || usesDrawer() || ui.sidebarCollapsed;
     $("tooltip").style.display = "none";
     renderNarrativeStatus();
   }
@@ -2300,14 +2384,28 @@
   function pill(label, status = "gray") {
     return `<span class="pill ${E(status)}"><i class="dot"></i>${E(label)}</span>`;
   }
-  function table(headers, rows) {
-    return `<div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v, i) => `<td data-label="${E(headers[i] || "操作")}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  function table(headers, rows, tableClass = "") {
+    const labels = headers.map(header => Array.isArray(header) ? header.filter(Boolean).join(" ") : header);
+    const columns = headers.map(header => {
+      if (!Array.isArray(header)) return `<th scope="col">${header}</th>`;
+      const [name, unit] = header;
+      return `<th scope="col">${E(name)}${unit ? `<span class="entry-unit">(${E(unit)})</span>` : ""}</th>`;
+    });
+    return `<div class="table-wrap"><table class="${tableClass}"><thead><tr>${columns.join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v, i) => `<td data-label="${E(labels[i] || "操作")}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
   function supplement(path, value, label) {
     return `<details class="supplement"><summary>${E(label)}</summary><textarea data-path="${E(path)}" rows="2">${E(value)}</textarea></details>`;
   }
   function setPath(path, value) {
     if (libraryTransferActive || (path === "athlete.age" && state.athlete.birthDate)) return;
+    if (path === "dsi.source" && state.dsi.source === "manual") {
+      const issue = $("entryContent").querySelector('[data-dsi-entry] [aria-invalid="true"]');
+      if (issue) {
+        $("entryContent").querySelector('[data-path="dsi.source"]').value = "manual";
+        issue.focus();
+        return;
+      }
+    }
     const undo = undoDeletes.get(state.recordId),
       rowIndex = path.match(/^data\.iso\.(\d+)\./);
     if (
@@ -2546,7 +2644,7 @@
           )
           .join("") +
         (sig.length > 3
-          ? `<a style="font-size:11px" href="#screenDetail">另有 ${sig.length - 3} 项 ↗</a>`
+          ? `<a href="#screenDetail">另有 ${sig.length - 3} 项 ↗</a>`
           : "")
       : '<div class="screen-item"><h4>' +
         (s.validTests.has("iso") || s.validTests.has("fms")
@@ -2678,8 +2776,9 @@
           ...(repeat ? [input(`data.${t}.${i}.notes`, r.notes || "", { type: "text", label: "试次 " + (i + 1) + " 备注" })] : []),
           `${lvp ? `<button type="button" class="btn small" onclick="App.addRow('${t}',${i})">＋ 同负荷试次</button>` : ""}<button class="remove" aria-label="删除此尝试" onclick="App.removeRow('${t}',${i})"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`,
         ]),
+        ["cmj", "sj"].includes(t) ? "jump-trials" : "",
       ) +
-      `<button class="btn small" style="margin-top:12px" onclick="App.addRow('${t}')">＋ ${t === "lactate" ? "增加阶段" : lvp ? "新增负荷" : "新增试次"}</button>`
+      `<button type="button" class="btn small entry-add-trial" onclick="App.addRow('${t}')">＋ ${t === "lactate" ? "增加阶段" : lvp ? "新增负荷" : "新增试次"}</button>`
     );
   }
   function stiffnessFields(base, row) {
@@ -2770,10 +2869,52 @@
       });
     });
   }
-  function dsiEntryForm() {
-    return '<section data-dsi-entry><div class="subheading">DSI · 力比值</div><p class="note" data-dsi-status role="status" aria-live="polite"></p><p class="note" data-dsi-components></p>' +
-      (state.dsi.source === "manual" ? '<div class="form-grid">' + field("其他等长力定义", select("dsi.definition", state.dsi.definition, [["gross", "总力"], ["net", "净力"]])) + '</div>' : "") +
-      check("dsi.confirmed", state.dsi.confirmed, "确认 CMJ 与等长测试的力定义、单位及协议可比较") + '</section>';
+  function entryDisclosure(id, title, content) {
+    return `<details class="entry-disclosure" data-entry-disclosure="${id}">
+      <summary>${title}<span class="entry-disclosure-warning">输入待核对</span><span class="entry-disclosure-value"></span></summary>
+      <div class="entry-disclosure-body">${content}</div></details>`;
+  }
+  function fmsEntryForm() {
+    const scores = [["", "未测"], "0", "1", "2", "3"];
+    const rows = state.data.fms.map((action, i) => {
+      const path = "data.fms." + i + ".";
+      const key = action.bilateral ? "left" : "score";
+      return [
+        E(action.name),
+        select(path + key, action[key], scores),
+        action.bilateral ? select(path + "right", action.right, scores) : "—",
+        check(path + "pain", action.pain, ""),
+        select(path + "location", action.location, regionOptions()),
+      ];
+    });
+    const notes = state.data.fms.map((action, i) => field(action.name,
+      `<textarea data-path="data.fms.${i}.notes" rows="2">${E(action.notes)}</textarea>`));
+    return '<p class="fms-scale"><span>0 疼痛</span><span>1 无法完成</span><span>2 代偿完成</span><span>3 按标准完成</span></p>' +
+      table(["动作", "左 / 单项", "右", "疼痛或清除阳性", "部位"], rows, "fms-matrix") +
+      entryDisclosure("fms", "补充观察", `<div class="fms-notes">${notes.join("")}</div>`);
+  }
+  function forceDefinition(path, value) {
+    return select(path, value, [["gross", "总力"], ["net", "净力"]]);
+  }
+  function dsiEntryForm(key) {
+    const cmj = entryTab === "cmj", manual = state.dsi.source === "manual";
+    const source = cmj ? field("等长来源", select("dsi.source", state.dsi.source, [
+      ["imtp", "IMTP 汇总结果"], ["manual", "其他全身等长测试"],
+    ])) : "";
+    const measurement = cmj && manual ?
+      field("全身等长峰值力 " + (state.dsi.unit || "N"), input("dsi.force", state.dsi.force)) +
+      field("测试名称", input("dsi.protocol", state.dsi.protocol, { type: "text" })) : "";
+    const definition = manual ? field("其他等长力定义", forceDefinition("dsi.definition", state.dsi.definition)) : "";
+    const dsi = entryDisclosure("dsi", cmj ? "DSI 数据来源" : "DSI 力比值",
+      '<section data-dsi-entry>' +
+      (source || definition ? `<div class="form-grid">${source}${measurement}${definition}</div>` : "") +
+      '<p class="note" data-dsi-status role="status" aria-live="polite"></p><p class="note" data-dsi-components></p>' +
+      check("dsi.confirmed", state.dsi.confirmed, "确认 CMJ 与等长测试的力定义、单位及协议可比较") + '</section>');
+    const impulse = entryDisclosure("impulse", "冲量计算口径",
+      field("设备冲量口径", select(key + ".impulseDefinition", state[key].impulseDefinition, [
+        ["gross", "总力积分"], ["net", "净力积分（扣除体重）"],
+      ])) + check("impulseConfig.confirmed", state.impulseConfig.confirmed, "确认 CMJ 与 IMTP 冲量口径及发力起点可比较"));
+    return dsi + impulse;
   }
   function updateDSIEntryResult() {
     const panel = $("entryContent")?.querySelector("[data-dsi-entry]");
@@ -2781,6 +2922,15 @@
     const record = effectiveRecord(), computed = M.stats(record), raw = computed.raw, context = raw.dsiContext;
     const status = panel.querySelector("[data-dsi-status]"), components = panel.querySelector("[data-dsi-components]");
     const enabled = record.derivedEnabled?.fdsi !== false, available = enabled && Number.isFinite(raw.dsi);
+    const summary = panel.closest("details").querySelector(".entry-disclosure-value");
+    const sourceLabel = context.source === "manual" ? "其他全身等长测试" : "IMTP 汇总结果";
+    const mismatch = context.cmjUnit !== context.isometricUnit || context.cmjDefinition !== context.isometricDefinition;
+    const requireConfirmation = !context.confirmed && context.cmjForce !== null && context.isometricForce !== null;
+    summary.textContent = sourceLabel + (!enabled ? " · 未启用" : mismatch ? " · 口径不一致" : requireConfirmation ? " · 待确认" : "");
+    const impulse = $("entryContent").querySelector('[data-entry-disclosure="impulse"]');
+    const different = record.cmjConfig.impulseDefinition !== record.imtpConfig.impulseDefinition;
+    impulse.querySelector(".entry-disclosure-value").textContent =
+      impulse.querySelector("select").selectedOptions[0].textContent + (different ? " · 口径不一致" : "");
     status.dataset.dsiAvailable = String(available);
     status.textContent = !enabled ? "DSI 未启用；请在本次训练方向分析中启用。" : available
       ? `DSI ${F(raw.dsi, 3)} · ${computed.derived.results.find(result => result.id === "fdsi")?.directionHint || ""}`
@@ -2895,6 +3045,47 @@
       if (section === "training") editor.scrollIntoView({block:"center"});
     }
   }
+  let renderedEntry = null;
+  function replaceEntryContent(html) {
+    const content = $("entryContent");
+    const sameProject = renderedEntry?.project === entryTab && renderedEntry.record === state.recordId;
+    const open = sameProject ? [...content.querySelectorAll("[data-entry-disclosure][open]")].map(el => el.dataset.entryDisclosure) : [];
+    const restoreSource = sameProject && document.activeElement?.dataset.path === "dsi.source";
+    renderedEntry = {project:entryTab, record:state.recordId};
+    content.dataset.entryProject = entryTab;
+    content.innerHTML = html;
+    for (const key of open) {
+      const section = content.querySelector(`[data-entry-disclosure="${key}"]`);
+      if (section) section.open = true;
+    }
+    if (restoreSource) content.querySelector('[data-path="dsi.source"]')?.focus({preventScroll:true});
+    const notes = content.querySelector('[data-entry-disclosure="fms"]');
+    if (notes) {
+      const refreshCount = () => {
+        const count = [...notes.querySelectorAll("textarea")].filter(input => input.value.trim()).length;
+        notes.querySelector(".entry-disclosure-value").textContent = count ? `已填写 ${count} 项` : "";
+      };
+      notes.addEventListener("input", refreshCount);
+      refreshCount();
+    }
+    const trials = content.querySelector(".jump-trials");
+    if (trials) {
+      const rule = "按最高垂直跳跃高度选择同一次试跳，或按有效试次均值汇总。缺测留空。";
+      trials.setAttribute("aria-description", rule);
+      trials.querySelector("thead").title = rule;
+      trials.style.setProperty("--entry-columns", trials.rows[0].cells.length - 2);
+      // Preserve all stored precision and leave the actual editable input untouched.
+      const displayRSI = input => {
+        const preview = input.parentElement.querySelector(".rsi-preview");
+        const value = input.valueAsNumber;
+        preview.textContent = Number.isFinite(value) && value >= 0.001 && /\.\d{4}/.test(input.value) ? value.toFixed(3) : "";
+      };
+      trials.querySelectorAll(".jump-rsi input").forEach(input => {
+        displayRSI(input);
+        input.addEventListener("input", () => displayRSI(input));
+      });
+    }
+  }
   function renderEntry() {
     if (!reports.hasContent()) return showReport();
     const all = entryTabs();
@@ -2927,45 +3118,7 @@
     else if (entryTab === "sprint_fvp" && T.isNative(state, entryTab))
       h += window.RingsideSprintFVPEntry.render(state, { input, select, check, field, table });
     else if (entryTab === "fms") {
-      h +=
-        '<p class="intro">0疼痛、1无法完成、2有代偿完成、3按标准完成。</p>' +
-        table(
-          ["动作", "L／单项", "R", "疼痛／清除阳性", "部位"],
-          state.data.fms.map((x, i) => [
-            E(x.name),
-            select(
-              "data.fms." + i + "." + (x.bilateral ? "left" : "score"),
-              x.bilateral ? x.left : x.score,
-              [
-                ["", "未测"],
-                ["0", "0"],
-                ["1", "1"],
-                ["2", "2"],
-                ["3", "3"],
-              ],
-            ),
-            x.bilateral
-              ? select("data.fms." + i + ".right", x.right, [
-                  ["", "未测"],
-                  ["0", "0"],
-                  ["1", "1"],
-                  ["2", "2"],
-                  ["3", "3"],
-                ])
-              : "—",
-            check("data.fms." + i + ".pain", x.pain, ""),
-            select("data.fms." + i + ".location", x.location, regionOptions()),
-          ]),
-        ) +
-        state.data.fms
-          .map((x, i) =>
-            supplement(
-              "data.fms." + i + ".notes",
-              x.notes,
-              x.name + " · 补充观察",
-            ),
-          )
-          .join("");
+      h += fmsEntryForm();
     } else if (entryTab === "iso") {
       const isoValues = new Map(M.stats(effectiveRecord()).isoAnalyses.map(row=>[row.id,row])), selectedIso = new Set(M.selectedIsoRows(state).map(row=>row.id));
       h +=
@@ -3009,47 +3162,23 @@
     else if (entryTab==="hop"&&T.isNative(state,entryTab)) h+=hopForm();
     else if (["dj","cmrj"].includes(entryTab)&&T.isNative(state,entryTab)) h+=reactiveJumpForm(entryTab);
     else if (["cmj", "sj"].includes(entryTab)) {
-      const t = entryTab,
-        fields = T.attemptFields(state, t).filter(f=>!f.computed);
-      h +=
-        '<p class="intro">按最高垂直跳跃高度选择同一次试跳，或按有效试次均值汇总；缺测留空。</p>' +
-        field(
-          "协议 / 设备",
-          input("protocol." + t, state.protocol[t], { type: "text" }),
-        ) +
-        editableRows(
-          t,
-          ["尝试", ...fields.map((f) => f.label + " " + f.unit)],
-          (row, i) => [
-            i + 1,
-            ...fields.map((f) =>
-              input(
-                `data.${t}.${i}.${f.key || "metrics." + f.id}`,
-                f.key ? row[f.key] : (row.metrics?.[f.id] ?? ""),
-              ),
-            ),
-          ],
-        );
-      if (t === "cmj")
-        h +=
-          '<div class="subheading">DSI数据来源</div><div class="form-grid">' +
-          field(
-            "等长来源",
-            select("dsi.source", state.dsi.source, [
-              ["imtp", "IMTP汇总结果"],
-              ["manual", "其他全身等长测试"],
-            ]),
-          ) +
-          "</div>" +
-          (state.dsi.source === "manual"
-            ? '<div class="form-grid">' +
-              field("全身等长峰值力 N", input("dsi.force", state.dsi.force)) +
-              field(
-                "测试名称",
-                input("dsi.protocol", state.dsi.protocol, { type: "text" }),
-              ) +
-              "</div>"
-            : '<p class="note">IMTP在独立测试中录入。</p>');
+      const t = entryTab, fields = T.attemptFields(state, t).filter(f => !f.computed);
+      h += '<div class="jump-protocol">' +
+        (t === "cmj" ? field("设备输出力定义", forceDefinition("cmjConfig.definition", state.cmjConfig.definition)) : "") +
+        field("协议 / 设备", input("protocol." + t, state.protocol[t], { type: "text", placeholder: "填写协议或设备" })) +
+        '</div>' +
+        editableRows(t, ["试次", ...fields.map(f => [f.label, f.unit])], (row, i) => [
+          i + 1,
+          ...fields.map(f => {
+            const control = input(
+              `data.${t}.${i}.${f.key || "metrics." + f.id}`,
+              f.key ? row[f.key] : (row.metrics?.[f.id] ?? ""),
+              { label: `试次 ${i + 1} ${f.label} ${f.unit || ""}` },
+            );
+            return f.key === "rsiModified"
+              ? `<div class="jump-rsi">${control}<span class="rsi-preview" aria-hidden="true"></span></div>` : control;
+          }),
+        ]);
     } else if (entryTab === "imtp") h += imtpForm();
     else if (["landmine", "squat", "bench", "deadlift"].includes(entryTab)) {
       const t = entryTab;
@@ -3201,17 +3330,16 @@
           )
           .join("");
     if (["cmj","imtp"].includes(entryTab)) {
-      const key=entryTab==="cmj"?"cmjConfig":"imtpConfig";
-      h='<div class="form-grid">'+field("设备输出力定义",select(key+".definition",state[key].definition,[["gross","总力"],["net","净力"]]))+'</div>'+h;
-      h+=dsiEntryForm();
-      h+='<div class="subheading">冲量计算口径</div><div class="form-grid">'+field("设备冲量口径",select(key+".impulseDefinition",state[key].impulseDefinition,[["gross","总力积分"],["net","净力积分（扣除体重）"]]))+'</div>'+check("impulseConfig.confirmed",state.impulseConfig.confirmed,"确认 CMJ 与 IMTP 冲量口径及发力起点可比较");
+      if (entryTab === "imtp")
+        h = '<div class="form-grid">' + field("设备输出力定义", forceDefinition("imtpConfig.definition", state.imtpConfig.definition)) + '</div>' + h;
+      h += dsiEntryForm(entryTab + "Config");
     }
     if (["landmine","squat","bench","deadlift"].includes(entryTab)) {
       const keys=entryTab==="landmine"?["landmineL","landmineR"]:[entryTab];
       h='<div class="form-grid">'+keys.map(id=>field((id==="landmineL"?"左侧 ":id==="landmineR"?"右侧 ":"")+"设备速度口径",select("lvp."+id+".metric",state.lvp[id].metric,[["MV","平均速度 MV"],["MPV","平均推进速度 MPV"],["PV","峰值速度 PV"]]))).join("")+'</div>'+h;
     }
     if(entryTab==="iso")h+='<details class="supplement"><summary>关节配对测量确认</summary>'+state.balancePairs.map((p,i)=>check("balancePairs."+i+".confirmed",p.confirmed,E(p.label)+" · 测量口径、单位与协议可比较")).join("")+'</details>';
-    $("entryContent").innerHTML = h;
+    replaceEntryContent(h);
     if(entryTab==="plan")bindProjectPicker($("entryContent"));
     $("entryContent")
       .querySelectorAll("table")
@@ -3219,6 +3347,7 @@
     if (entryTab === "imtp") updateForceWarnings();
     updateJumpEntryResults();
     applyInputDrafts($("entryContent"));
+    $("entryContent").querySelectorAll('details:has([aria-invalid="true"])').forEach(panel => { panel.open = true; });
     $("entryContent")
       .querySelectorAll("textarea[data-path]")
       .forEach((el) =>
@@ -3691,6 +3820,7 @@
       ];
     $("settingsTitle").textContent = scope.title;
     $("settingsIntro").textContent = scope.note;
+    $("settingsIntro").hidden = settingsTab === "ai";
     const focusedControl = settingsTab === "app" && $("settingsContent").contains(document.activeElement) ? document.activeElement.id : "";
     const releaseNotesOpen = $("desktopReleaseNotes")?.open;
     $("settingsContent").innerHTML = component.html;
@@ -4587,7 +4717,7 @@
     document.body.style.overflow = "";
     $("workspace").inert = false;
     $("sidebar").inert =
-      matchMedia("(max-width:1100px)").matches || ui.sidebarCollapsed;
+      usesDrawer() || ui.sidebarCollapsed;
     persist();
     renderNarrativeStatus();
     setAIStatus("applied", p.origin.startsWith("AI") ? "AI 新建议已应用" : "离线摘要已应用", "正文已更新，上一版保留在当前记录中。");
@@ -4994,6 +5124,7 @@
       });
     clone.querySelector("#reportView").hidden = false;
     clone.querySelector("#entryView").hidden = true;
+    clone.querySelector("#entryContent").removeAttribute("data-entry-project");
     clone.querySelector("#creationView").hidden = true;
     clone.querySelector("#reportSetupView").hidden = true;
     clone.querySelector("#reportExportMenu").open = false;
@@ -5006,7 +5137,10 @@
     clone.querySelector("#startupStatus").textContent = "正在打开本机资料库…";
     clone.querySelector("#reportAthleteSearch").value = "";
     clone.querySelector("#reportGroupFilter").replaceChildren();
-    clone.querySelector("body").classList.remove("management-mode","report-setup-mode");
+    clone.querySelector("body").classList.remove("management-mode","report-setup-mode","project-mode");
+    clone.querySelector("#entryExcelActions").open=false;
+    for (const id of ["entryExcelActions","projectToggle","entrySteps","managementNewRecord"]) clone.querySelector("#"+id).hidden=true;
+    clone.querySelector("#managementNewRecord").dataset.id="";
     clone.querySelector("#sidebarScrim").hidden = true;
     clone.querySelector("#workspace").removeAttribute("inert");
     clone.querySelector("#sidebar").removeAttribute("inert");
@@ -5606,7 +5740,10 @@
       control.after(feedback);
     }
     feedback.textContent = message + "，此值未保存";
-    if (control.closest("#entryView")) $("entrySave").textContent = "部分输入未保存，请核对标红字段";
+    if (control.closest("#entryView")) {
+      $("entrySave").textContent = "部分输入未保存，请核对标红字段";
+      $("entrySave").dataset.status = "warning";
+    }
   }
   function fvpControlRecord(control) {
     const id = control.dataset.fvpId || control.closest("[data-fvp-id]")?.dataset.fvpId;
@@ -6190,15 +6327,26 @@
     },
     true,
   );
-  matchMedia("(max-width:1100px)").addEventListener("change", (e) => {
-    document.body.classList.remove("sidebar-open");
-    $("sidebarScrim").hidden = true;
-    $("workspace").inert = false;
-    document.body.style.overflow = "";
-    if (e.matches) {
-      $("sidebar").inert = true;
-      $("sidebarToggle").setAttribute("aria-expanded", "false");
-    } else toggleSidebar(!ui.sidebarCollapsed);
+  matchMedia("(max-width:1100px)").addEventListener("change", updateNavigationLayout);
+  $("entryNav").addEventListener("toggle", e => {
+    if (e.newState === "open") {
+      const list = $("entryNav");
+      (list.querySelector('[aria-current="page"]') || list.querySelector("button"))?.focus({preventScroll:true});
+      revealProject();
+    }
+  });
+  $("entryNav").addEventListener("click", e => {
+    if (e.target.closest("button") && $("entryNav").matches(":popover-open")) $("entryNav").hidePopover();
+  }, true);
+  document.addEventListener("click", e => {
+    const menu = $("entryExcelActions");
+    if (menu.open && (!menu.contains(e.target) || e.target.closest("button"))) menu.open = false;
+  });
+  $("entryExcelActions").addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      e.currentTarget.open = false;
+      e.currentTarget.querySelector("summary").focus();
+    }
   });
   async function initializeApplication() {
     $("startupStatus").hidden = false;
@@ -6253,8 +6401,7 @@
       }
       document.body.classList.toggle("sidebar-collapsed",ui.sidebarCollapsed);
       renderReport(false);if(ui.mode==="entry")renderEntry();renderWorkspace();
-      $("sidebar").inert=matchMedia("(max-width:1100px)").matches||ui.sidebarCollapsed;
-      $("sidebarToggle").setAttribute("aria-expanded",String(!$("sidebar").inert));
+      updateNavigationLayout();
       $("startupStatus").hidden=true;
       return true;
     } catch(error) {

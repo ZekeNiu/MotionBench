@@ -1,0 +1,426 @@
+/* Shared work surface for records, people and configuration. */
+#managementContent {
+  --manager-gap: var(--sheet-padding);
+  --manager-control: 36px;
+  --manager-text: var(--ui-font-body, 15px);
+  padding: var(--manager-gap);
+  min-width: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+#managementContent .manager-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+#managementContent :is(.management-heading, .records-tabs) {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 0 0 14px;
+  margin: 0 0 var(--manager-gap);
+  border-bottom: 1px solid var(--line);
+}
+#managementContent .management-heading > .row > .btn:first-child {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+#managementContent .management-heading > .row > .btn:first-child:hover { background: var(--blue-hover); }
+#managementContent .records-tabs { gap: clamp(14px, 2.4vw, 36px); padding-bottom: 0; }
+#managementContent .records-tabs .btn {
+  display: flex;
+  padding: 0 3px 12px;
+  min-height: 46px;
+  font-size: var(--ui-font-section);
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  line-height: 1.35;
+}
+#managementContent .records-tabs .btn:hover { color: var(--accent); }
+#managementContent .records-tabs .btn[aria-current] {
+  color: var(--ink);
+  font-size: var(--ui-font-page);
+  font-weight: 650;
+  border-color: var(--accent);
+}
+#managementContent .manager-filter-shell {
+  position: relative;
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#managementContent .management-primary-filters {
+  grid-template-columns: minmax(190px, 1fr) minmax(112px, 20%) minmax(110px, 16%);
+  align-items: center;
+  gap: clamp(10px, 1.5vw, 24px);
+  padding-right: 166px;
+  margin: 0;
+}
+#managementContent[data-management-page=teams] .management-primary-filters {
+  grid-template-columns: minmax(190px, 1fr) minmax(110px, 20%);
+}
+#managementContent :is(.manager-search, .manager-select) {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+#managementContent > .manager-search { max-width: 540px; margin-bottom: 20px; }
+#managementContent :is(.manager-search, .manager-select) .manager-icon {
+  position: absolute;
+  pointer-events: none;
+  color: var(--muted);
+}
+#managementContent .manager-search .manager-icon { left: 14px; width: 19px; height: 19px; }
+#managementContent .manager-select .manager-icon { right: 10px; }
+#managementContent :is(.manager-search input, .manager-select select) {
+  width: 100%;
+  height: 44px;
+  padding-block: 0;
+  color: var(--ink);
+  font-size: var(--manager-text);
+  font-weight: 450;
+  border-radius: var(--radius-control);
+}
+#managementContent .manager-search input {
+  padding-left: 42px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+#managementContent .manager-search input::placeholder { color: var(--muted); opacity: 1; }
+#managementContent .manager-select select {
+  appearance: none;
+  padding-inline: 10px 30px;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  text-overflow: ellipsis;
+}
+#managementContent .manager-select select:hover { background: var(--surface-soft); }
+#managementContent :is(.manager-select select, .manager-search input):focus { border-color: var(--accent); }
+#managementContent .management-advanced {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#managementContent .management-advanced > summary {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  list-style: none;
+  white-space: nowrap;
+  font-size: var(--manager-text);
+  font-weight: 500;
+}
+#managementContent .management-advanced > summary::-webkit-details-marker { display: none; }
+#managementContent .management-advanced > summary:hover { background: var(--surface-soft); }
+#managementContent .management-advanced[open] > summary {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#managementContent .filter-count:not(:empty) {
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-size: var(--ui-font-note);
+  color: white;
+  background: var(--accent);
+}
+#managementContent .filter-count:empty { display: none; }
+#managementContent .management-advanced > .management-filters {
+  grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+  align-items: end;
+  margin: 14px 0 0;
+}
+#managementContent [data-manager-action=clear-filters] { min-height: 44px; justify-self: start; }
+#managementContent .management-batch {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 0;
+  padding: 10px 14px;
+  gap: 8px;
+}
+#managementContent .management-batch .btn { background: var(--surface); }
+#managementContent :is(.management-directory,[data-saved-report]) {
+  scroll-margin-top: calc(var(--management-topbar-height, 60px) + 12px);
+}
+#managementContent .management-directory {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+#managementContent .management-directory table {
+  table-layout: fixed;
+  font-size: var(--manager-text);
+  font-variant-numeric: tabular-nums;
+}
+#managementContent .management-directory :is(th, td) {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  text-align: left;
+  padding: clamp(6px, 1vh, 10px) clamp(6px, .8vw, 14px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+#managementContent .management-directory th {
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 550;
+  white-space: nowrap;
+}
+#managementContent .management-directory :is(th, td):first-child { width: 5%; padding-inline: 0; }
+#managementContent .management-directory th:nth-child(2) { width: 12%; }
+#managementContent .management-directory th:nth-child(3) { width: 17%; }
+#managementContent .management-directory th[aria-sort] { width: max(16%, 110px); }
+#managementContent .management-directory th:nth-last-child(2) { width: 15%; }
+#managementContent .management-directory :is(th, td):last-child { width: 166px; padding-inline: 0; }
+#managementContent .management-directory th:last-child { padding-left: 7px; }
+#managementContent .management-directory td.empty { text-align: center; color: var(--muted); padding: 60px 0; }
+#managementContent .management-directory :is(.management-select-all, .management-row-check) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  min-height: var(--manager-control);
+}
+#managementContent .management-select-all > span { display: none; }
+#managementContent .management-directory input[type=checkbox] {
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+#managementContent .management-directory tr:hover { background: var(--surface-soft); }
+#managementContent .management-directory tr:has([data-manager-select]:checked) { background: var(--accent-soft); }
+#managementContent .management-directory .row { min-width: 0; gap: 4px; flex-wrap: nowrap; }
+#managementContent .management-directory .row > .btn,
+#managementContent .management-directory [data-manager-action=sort-date],
+#managementContent .management-catalog-item > .row > .btn:first-child,
+#managementContent .management-pagination .btn,
+#managementContent .management-more.compact > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: var(--manager-control);
+  min-height: var(--manager-control);
+  margin: 0;
+  padding: 0 7px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  color: var(--muted);
+  font-size: var(--manager-text);
+}
+#managementContent .management-directory [data-manager-action=sort-date] { padding: 0; font-weight: inherit; }
+#managementContent .management-directory [data-manager-action=sort-date] .manager-icon { width: 16px; height: 16px; }
+#managementContent .management-directory .row > .btn:first-child,
+#managementContent .management-catalog-item > .row > .btn:first-child,
+#managementContent .management-directory [data-label=运动员] > .btn {
+  color: var(--accent);
+  font-weight: 600;
+}
+#managementContent .management-directory [data-label=运动员] > .btn {
+  font-size: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#managementContent .management-directory .row > .btn:hover,
+#managementContent .management-catalog-item > .row > .btn:first-child:hover,
+#managementContent .management-directory [data-manager-action=sort-date]:hover,
+#managementContent .management-pagination .btn:hover:not(:disabled),
+#managementContent .management-more.compact > summary:hover,
+#managementContent .management-more.compact[open] > summary {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+#managementContent .management-more.compact > summary::after { display: none; }
+#managementContent .management-more-menu {
+  border-color: var(--line);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#managementContent .management-more-menu .btn { min-height: var(--manager-control); font-size: var(--manager-text); }
+#managementContent .management-more-menu .btn:hover { background: var(--accent-soft); }
+#managementContent .management-more-menu :is([data-manager-action=plan-delete],[data-manager-action=saved-report-delete]) { color: var(--red); }
+#managementContent .management-pagination {
+  gap: 10px;
+  margin: var(--manager-gap) 0 0;
+  color: var(--muted);
+  font-size: var(--manager-text);
+  font-variant-numeric: tabular-nums;
+}
+#managementContent .management-pagination .row { color: var(--ink); gap: 6px; }
+
+/* Catalog listings share a baseline and a single separator between rows. */
+#managementContent .management-catalog-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 0;
+  padding: 16px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+#managementContent .management-catalog-item > div:first-child {
+  min-width: min(230px, 100%);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#managementContent .management-catalog-item > .row { max-width: 100%; gap: 6px; }
+#managementContent .management-catalog-item :is(h2, h3) { font-size: var(--ui-font-group); margin: 0; }
+#managementContent .management-catalog-item p { margin: 3px 0 0; }
+#managementContent .management-catalog-item time { font-variant-numeric: tabular-nums; color: var(--muted); }
+#managementContent .profile-editor-header { background: var(--surface); }
+#managementContent .catalog-index-item > .btn {
+  border-color: transparent;
+  background: transparent;
+}
+#managementContent :is(.catalog-index-item,.profile-result-list,.ability-index) > .btn[aria-current=true] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+  box-shadow: none;
+}
+#managementContent :is(.catalog-index-item,.profile-result-list,.ability-index) > .btn:hover:not([aria-current=true]) {
+  background: var(--surface-soft);
+  border-color: var(--line);
+}
+#managementContent .test-plan-editor { border: 0; padding: 0; }
+#managementContent .catalog-metric-selected td { background: var(--accent-soft) !important; }
+#managementContent .catalog-project-detail .catalog-results td:last-child .row { min-width: 0; }
+#managementContent .catalog-project-detail .catalog-results td:last-child .btn { white-space: normal; }
+#managementContent .backup-grid .btn { white-space: normal; }
+
+@media (min-width: 1240px) {
+  #managementContent { --manager-text: 16px; }
+  #managementContent .management-pagination { margin-top: 4.5vh; }
+}
+@media (max-width: 1200px) {
+  #managementContent .management-primary-filters { padding-right: 152px; }
+  #managementContent .management-directory :is(th, td) { padding-inline: 6px; }
+  #managementContent .management-directory th:nth-child(3) { width: 16%; }
+  #managementContent .management-directory :is(th,td):last-child { width: 156px; }
+  #managementContent .management-directory .row { gap: 2px; }
+  #managementContent .management-directory .row > .btn { padding-inline: 4px; }
+}
+@media (max-width: 840px) {
+  #managementContent { --manager-control: 44px; --manager-gap: 16px; }
+  #managementContent .management-primary-filters,
+  #managementContent[data-management-page=teams] .management-primary-filters {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    gap: 8px;
+    padding: 0;
+  }
+  #managementContent .management-primary-filters .manager-search { grid-column: 1 / -1; margin-right: 150px; }
+  #managementContent .management-advanced > summary { gap: 6px; padding: 0 6px; }
+  #managementContent .management-advanced > .management-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #managementContent .manager-select select { background: var(--field-bg); border-color: var(--line); }
+  #managementContent .manager-filter-shell { margin-bottom: 12px; }
+  #managementContent .management-directory :is(table, tbody, thead) { display: block; }
+  #managementContent .management-directory thead tr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #managementContent .management-directory thead tr th:is(:first-child,[aria-sort]) { width: auto; border: 0; padding: 0; }
+  #managementContent .management-directory th:not(:first-child,[aria-sort]) { display: none; }
+  #managementContent .management-directory .management-select-all { font-size: var(--manager-text); gap: 10px; padding-left: 6px; }
+  #managementContent .management-select-all > span { display: inline; }
+  #managementContent .management-directory tbody tr {
+    display: grid;
+    grid-template-columns: 28px minmax(0,1fr) auto;
+    align-items: center;
+    gap: 3px 8px;
+    margin: 0;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  #managementContent .management-directory tbody tr td[data-label] {
+    display: block;
+    grid-column: 2 / -1;
+    min-width: 0;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  #managementContent .management-directory tbody tr td::before { content: none; }
+  #managementContent .management-directory tbody tr td[data-label=选择] { grid-area: 1 / 1; }
+  #managementContent .management-directory tbody tr td[data-label=运动员] { grid-area: 1 / 2; font-size: var(--ui-font-group); font-weight: 600; }
+  #managementContent .management-directory tbody tr td:is([data-label=测试日期],[data-label=历次测试]) { grid-area: 1 / 3; color: var(--muted); }
+  #managementContent .management-directory tbody td[data-label=选择] label { width: 36px; margin-left: -4px; }
+  #managementContent .management-directory tbody td[data-label=评价方案]::before { content: "评价方案　"; color: var(--muted); }
+  #managementContent .management-directory tbody td[data-label=历次测试]::before { content: "测试 "; color: var(--muted); }
+  #managementContent .management-directory tbody td[data-label=状态]::before { content: "状态　"; color: var(--muted); }
+  #managementContent .management-directory .row { justify-content: end; gap: 8px; }
+  #managementContent .management-directory td.empty { grid-column: 1 / -1; padding: 36px 0; }
+  #managementContent .management-directory .row > .btn:first-child { margin-right: auto; padding: 0 4px; }
+  #managementContent .profile-editor-header { gap: 8px; padding-block: 10px; }
+}
+@media (max-width: 600px) {
+  #managementContent { --manager-gap: 14px; }
+  #managementContent .management-heading { gap: 10px; }
+  #managementContent .records-tabs .btn { font-size: 16px; padding: 0 0 8px; }
+  #managementContent .records-tabs .btn[aria-current] { font-size: 20px; }
+  #managementContent .management-primary-filters .manager-search { margin-right: 0; }
+  #managementContent .management-advanced > summary {
+    position: static;
+    justify-content: start;
+    margin: 6px 0 0;
+    padding-inline: 8px;
+  }
+  #managementContent .management-advanced:not([open]) > summary { width: max-content; }
+  #managementContent .management-advanced > .management-filters .field { grid-column: auto; }
+  #managementContent .management-advanced > .management-filters input[type=date] { padding-inline: 3px; font-size: 14px; }
+  #managementContent .catalog-filters { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  #managementContent :is(.manager-search input,.manager-select select) { font-size: 16px; }
+  #managementContent .manager-filter-shell { margin: 0 0 4px; }
+  #managementContent .management-batch > .row { margin-left: 0; }
+  #managementContent .management-pagination .row { gap: 0; }
+  #managementContent .management-catalog-item { gap: 6px 10px; }
+  #managementContent .management-catalog-item > div:first-child { flex-basis: 100%; }
+  #managementContent .management-catalog-item > .row { margin-left: auto; }
+}
+@media (max-width: 380px) {
+  #managementContent .management-advanced > .management-filters { grid-template-columns: minmax(0,1fr); }
+}
+@media (forced-colors: active) {
+  #managementContent .manager-select select { appearance: auto; }
+  #managementContent .manager-select svg { display: none; }
+  #managementContent .records-tabs .btn[aria-current] { border-color: Highlight; }
+}

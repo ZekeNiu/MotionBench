@@ -114,7 +114,10 @@
     container.dataset.reportAppearance = theme.id;
     for (const [name, value] of Object.entries(theme)) if (typeof value === "string" && value.startsWith("#")) container.style.setProperty("--report-appearance-" + name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase()), value);
   }
-  root.RingsideReportAppearance = Object.freeze({ theme, tokens: () => theme, testColor: id => own(theme.jumps, id) ? theme.jumps[id] : theme.accent, colors, dates, project, apply });
+  // Detached SVGs and standalone HTML need a literal family list, even without
+  // document styles. Use single quotes so it also fits in SVG attributes.
+  const fontFamily = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Source Han Sans SC', DengXian, sans-serif";
+  root.RingsideReportAppearance = Object.freeze({ fontFamily, theme, tokens: () => theme, testColor: id => own(theme.jumps, id) ? theme.jumps[id] : theme.accent, colors, dates, project, apply });
   const defaultTitle = "损伤风险筛查与运动表现测试报告";
   root.RingsideReportTitle = Object.freeze({defaultTitle, resolve({views = {}, legacyTitle = "", legacyTitleAuto = true} = {}) {
     if (typeof views.reportTitle === "string") return views.reportTitle.trim() || defaultTitle;

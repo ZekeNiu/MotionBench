@@ -71,7 +71,7 @@ async function main(){
    await reopened.goto(pathToFileURL(file).href);await ready(reopened);
    const actual=await reopened.evaluate(()=>{const v=RingsideReportAppearance.project(App.getLongitudinal());return{colors:v.periods.map(p=>p.color),basis:v.basis,narrative:App.getLongitudinalDocument().narrative};});assert.deepEqual(actual,expected);await reopened.close();
   });
-  await check("actual PDF redraw retains chart theme while restoring original text and surfaces without mutating facts",async()=>{
+  await check("actual PDF redraw retains chart theme and applies the current report foreground and surfaces without mutating facts",async()=>{
    // Full-report screenshots can leave the viewport at the bottom. Start the
    // export at a stable scroll position so temporary progress-bar height does
    // not trigger a saved scroll revision during the strict document comparison.
@@ -88,10 +88,10 @@ async function main(){
    assert.equal(diagnostics.status,"complete");assert.ok(pages.length>0);assert.ok(pages.every(p=>p.theme==="ink-teal-history-v1"&&p.ink==="#213836"));
    assert.equal(diagnostics.pageCount,pages.length);assert.ok(diagnostics.sourceChartCount>0);assert.equal(diagnostics.chartCount,diagnostics.sourceChartCount);assert.equal(diagnostics.renderedRowCount,diagnostics.rowCount);
    for(const key of["missingRows","duplicateRows","changedRows","missingCharts","duplicateCharts"])assert.deepEqual(diagnostics[key],[],key);
-   assert.ok(pages.every(p=>p.foreground==="rgb(38, 42, 48)"));
+   assert.ok(pages.every(p=>p.foreground==="rgb(32, 39, 46)"));
    const headings=pages.flatMap(p=>p.headings),numbers=pages.flatMap(p=>p.numbers);assert.ok(headings.length>0);assert.ok(numbers.length>0);
-   assert.ok(headings.every(heading=>heading.background==="rgb(247, 249, 252)"&&heading.ink==="rgb(69, 84, 106)"));
-   assert.ok(numbers.every(number=>number.foreground==="rgb(54, 91, 122)"&&number.background==="rgb(232, 238, 243)"));
+   assert.ok(headings.every(heading=>heading.background==="rgb(247, 249, 252)"&&heading.ink==="rgb(32, 39, 46)"));
+   assert.ok(numbers.every(number=>number.foreground==="rgb(52, 73, 94)"&&number.background==="rgb(232, 238, 245)"));
    assert.equal(await page.evaluate(()=>JSON.stringify({model:RingsideLongitudinal.facts(App.getLongitudinal()),doc:App.getLongitudinalDocument()})),before);
    assert.deepEqual(await page.evaluate(async()=>Promise.all(App.getLibrary().athletes.flatMap(a=>a.records.map(r=>App.getRepository().loadRecord(r.recordId))))),raw);
    receipt.pdf={file:path.relative(ROOT,file),sha256:sha(file),pages:pages.length,themePages:pages,diagnostics};

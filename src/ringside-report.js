@@ -581,7 +581,7 @@
           ["部位与方向", "实测力量／参考目标", ...(repeated ? ["均值 ± SD", "CV"] : []), "双侧差异", "评价", "关节平衡"],
           rows,
           measured.map((row) => ({ id: row.id, region: row.region })),
-          "iso-results" + (repeated ? " with-repeat-columns" : ""),
+          "iso-results" + (repeated ? " with-repeat-columns" : " responsive-results"),
           repeated ? [14,20,21,7,12,13,13] : [],
         );
         return block(

@@ -30,12 +30,12 @@
     if (settingsTab === "app") h = window.MotionBenchDesktop ? renderDesktopSettings(desktopUpdate, { E, desktopActionBusy, desktopPreferencesBusy }) : "";
     else if (settingsTab === "ai")
       h =
-        '<h3>AI 综合建议</h3><p class="intro">将本次测试与训练背景交给所选模型综合解读，生成可编辑的训练建议。</p>' +
+        '<p class="intro">连接模型后，可根据本次测试和训练背景生成建议，并在应用前编辑。</p>' +
         (window.MotionBenchLocal
-          ? '<p class="notice">连接设置由 Windows 加密保存在这台电脑上，重新打开后可继续使用。首次从 HTML 文件切换到本机入口，请通过“备份与恢复”导入原页面的完整备份。</p>'
-          : '<p class="notice">此 HTML 页面使用临时密钥。通过项目中的“启动 MotionBench”入口打开，可加密保存连接并在下次使用；原资料可通过“备份与恢复”迁移。</p>') + '<div class="form-grid">' +
+          ? '<p class="notice">Windows 会在本机加密保存连接。首次从 HTML 迁移时，请在“备份与恢复”中导入原页面的完整备份。</p>'
+          : '<p class="notice">当前 HTML 使用临时密钥。要加密保存连接，请通过“启动 MotionBench”打开，在“备份与恢复”中迁移原有资料。</p>') + '<div class="form-grid">' +
         field(
-          "API基础地址",
+          "API 基础地址",
           `<input id="apiURL" type="url" value="${E(apiURL)}" placeholder="https://api.example.com" ${aiBusy ? "disabled" : ""}>`,
           true,
         ) +
@@ -53,7 +53,7 @@
         (window.MotionBenchLocal ? `<button class="btn small" id="forgetAIKeyButton" onclick="App.forgetAIKey()" ${aiBusy || (!aiConfig?.hasKey && aiConfig?.state !== "unreadable") ? "disabled" : ""}>忘记密钥</button>` : '') +
         '<button class="btn small" onclick="App.copyAIFacts()">复制分析资料</button></div><p id="apiMessage" class="note" role="status" aria-live="polite"></p>' +
         (window.MotionBenchLocal ? '<p class="note">首次填写地址和密钥后先保存，再读取模型；选定模型后保存即可。更换服务地址时需填写对应密钥。</p>' : '') +
-        '<p class="note">请使用服务提供的模型名称。读取列表成功后，生成建议仍需模型权限和可用额度。</p><p class="notice">密钥不写入报告或运动员库备份。生成 AI 建议时发送当前测试结果与相关训练背景，不发送姓名字段或其他运动员记录。</p>';
+        '<p class="note">请使用服务提供的模型名称，确认模型权限和可用额度。</p><p class="notice">密钥不写入报告或运动员库备份。生成 AI 建议时发送当前测试结果与相关训练背景，不发送姓名字段或其他运动员记录。</p>';
     else
       h = global.RingsideSources.render({ E });
     return { html: h, selectedDef };

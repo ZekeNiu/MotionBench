@@ -21,8 +21,21 @@ async function main() {
       await App.showReport(false);
     });
     const menu = page.locator("#reportExportMenu"), open = menu.locator(":scope > summary");
+    const reportFont = await page.locator("#reportView").evaluate(n=>getComputedStyle(n).fontFamily);
+    assert.match(reportFont,/Noto Sans SC.*Source Han Sans SC.*DengXian/);
+    const checkFont = async selector => {
+      // A resize after reopening can replace an SVG between Playwright's
+      // locator lookup and style read. Query and inspect in the same task.
+      const fonts = await page.evaluate(query=>[...new Set(Array.from(
+        document.querySelectorAll(query), n=>getComputedStyle(n).fontFamily
+      ))],selector);
+      assert.deepEqual(fonts,[reportFont]);
+    };
     const checkSections = async () => {
       const sections = page.locator("#reportView > section");
+      assert.equal(await page.locator("#reportTitle").evaluate(n=>getComputedStyle(n).fontSize),"26px");
+      assert.deepEqual(await sections.locator(":scope > .section-heading h2").evaluateAll(
+        nodes=>nodes.map(n=>getComputedStyle(n).fontSize)),Array(4).fill("20px"));
       assert.deepEqual(await sections.evaluateAll(nodes=>nodes.map(node=>[
         node.id, node.querySelector(":scope > .section-heading .section-number")?.textContent.trim(),
         node.querySelector(":scope > .section-heading h2")?.textContent.trim()
@@ -36,6 +49,7 @@ async function main() {
       assert.doesNotMatch(await page.locator("#data").textContent(),/能力综合判读|综合能力判读|教练版|专业版|成绩表设置/);
     };
     await checkSections();
+    await checkFont("#reportView, #reportView :is(h1,h2,h3,h4,td,svg text,button,select)");
     const checkMenu = async () => {
       assert.equal(await menu.locator("summary svg[aria-hidden=true]").count(),1);
       assert.equal(await menu.locator("button svg[aria-hidden=true]").count(),4);
@@ -55,6 +69,8 @@ async function main() {
       await page.setViewportSize({width,height:900});
       await settle();
       await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+      assert.deepEqual(await page.locator("#reportView .iso-results td, #reportView .speed-reference-table th").evaluateAll(nodes=>
+        nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent)),[], "clipped report cells at "+width);
       await open.focus(); await page.keyboard.press("Enter");
       await menu.locator("button").first().waitFor();
       await checkMenu();
@@ -91,6 +107,7 @@ async function main() {
     await open.click();
     await menu.getByRole("button",{name:"预览 A4 分页"}).click();
     await page.locator(".mb-pdf-sheet").first().waitFor({timeout:60000});
+    await checkFont(".mb-pdf-bar, .mb-pdf-sheet :is(.ringside-pdf-page,h1,h2,h3,h4,td)");
     assert.equal(await page.locator(".mb-pdf-sheet :is(#reportActions,.export-options,.mb-coach-tools,.report-icon-button)").count(),0);
     await page.keyboard.press("Escape");
     await page.locator(".mb-pdf-preview").waitFor({state:"hidden"});
@@ -102,7 +119,9 @@ async function main() {
     await page.waitForFunction(()=>window.App?.ready);await page.evaluate(async()=>{await App.ready;await App.showReport(false);});
     await open.click();await checkMenu();
     await checkSections();
+    await checkFont("#reportView, #reportView :is(h1,h2,h3,h4,td,svg text,button,select)");
     await page.emulateMedia({media:"print"});
+    await checkFont("#reportView, #reportView :is(h1,h2,h3,h4,td,svg text)");
     assert.deepEqual(await page.locator("#reportActions,.mb-coach-tools,.report-icon-button,.lvp-controls").evaluateAll(nodes=>
       nodes.filter(n=>n.getClientRects().length).map(n=>n.id||n.className)),[]);
     assert.deepEqual(errors,[]);

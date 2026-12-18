@@ -6,6 +6,7 @@ const fs = require("node:fs"), path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("./helpers/playwright.cjs");
 const {createFixture} = require("./helpers/longitudinal-fixture.cjs");
+const applyReportTheme = require("./helpers/report-v2292-theme.cjs");
 const root = path.resolve(__dirname, "..");
 
 async function seed(page) {
@@ -93,6 +94,7 @@ async function run(browser,file,old,checkDetails=false){
   const page=await browser.newPage({viewport:{width:1440,height:1800},locale:"zh-CN"});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(pathToFileURL(path.resolve(file)).href);
+  if(old) await applyReportTheme(page);
   const team=await seed(page);
   // The asynchronous save toast floats over the report but is not part of it.
   // The independently tested toolbar above the summary is 13px shorter in

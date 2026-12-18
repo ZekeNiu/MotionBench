@@ -27,7 +27,7 @@ function harness({ actualPersist = false } = {}) {
     M:{sanitizeHTML:value=>value, textToHTML:value=>"<p>"+value+"</p>", htmlToText:value=>value.replace(/<[^>]*>/g,""), fingerprint:record=>record.basis, capabilityDirectionsBasis:record=>record.basis, stats:()=>({raw:{eur:null},validTests:new Set(["synthetic-test"])})},
     N:value=>value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? null : Number(value),
     RingsideEvaluation:{resolve:record=>record}, RingsideInterventions:{systemPrompt:"test prompt",validateAI:text=>text}, RingsidePDF:{measureNarrative:()=>1},
-    document:{fonts:{ready:Promise.resolve()},body:{style:{}},querySelector:()=>null}, matchMedia:()=>({matches:false}),ui:{sidebarCollapsed:false},
+    document:{fonts:{ready:Promise.resolve()},body:{style:{},classList:{contains:()=>false}},querySelector:()=>null}, matchMedia:()=>({matches:false}),ui:{sidebarCollapsed:false},
     job:null,jobSequence:0,pendingAI:null,model:"synthetic", configuredAI:async()=>({model:"synthetic"}),
     saveEditor:()=>{},isNarrativeView:()=>false,renderNarrativeStatus:()=>{},focusContentTitle:()=>{},openSettings:()=>{},safeAIError:error=>error.message,
     persist:()=>{calls.push(["persist",selected]);return Promise.resolve(true);},changed:()=>calls.push(["changed",selected]),
@@ -48,7 +48,7 @@ function harness({ actualPersist = false } = {}) {
   c.facts = () => c.reports.active() ? c.reports.facts() : {kind:"personal"};
   const snapshot = app.slice(app.indexOf("  const snapshot = () =>"), app.indexOf("  function effectiveRecord("));
   vm.runInContext(snapshot + appFunction("effectiveRecord", "upgradeDemo") + appFunction("currentMatches", "sampleRecord") +
-    appFunction("updateEditor", "format") + appFunction("preview", "showAIDraft") + appFunction("applyAI", "safeAIError") + appFunction("aiMessages", "copyAIFacts") +
+    appFunction("usesDrawer", "updateNavigationLayout") + appFunction("updateEditor", "format") + appFunction("preview", "showAIDraft") + appFunction("applyAI", "safeAIError") + appFunction("aiMessages", "copyAIFacts") +
     "globalThis.API={snapshot,currentMatches,updateEditor,applyAI,ai,recordBasis,capabilityDirectionsBasis};", c);
   if (actualPersist) { c.library=null;c.repository=null;vm.runInContext(appFunction("persist","persistSessionRecord"), c); }
   return {c,documents,calls,node,select:kind=>{selected=kind;},draft:text=>({text,html:"<p>"+text+"</p>",origin:"AI",...c.API.snapshot(),capabilityDirectionsBasis:c.API.capabilityDirectionsBasis()})};

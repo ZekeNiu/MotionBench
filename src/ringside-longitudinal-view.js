@@ -5,7 +5,7 @@
   const coordinate = value => Number(value).toFixed(2);
   const theme = root.RingsideReportAppearance?.theme;
   const C = { ink:theme?.ink||"#263747", grid:theme?.grid||"#dbe2e8", muted:theme?.muted||"#667684", blue:theme?.accent||"#7895ad", green:theme?.rsi||"#176b68", red:"#bd514b", amber:"#ac7a21" };
-  const FONT = "Microsoft YaHei,Segoe UI,sans-serif";
+  const FONT = root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif";
   const text = (x,y,value,attrs="") => `<text x="${coordinate(x)}" y="${coordinate(y)}" font-family="${FONT}" font-size="11" fill="${C.ink}" ${attrs}>${E(value)}</text>`;
   const line = (x1,y1,x2,y2,attrs="") => `<line x1="${coordinate(x1)}" y1="${coordinate(y1)}" x2="${coordinate(x2)}" y2="${coordinate(y2)}" stroke="${C.grid}" ${attrs}/>`;
   const dot = (x,y,color,tip,r=3.7,attrs="") => `<circle cx="${coordinate(x)}" cy="${coordinate(y)}" r="${r}" fill="${color}" stroke="white" stroke-width="1.3" ${attrs}><title>${E(tip)}</title></circle>`;

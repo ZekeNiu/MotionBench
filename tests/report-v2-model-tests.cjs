@@ -327,7 +327,7 @@ test("FMS pain region also gates matching isometric and balance prescriptions", 
 const reportCell = (html, id, label) => {
   const row = html.match(new RegExp('<tr data-row-id="' + id + '"[^>]*>([\\s\\S]*?)</tr>'))?.[1];
   assert.ok(row, 'missing row ' + id);
-  return row.match(new RegExp('<td data-label="' + label + '">([\\s\\S]*?)</td>'))?.[1];
+  return row.match(new RegExp('<td data-label="' + label + '">([\\s\\S]*?)</td>'))?.[1]?.replace(/^<div class="result-cell">([\s\S]*)<\/div>$/, "$1");
 };
 test("isometric empty evaluations and balances are plain dashes while valid sides and pain survive", () => {
   const r = M.defaults(),

@@ -42,10 +42,16 @@ test("each independent parameter fold remains record-controlled in both web and 
   const { r, p } = fixture(); r.views.capabilityExpanded.strength = true;
   for (const print of [false, true]) { const html = R.renderCapabilityAnalysis(R.build(E.resolve(r, p)), { print }); assert.match(html, /data-capability-parameters="strength" open/); assert.doesNotMatch(html, /data-capability-parameters="reactive" open/); }
 });
-test("source and PDF headings retain original non-chart colors and normal sixteen-pixel type", () => {
+test("screen and PDF headings share the approved report ink and normal sixteen-pixel type", () => {
   const css = fs.readFileSync(path.join(root, "src/ringside-report-refinement.css"), "utf8"), pdf = fs.readFileSync(path.join(root, "src/ringside-pdf.js"), "utf8");
-  assert.match(css, /\.quality-heading \{[^}]*background:#f7f9fc/); assert.match(css, /\.quality-heading h3 \{[^}]*font-size:16px[^}]*color:#45546a/);
-  assert.match(pdf, /\.quality-heading h3\{[^}]*font-size:16px!important[^}]*color:#45546a!important/);
+  const theme = fs.readFileSync(path.join(root, "src/ringside.css"), "utf8");
+  const report = fs.readFileSync(path.join(root, "src/report-polish.css"), "utf8");
+  assert.match(theme, /:root\s*\{[^}]*--ink:\s*#20272e;/);
+  assert.match(css, /\.quality-heading \{[^}]*background:#f7f9fc/);
+  assert.match(css, /\.quality-heading h3 \{[^}]*font-size:16px/);
+  assert.match(report, /#reportView [^{]*\.quality-heading h3\)\s*\{[^}]*color:\s*var\(--ink\)/);
+  assert.match(pdf, /\.ringside-pdf-document\{[^}]*--ink:#20272e;/);
+  assert.match(pdf, /\.quality-heading h3\{[^}]*font-size:16px!important[^}]*color:var\(--ink\)!important/);
   assert.doesNotMatch(css, /ability-score-details|abilityScoreDetails/);
 });
 test("report scoring and heading rendering do not change the raw data stable IDs or manual narrative", () => {

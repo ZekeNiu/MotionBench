@@ -154,7 +154,7 @@ const snapshotStart = appSource.indexOf("  const snapshot = () =>"), snapshotEnd
 const transitions = [], requests = [], nodes = {};
 const element = id => nodes[id] ||= { textContent:"",innerHTML:"",innerText:"",className:"",classList:{ remove(){} },style:{},setAttribute(){},inert:false };
 Object.assign(c, { AbortController, state: fixture(), library:{ evaluationProfiles:[] }, job:null,jobSequence:0,pendingAI:null,
-  model:"synthetic-model", ui:{ mode:"report", sidebarCollapsed:false }, entryTab:"narrative", key:"", document:{ getElementById:()=>null, fonts:{ready:Promise.resolve()},activeElement:null,body:{style:{}},querySelector:()=>null },
+  model:"synthetic-model", ui:{ mode:"report", sidebarCollapsed:false }, entryTab:"narrative", key:"", document:{ getElementById:()=>null, fonts:{ready:Promise.resolve()},activeElement:null,body:{style:{},classList:{contains:()=>false}},querySelector:()=>null },
   $:element, now:()=>"2026-10-10T12:00:00.000Z", persist:()=>{c.persisted++;}, persisted:0,
   configuredAI:async()=>({ model:"synthetic-model" }),saveEditor:()=>{},openSettings:()=>{},
   isNarrativeView:()=>true,isAIView:()=>true,renderAIStatus:()=>{},focusContentTitle:()=>{},
@@ -167,7 +167,7 @@ Object.assign(c, { AbortController, state: fixture(), library:{ evaluationProfil
 c.RingsidePDF = { measureNarrative:()=>{c.measurements++;return 1;} }; c.measurements=0;
 vm.runInContext(appSource.slice(snapshotStart,snapshotEnd) + appFunction("currentMatches","sampleRecord") +
   appFunction("renderNarrativeStatus","saveEditor") + appFunction("updateEditor","format") +
-  appFunction("preview","safeAIError") + appFunction("reviewAIDraft","baseURL") + appFunction("aiMessages","copyAIFacts") +
+  appFunction("usesDrawer","updateNavigationLayout") + appFunction("preview","safeAIError") + appFunction("reviewAIDraft","baseURL") + appFunction("aiMessages","copyAIFacts") +
   "const AI={ai,preview,showAIDraft,applyAI,reviewAIDraft,renderNarrativeStatus,updateEditor,currentMatches,snapshot,capabilityDirectionsBasis};", c);
 const AI = vm.runInContext("AI", c), response = { choices:[{message:{content:"合成测试：根据选中的能力指标安排训练，并在下一周期复测。"},finish_reason:"stop"}] };
 function deferred() { let resolve; const promise = new Promise(done => {resolve=done;});return {promise,resolve}; }

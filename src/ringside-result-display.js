@@ -172,7 +172,7 @@
     const { height, top, bottom, right, left, low, high, ticks, tickLabels, unit } = measured, color = colors.neutral;
     width = measured.width;
     const x = i => left + (right - left) * i / (spec.points.length - 1), y = value => bottom - (value - low) / (high - low) * (bottom - top), coord = n => Number(n.toFixed(2));
-    const text = (x, y, label, anchor = "middle") => `<text x="${coord(x)}" y="${coord(y)}" text-anchor="${anchor}" font-family="Microsoft YaHei,Segoe UI,sans-serif" font-size="9" fill="#667684">${escape(label)}</text>`;
+    const text = (x, y, label, anchor = "middle") => `<text x="${coord(x)}" y="${coord(y)}" text-anchor="${anchor}" font-family="${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}" font-size="9" fill="#667684">${escape(label)}</text>`;
     const referenceSlots = spec.reference ? [{ reference: spec.reference, start: left, end: right, scope: "shared" }] : (spec.references || []).map((reference, index) => ({ reference, index, scope: "period",
       start: index ? (x(index - 1) + x(index)) / 2 : left, end: index < spec.points.length - 1 ? (x(index) + x(index + 1)) / 2 : right })).filter(slot => slot.reference);
     // A changed standard belongs only to its own test-date slot. Both screen

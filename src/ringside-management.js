@@ -12,10 +12,43 @@
   const classifications=()=>classificationEditor ||= root.RingsideClassificationUI.create({library:lib,commit});
   const pathKey=value=>encodeURIComponent(value).replace(/\./g,"%2E");
   const freshFilters=()=>({q:"",group:"",sport:"",status:"active",from:"",to:"",test:"",page:1,sort:"recent",athleteId:"",advanced:false});
-  const filter=()=>filters[current] ||= freshFilters();
+  const savedReportsActive=()=>current==="records"&&recordsTab==="reports";
+  const filter=()=>filters[savedReportsActive()?"reports":current] ||= freshFilters();
+  const pageSize=30;
   const athleteView=()=>current==="athletes"||current==="teams";
   const commit=mutator=>App.commitLibraryChange(mutator);
-  function more(content,label="更多"){return `<details class="management-more"><summary>${esc(label)}</summary><div class="management-more-menu">${content}</div></details>`;}
+  const iconPaths={
+    search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+    filter:'<path d="M3 5h10m4 0h4M3 12h4m4 0h10M3 19h8m4 0h6"/><circle cx="15" cy="5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="19" r="2"/>',
+    edit:'<path d="M4 16.5 16 4.4a2.5 2.5 0 0 1 3.6 3.5L7.5 20l-4.5 1zM14 6.5l3.5 3.5"/>',
+    more:'<path d="M4 12h.01M12 12h.01M20 12h.01" stroke-width="3"/>',
+    next:'<path d="m9 6 6 6-6 6"/>',
+    previous:'<path d="m15 6-6 6 6 6"/>',
+    down:'<path d="m6 9 6 6 6-6"/>',
+    recent:'<path d="M12 3v18m-7-7 7 7 7-7"/>',
+    oldest:'<path d="M12 21V3m-7 7 7-7 7 7"/>'
+  };
+  const icon=name=>`<svg class="manager-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]}</svg>`;
+  function more(content,label="更多"){
+    const compact=label==="更多";
+    return `<details class="management-more${compact?" compact":""}"><summary${compact?' title="更多操作" aria-label="更多操作"':""}>${compact?icon("more"):esc(label)}</summary><div class="management-more-menu">${content}</div></details>`;
+  }
+  function searchField(label){
+    return `<label class="field manager-search">${icon("search")}<input type="search" aria-label="${esc(label)}" data-manager-filter="q" value="${esc(filter().q)}" placeholder="${esc(label)}"></label>`;
+  }
+  function quickSelect(label,key,options){
+    return `<label class="field manager-select"><select data-manager-filter="${key}" aria-label="${label}">${options}</select>${icon("down")}</label>`;
+  }
+  function pageSlice(rows){
+    const f=filter(),pages=Math.max(1,Math.ceil(rows.length/pageSize));
+    f.page=Math.min(pages,Math.max(1,f.page));
+    const prev=button(icon("previous"),"page",String(f.page-1),`title="上一页" aria-label="上一页" ${f.page===1?"disabled":""}`);
+    const next=button(icon("next"),"page",String(f.page+1),`title="下一页" aria-label="下一页" ${f.page===pages?"disabled":""}`);
+    return {
+      page:rows.slice((f.page-1)*pageSize,f.page*pageSize),
+      pagination:`<nav class="management-pagination" aria-label="分页"><span aria-live="polite">共 ${rows.length} ${athleteView()?"人":"条"}</span><div class="row">${prev}<span>${f.page} / ${pages}</span>${next}</div></nav>`
+    };
+  }
   function stateActions(state,id=""){return state==="trash"?button("恢复","restore",id)+button("永久删除","purge",id):(state==="archived"?button("恢复在用","unarchive",id):button("归档","archive",id))+button("移入回收站","trash",id);}
   function button(label,action,id="",extra="") { return `<button type="button" class="btn small" data-manager-action="${action}" data-id="${esc(id)}" ${extra}>${label}</button>`; }
   const option=(value,label,selected)=>`<option value="${esc(value)}" ${value===selected?"selected":""}>${esc(label)}</option>`;
@@ -49,11 +82,22 @@
     finally { if(sequence===reportsSequence){reportsLoading=false;if(current==="records"&&recordsTab==="reports")render();} }
   }
   function recordLists() {
-    const tabs='<nav class="profile-tabs" aria-label="测试记录页面">'+[["records","测试记录"],["reports","已保存报告"]].map(([id,label])=>button(label,"records-tab",id,recordsTab===id?'aria-current="page"':'')).join("")+'</nav>';
+    const tabs='<nav class="profile-tabs records-tabs" aria-label="测试记录页面">'+[["records","测试记录"],["reports","已保存报告"]].map(([id,label])=>{
+      const tab=button(label,"records-tab",id,recordsTab===id?'aria-current="page"':'');
+      return recordsTab===id?`<h1>${tab}</h1>`:tab;
+    }).join("")+'</nav>';
     if(recordsTab!=="reports")return tabs+lists();
     if(reportsLoading)return tabs+'<p class="note" role="status">正在读取已保存报告…</p>';
     if(reportsError)return tabs+'<p class="field-error" role="alert">'+esc(reportsError)+'</p>'+button("重新读取","reports-refresh");
-    return tabs+(savedReports.map(report=>'<article class="management-catalog-item" data-saved-report="'+esc(report.id)+'"><div><h2>'+esc(report.title||"横向比较报告")+'</h2><p class="note">'+esc([report.subtitle,String(report.updated||"").slice(0,10)].filter(Boolean).join(" · "))+'</p></div><div class="row">'+button("打开报告","saved-report-open",report.id)+more(button("删除报告","saved-report-delete",report.id))+'</div></article>').join("")||'<p class="empty">暂无已保存报告。</p>');
+    const query=filter().q.trim().toLocaleLowerCase();
+    const rows=savedReports.filter(report=>!query||[report.title||"横向比较报告",report.subtitle].join(" ").toLocaleLowerCase().includes(query));
+    const {page,pagination}=pageSlice(rows);
+    const reports=page.map(report=>`<article class="management-catalog-item" data-saved-report="${esc(report.id)}">
+      <div><h2>${esc(report.title||"横向比较报告")}</h2>${report.subtitle?`<p class="note">${esc(report.subtitle)}</p>`:""}</div>
+      <time title="更新日期">${esc(String(report.updated||"").slice(0,10))}</time>
+      <div class="row">${button("打开报告","saved-report-open",report.id)}${more(button("删除报告","saved-report-delete",report.id))}</div>
+    </article>`).join("");
+    return tabs+searchField("搜索报告名称或副标题")+(reports||`<p class="empty">${query?"没有符合条件的报告。":"暂无已保存报告。"}</p>`)+pagination;
   }
   function visibleStatus(item,owner) {return item.deletedAt||owner?.deletedAt?"trash":item.archived||owner?.archived?"archived":"active";}
   function allRows() {
@@ -61,28 +105,98 @@
     if(athleteView()) rows=lib().athletes.map(a=>({id:a.id,athlete:a,item:a}));
     else rows=lib().athletes.flatMap(a=>a.records.map(r=>({id:r.recordId,athlete:a,item:r})));
     const q=f.q.trim().toLocaleLowerCase();
-    rows=rows.filter(({athlete:a,item:r})=>(f.status==="all"?visibleStatus(r,a)!=="trash":visibleStatus(r,a)===f.status)&&(!f.athleteId||a.id===f.athleteId)&&(!(current==="teams"?f.teamId:f.group)||a.groupId===(current==="teams"?f.teamId:f.group))&&(!f.sport||sportKey(a.profile)===f.sport)&&(!q||[a.name,sportInfo(a.profile).sportName,r.title,r.athlete?.date,a.id].join(" ").toLocaleLowerCase().includes(q))&&(!f.from||(r.athlete?.date||"")>=f.from)&&(!f.to||(r.athlete?.date||"")<=f.to)&&(!f.test||r.enabled?.[f.test])&&(!f.evaluationProfileId||r.evaluationProfileId===f.evaluationProfileId));
-    rows.sort((a,b)=>f.sort==="name"?a.athlete.name.localeCompare(b.athlete.name,"zh-CN")||a.id.localeCompare(b.id):(b.item.athlete?.date||b.item.updated||"").localeCompare(a.item.athlete?.date||a.item.updated||"")||a.id.localeCompare(b.id));
+    rows=rows.filter(({athlete:a,item:r})=>(f.status==="all"?visibleStatus(r,a)!=="trash":visibleStatus(r,a)===f.status)&&(!f.athleteId||a.id===f.athleteId)&&(!(current==="teams"?f.teamId:f.group)||a.groupId===(current==="teams"?f.teamId:f.group))&&(!f.sport||sportKey(a.profile)===f.sport)&&(!q||[a.name,sportInfo(a.profile).sportName,r.title||(!athleteView()?testLabel(r):""),r.athlete?.date,a.id].join(" ").toLocaleLowerCase().includes(q))&&(!f.from||(r.athlete?.date||"")>=f.from)&&(!f.to||(r.athlete?.date||"")<=f.to)&&(!f.test||r.enabled?.[f.test])&&(!f.evaluationProfileId||r.evaluationProfileId===f.evaluationProfileId));
+    rows.sort((a,b)=>{
+      if(f.sort==="name")return a.athlete.name.localeCompare(b.athlete.name,"zh-CN")||a.id.localeCompare(b.id);
+      const byDate=(b.item.athlete?.date||b.item.updated||"").localeCompare(a.item.athlete?.date||a.item.updated||"");
+      return (f.sort==="oldest"?-byDate:byDate)||a.id.localeCompare(b.id);
+    });
     return rows;
   }
   function toolbar() {
     const f=filter(),sports=[...new Map(lib().athletes.map(a=>[sportKey(a.profile),sportInfo(a.profile).sportName]).filter(([key])=>key)).entries()].sort((a,b)=>a[1].localeCompare(b[1],"zh-CN")||a[0].localeCompare(b[0])),records=!athleteView();
     const scope=f.athleteId?lib().athletes.find(a=>a.id===f.athleteId):null,scopeTitle=scope?scope.name+(records?"的测试记录":"的资料"):f.evaluationProfileId?"关联方案："+profileName(f.evaluationProfileId):"";
     const count=[f.sport,f.from,f.to,f.test,f.evaluationProfileId,f.sort!=="recent"].filter(Boolean).length;
-    return (scopeTitle?`<div class="management-scope"><span>${esc(scopeTitle)}</span>${button(records?"查看全部记录":"查看全部运动员","clear-scope")}${button(f.originTab==="teams"?"返回队伍成员":f.originTab==="profiles"?"返回评价方案":f.originTab==="records"?"返回测试记录":"返回运动员列表","scope-back")}</div>`:"")+`<div class="manager-filter-shell"><div class="management-filters management-primary-filters">${field("搜索",`<input type="search" data-manager-filter="q" value="${esc(f.q)}" placeholder="姓名、编号${records?"或测试名称":"或专项"}">`)}${current!=="teams"?field("队伍",`<select data-manager-filter="group">${option("","全部队伍",f.group)}${lib().groups.map(g=>option(g.id,g.name,f.group)).join("")}</select>`):""}${field("状态",`<select data-manager-filter="status">${[["active","在用"],["archived","已归档"],["trash","回收站"],["all","全部未删除"]].map(([v,n])=>option(v,n,f.status)).join("")}</select>`)}</div><details class="management-advanced" ${f.advanced?"open":""}><summary>筛选与排序${count?` · 已设置 ${count} 项`:""}</summary><div class="management-filters">${field("专项",`<select data-manager-filter="sport">${option("","全部专项",f.sport)}${sports.map(([key,name])=>option(key,sports.filter(([,label])=>label===name).length>1?name+" · "+key.slice(-6):name,f.sport)).join("")}</select>`)}${field("排序",`<select data-manager-filter="sort">${option("recent","最近优先",f.sort)}${option("name","姓名顺序",f.sort)}</select>`)}${records?field("起始日期",`<input type="date" data-manager-filter="from" value="${esc(f.from)}">`)+field("结束日期",`<input type="date" data-manager-filter="to" value="${esc(f.to)}">`)+field("测试项目",`<select data-manager-filter="test">${option("","全部项目",f.test)}${lib().catalog.tests.map(t=>option(t.id,t.name,f.test)).join("")}</select>`):""}</div>${button("清除筛选","clear-filters")}</details></div>`;
+    const scopeBar=scopeTitle?`<div class="management-scope"><span>${esc(scopeTitle)}</span>${button(records?"查看全部记录":"查看全部运动员","clear-scope")}${button(f.originTab==="teams"?"返回队伍成员":f.originTab==="profiles"?"返回评价方案":f.originTab==="records"?"返回测试记录":"返回运动员列表","scope-back")}</div>`:"";
+    const group=current==="teams"?"":quickSelect("队伍","group",option("","全部队伍",f.group)+lib().groups.map(g=>option(g.id,g.name,f.group)).join(""));
+    const status=quickSelect("状态","status",[["active","在用"],["archived","已归档"],["trash","回收站"],["all","全部未删除"]].map(([v,n])=>option(v,n,f.status)).join(""));
+    return `${scopeBar}<div class="manager-filter-shell">
+      <div class="management-filters management-primary-filters">
+        ${searchField(records?"搜索姓名、编号或测试名称":"搜索姓名、编号或专项")}${group}${status}
+      </div>
+      <details class="management-advanced" ${f.advanced?"open":""}>
+        <summary>${icon("filter")}筛选与排序<span class="filter-count">${count||""}</span></summary>
+        <div class="management-filters">
+          ${field("专项",`<select data-manager-filter="sport">${option("","全部专项",f.sport)}${sports.map(([key,name])=>option(key,sports.filter(([,label])=>label===name).length>1?name+" · "+key.slice(-6):name,f.sport)).join("")}</select>`)}
+          ${field("排序",`<select data-manager-filter="sort">${option("recent","最近优先",f.sort)}${records?option("oldest","最早优先",f.sort):""}${option("name","姓名顺序",f.sort)}</select>`)}
+          ${records?field("起始日期",`<input type="date" data-manager-filter="from" value="${esc(f.from)}">`)+field("结束日期",`<input type="date" data-manager-filter="to" value="${esc(f.to)}">`)+field("测试项目",`<select data-manager-filter="test">${option("","全部项目",f.test)}${lib().catalog.tests.map(t=>option(t.id,t.name,f.test)).join("")}</select>`):""}
+          ${button("清除筛选","clear-filters")}
+        </div>
+      </details>
+    </div>`;
+  }
+  function testLabel(record){
+    if(record.title)return record.title;
+    const names=Object.keys(record.enabled||{}).filter(key=>record.enabled[key]).map(key=>lib().catalog.tests.find(t=>t.id===key)?.name||key);
+    return (names.slice(0,3).join("、")+(names.length>3?`等 ${names.length} 项`:""))||"未命名测试";
+  }
+  function rowActions(id,a,state){
+    if(state==="trash"){
+      const restore=!athleteView()&&a.deletedAt?button("恢复所属运动员","owner-manage",a.id):button("恢复","restore",id);
+      return restore+more(button("永久删除","purge",id));
+    }
+    if(athleteView()){
+      const active=state==="active",history=button("测试记录","athlete-records",id);
+      const team=current==="teams"?button("转队","team-transfer",id)+button("移出队伍","team-remove",id):"";
+      return (active?button("新建测试","new-record",id):history)+more(button("资料","edit-athlete",id)+(active?history:"")+team+stateActions(state,id));
+    }
+    const settings=button("名称 / 日期","edit-record",id)+button("更换评价方案","record-profile",id);
+    const cleanup=a.archived?button("恢复所属运动员","owner-manage",a.id)+button("移入回收站","trash",id):stateActions(state,id);
+    return button("查看报告","report",id)+button(icon("edit"),"entry",id,'title="录入 / 编辑" aria-label="录入 / 编辑"')+more(settings+cleanup);
   }
   function lists() {
-    const rows=allRows(),f=filter(),pages=Math.max(1,Math.ceil(rows.length/30));f.page=Math.min(pages,Math.max(1,f.page));
+    const rows=allRows(),f=filter(),{page,pagination}=pageSlice(rows);
     const allowed=new Set(rows.map(r=>r.id));for(const id of selected)if(!allowed.has(id))selected.delete(id);
-    const page=rows.slice((f.page-1)*30,f.page*30),athletes=athleteView(),selectedRows=rows.filter(r=>selected.has(r.id));
+    const athletes=athleteView(),selectedRows=rows.filter(r=>selected.has(r.id));
     const states=new Set(selectedRows.map(r=>visibleStatus(r.item,r.athlete))),actions=states.has("trash")?button("恢复","restore")+button("永久删除","purge"):(states.has("active")?button("归档","archive"):"")+(states.has("archived")?button("恢复在用","unarchive"):"")+(athletes?button("调整队伍","batch-group"):button("更换评价方案","batch-profile"))+more(button("移入回收站","trash"));
     const selectedOnPage=page.filter(r=>selected.has(r.id)).length;
-    return toolbar()+(selected.size?`<div class="management-batch" role="region" aria-label="已选项目操作"><b>已选 ${selected.size} 项${selected.size!==selectedOnPage?`（本页 ${selectedOnPage} 项）`:""}</b>${button("取消选择","clear-selection")}<div class="row">${athletes&&selectedRows.every(r=>visibleStatus(r.item,r.athlete)==="active")?button("开始测试","batch-new-record"):""}${actions}</div></div>`:"")+`<div class="management-table-wrap"><table class="management-table"><thead><tr><th><label class="management-select-all"><input type="checkbox" id="selectManagementPage" aria-label="选择本页" ${page.length&&page.every(r=>selected.has(r.id))?"checked":""}>本页</label></th><th>运动员</th><th>队伍 / 专项</th><th>${athletes?"历次测试":"日期 / 项目"}</th><th>${athletes?"状态":"评价方案"}</th><th>操作</th></tr></thead><tbody>${page.map(({id,athlete:a,item:r})=>{
-      const state=visibleStatus(r,a),count=a.records.filter(x=>!x.deletedAt).length;
-      const rowActions=state==="trash"?(!athletes&&a.deletedAt?button("恢复所属运动员","owner-manage",a.id):button("恢复","restore",id))+more(button("永久删除","purge",id)):athletes?(state==="active"?button("新建测试","new-record",id):button("测试记录","athlete-records",id))+more(button("资料","edit-athlete",id)+(state==="active"?button("测试记录","athlete-records",id):"")+(current==="teams"?button("转队","team-transfer",id)+button("移出队伍","team-remove",id):"")+stateActions(state,id)):button("查看报告","report",id)+button("录入 / 编辑","entry",id)+more(button("名称 / 日期","edit-record",id)+button("更换评价方案","record-profile",id)+(a.archived?button("恢复所属运动员","owner-manage",a.id)+button("移入回收站","trash",id):stateActions(state,id)));
-      const names=Object.entries(r.enabled||{}).filter(([,v])=>v).map(([k])=>lib().catalog.tests.find(t=>t.id===k)?.name||k);
-      return `<tr data-managed-id="${esc(id)}" ${current==="teams"?`data-team-member="${esc(id)}"`:""}><td data-label="选择"><input type="checkbox" data-manager-select="${esc(id)}" aria-label="选择 ${esc(a.name)} ${esc(r.athlete?.date||"")}" ${selected.has(id)?"checked":""}></td><td data-label="运动员">${athletes?button(esc(a.name),"athlete-records",a.id):`<b>${esc(a.name)}</b>`}<small>${esc(a.id.slice(-8))}</small></td><td data-label="队伍 / 专项">${esc(lib().groups.find(g=>g.id===a.groupId)?.name||"未分组")}<small>${esc(sportInfo(a.profile).sportName||"未填写专项")}</small></td><td data-label="${athletes?"历次测试":"日期 / 项目"}">${athletes?count+" 条":esc(r.athlete.date||"未填日期")+`<small>${esc(r.title||names.slice(0,3).join("、"))}${!r.title&&names.length>3?`等 ${names.length} 项`:""}</small>`}</td><td data-label="${athletes?"状态":"评价方案"}">${athletes?({active:"在用",archived:"已归档",trash:"回收站"}[state]):esc(profileName(r.evaluationProfileId))+(a.deletedAt?'<small>所属运动员在回收站</small>':a.archived?'<small>所属运动员已归档</small>':"" )}</td><td data-label="操作"><div class="row">${rowActions}</div></td></tr>`;
-    }).join("")||'<tr><td colspan="6" class="empty">没有符合条件的资料。</td></tr>'}</tbody></table></div><div class="management-pagination"><span>${rows.length} 项 · 每页 30 项</span><div class="row">${button("上一页","page",String(f.page-1),f.page<=1?"disabled":"")}<span>${f.page} / ${pages}</span>${button("下一页","page",String(f.page+1),f.page>=pages?"disabled":"")}</div></div>`;
+    const batch=selected.size?`<div class="management-batch" role="region" aria-label="已选项目操作">
+      <b>已选 ${selected.size} 项${selected.size!==selectedOnPage?`（本页 ${selectedOnPage} 项）`:""}</b>${button("取消选择","clear-selection")}
+      <div class="row">${athletes&&selectedRows.every(r=>visibleStatus(r.item,r.athlete)==="active")?button("开始测试","batch-new-record"):""}${actions}</div>
+    </div>`:"";
+    const checked=selectedOnPage===page.length?"checked":selectedOnPage?"data-partial":"";
+    const checkbox=`<label class="management-select-all" title="选择本页"><input type="checkbox" id="selectManagementPage" aria-label="选择本页" ${page.length?checked:"disabled"}><span>选择本页</span></label>`;
+    const direction=({recent:"descending",oldest:"ascending"})[f.sort]||"none";
+    const sortTitle=f.sort==="recent"?"按日期从早到晚排序":"按日期从晚到早排序";
+    const dateHeader=`<th aria-sort="${direction}">${button("测试日期"+(direction==="none"?"":icon(f.sort)),"sort-date","",`title="${sortTitle}"`)}</th>`;
+    const names=new Map();
+    for(const {name} of lib().athletes)names.set(name,(names.get(name)||0)+1);
+    const body=page.map(({id,athlete:a,item:r})=>{
+      const state=visibleStatus(r,a),date=r.athlete?.date||"未填日期",number=esc(a.id.slice(-8));
+      const name=athletes?button(esc(a.name),"athlete-records",a.id):esc(a.name);
+      const showNumber=names.get(a.name)>1||f.q.trim()&&a.id.toLocaleLowerCase().includes(f.q.trim().toLocaleLowerCase());
+      const team=lib().groups.find(g=>g.id===a.groupId)?.name||"未分组",sport=sportInfo(a.profile).sportName||"未填写专项";
+      const cells=athletes
+        ?`<td data-label="历次测试">${a.records.filter(x=>!x.deletedAt).length} 条</td>
+          <td data-label="状态">${({active:"在用",archived:"已归档",trash:"回收站"})[state]}</td>`
+        :`<td data-label="测试日期">${esc(date)}</td>
+          <td data-label="测试名称">${esc(testLabel(r))}</td>
+          <td data-label="评价方案">${esc(profileName(r.evaluationProfileId))}${a.deletedAt?'<small>所属运动员在回收站</small>':""}</td>`;
+      return `<tr data-managed-id="${esc(id)}" ${current==="teams"?`data-team-member="${esc(id)}"`:""}>
+        <td data-label="选择"><label class="management-row-check"><input type="checkbox" data-manager-select="${esc(id)}" aria-label="选择 ${esc(a.name)} ${showNumber?number:""} ${athletes?"":esc(date)}" ${selected.has(id)?"checked":""}></label></td>
+        <td data-label="运动员" title="编号 ${number}">${name}${showNumber?`<small>${number}</small>`:""}</td>
+        <td data-label="队伍 / 专项">${esc(team)} / ${esc(sport)}</td>
+        ${cells}
+        <td data-label="操作"><div class="row">${rowActions(id,a,state)}</div></td>
+      </tr>`;
+    }).join("");
+    return `${toolbar()}${batch}<div class="management-table-wrap management-directory">
+      <table class="management-table" aria-label="${athletes?"运动员名单":"测试记录"}">
+        <thead><tr><th>${checkbox}</th><th>运动员</th><th>队伍 / 专项</th>
+          ${athletes?"<th>历次测试</th><th>状态</th>":dateHeader+"<th>测试名称</th><th>评价方案</th>"}<th>操作</th></tr></thead>
+        <tbody>${body||`<tr><td colspan="${athletes?6:7}" class="empty">没有符合条件的资料。</td></tr>`}</tbody>
+      </table>
+    </div>${pagination}`;
   }
   function teams() {
     const f=filter(),q=f.q.trim().toLocaleLowerCase(),team=lib().groups.find(g=>g.id===f.teamId);
@@ -90,7 +204,7 @@
       const members=lib().athletes.filter(a=>a.groupId===team.id&&!a.deletedAt);
       return `<div class="management-team-heading"><div>${button("返回队伍列表","team-close")}<h2>${esc(team.name)}</h2><p class="note">${members.filter(a=>!a.archived).length} 名在用运动员 · ${members.filter(a=>a.archived).length} 名已归档</p></div><div class="row">${button("添加成员","team-add",team.id)}${more(button("新建运动员并加入","team-new-athlete",team.id)+button("改名","group-edit",team.id)+button("删除队伍","group-delete",team.id))}</div></div>${lists()}`;
     }
-    return field("搜索队伍",`<input type="search" data-manager-filter="q" value="${esc(f.q)}" placeholder="队伍名称">`)+(lib().groups.filter(g=>!q||g.name.toLocaleLowerCase().includes(q)).map(g=>{
+    return searchField("搜索队伍名称")+(lib().groups.filter(g=>!q||g.name.toLocaleLowerCase().includes(q)).map(g=>{
       const members=lib().athletes.filter(a=>a.groupId===g.id&&!a.deletedAt);
       return `<article class="management-catalog-item" data-team-id="${esc(g.id)}"><div><h3>${esc(g.name)}</h3><p class="note">${members.filter(a=>!a.archived).length} 名在用运动员 · ${members.filter(a=>a.archived).length} 名已归档</p></div><div class="row">${button("成员名单","team-open",g.id)}${more(button("添加成员","team-add",g.id)+button("改名","group-edit",g.id)+button("删除队伍","group-delete",g.id))}</div></article>`;
     }).join("")||'<p class="empty">暂无符合条件的队伍。</p>');
@@ -107,7 +221,7 @@
       return `<div class="test-plan-editor"><div class="form-grid">${field("方案名称",`<input id="testPlanName" maxlength="100" value="${esc(planDraft.name)}">`)}${field("推荐评价方案",`<select id="testPlanProfile">${profileOptions(planDraft.defaultEvaluationProfileId,true)}</select>`)}</div>${field("方案说明（可选）",`<textarea id="testPlanDescription" maxlength="${M.TEST_PLAN_DESCRIPTION_MAX}" rows="3">${esc(planDraft.description||"")}</textarea>`)}<h2>选择测试项目</h2><div id="testPlanPicker">${root.RingsidePicker.render(planPickerOptions())}</div><div class="form-grid" id="testPlanCalculationBindings">${root.RingsideCalculations?.bindingEditor(lib().catalog,planDraft)||""}</div><p id="testPlanError" class="field-error" role="alert"></p><div class="row">${button("保存测试方案","plan-save")}${button("取消","plan-close")}</div></div>`;
     }
     const q=filter().q.trim().toLocaleLowerCase(),plans=(lib().testPlans||[]).filter(p=>!q||p.name.toLocaleLowerCase().includes(q));
-    return field("搜索测试方案",`<input type="search" data-manager-filter="q" value="${esc(filter().q)}" placeholder="方案名称">`)+(plans.map(p=>`<article class="management-catalog-item" data-test-plan="${esc(p.id)}"><div><h3>${esc(p.name)} ${p.disabled?'<span class="pill">已停用</span>':""}</h3>${p.description?`<p class="note" data-test-plan-description>${esc(p.description).replace(/\n/g,"<br>")}</p>`:""}<p class="note">默认评价：${esc(profileName(p.defaultEvaluationProfileId))}</p></div><div class="row">${button("编辑","plan-edit",p.id)}${button("复制","plan-copy",p.id)}${button(p.disabled?"启用":"停用","plan-toggle",p.id)}${button("删除","plan-delete",p.id)}</div></article>`).join("")||'<p class="empty">暂无测试方案。保存常用项目组合，录入时即可复用。</p>');
+    return searchField("搜索测试方案")+(plans.map(p=>`<article class="management-catalog-item" data-test-plan="${esc(p.id)}"><div><h3>${esc(p.name)} ${p.disabled?'<span class="pill">已停用</span>':""}</h3>${p.description?`<p class="note" data-test-plan-description>${esc(p.description).replace(/\n/g,"<br>")}</p>`:""}<p class="note">默认评价：${esc(profileName(p.defaultEvaluationProfileId))}</p></div><div class="row">${button("编辑","plan-edit",p.id)}${more(button("复制","plan-copy",p.id)+button(p.disabled?"启用":"停用","plan-toggle",p.id)+button("删除","plan-delete",p.id))}</div></article>`).join("")||'<p class="empty">暂无符合条件的测试方案。</p>');
   }
   function catalogNotices() {
     const conflicts=lib().catalog.conflicts.map((c,i)=>c.resolved?"":`<section class="notice" data-catalog-conflict="${esc(c.testId)}"><h3>${esc(c.name)} · 待确认目录版本</h3><p>已有记录保留测量定义。请选择供后续新测试使用的版本。</p>${c.variants.map((v,j)=>`<div class="reference-row"><span>${esc(v.source||"导入版本")} · ${esc(v.test.name)}<small>${esc(v.protocol)} · ${esc(v.definitions.map(d=>T.metricName(d)+" ("+d.unit+")").join("、"))}</small></span>${button("采用此版本","catalog-resolve",i+":"+j)}</div>`).join("")}</section>`).join("");
@@ -183,7 +297,11 @@
     for(const t of projects){const key=t.primaryAbility||"unclassified";if(!abilities.some(g=>g.key===key))abilities.push({key,name:t.primaryAbility?T.abilityLabel(lib().catalog,t.primaryAbility):"未分类",synthetic:true});}
     const project=projects.find(t=>t.id===f.test),status=f.catalogStatus||"active";
     const filtered=projects.filter(t=>(!f.ability||(t.primaryAbility||"unclassified")===f.ability)&&(status==="all"||status==="disabled"?status==="all"||t.disabled:status==="conflict"?lib().catalog.conflicts.some(c=>c.testId===t.id&&!c.resolved):!t.disabled)&&(!q||[t.name,T.abilityLabel(lib().catalog,t.primaryAbility),...t.definitions.map(T.metricName)].join(" ").toLocaleLowerCase().includes(q)));
-    const search=`<div class="management-filters catalog-filters">${field("查找项目或指标",`<input type="search" data-manager-filter="q" value="${esc(f.q)}" placeholder="名称或指标">`)}${field("能力分类",`<select data-manager-filter="ability">${option("","全部能力",f.ability)}${abilities.map(g=>option(g.key,g.name,f.ability)).join("")}${option("training-analysis",T.analysisLabel,f.ability)}</select>`)}${field("项目状态",`<select data-manager-filter="catalogStatus">${[["active","在用"],["disabled","已停用"],["conflict","待确认"],["all","全部"]].map(([v,n])=>option(v,n,status)).join("")}</select>`)}</div>`;
+    const search=`<div class="management-filters catalog-filters">
+      ${searchField("搜索项目或指标")}
+      ${quickSelect("能力分类","ability",option("","全部能力",f.ability)+abilities.map(g=>option(g.key,g.name,f.ability)).join("")+option("training-analysis",T.analysisLabel,f.ability))}
+      ${quickSelect("项目状态","catalogStatus",[["active","在用"],["disabled","已停用"],["conflict","待确认"],["all","全部"]].map(([v,n])=>option(v,n,status)).join(""))}
+    </div>`;
     if(f.ability==="training-analysis")return catalogNotices()+search+derivedLibrary(q);
     const index=abilities.map(g=>{const items=filtered.filter(t=>(t.primaryAbility||"unclassified")===g.key);if(!items.length)return "";return `<section class="catalog-index-group" data-metric-ability="${esc(g.key)}"><div class="catalog-index-heading"><h2>${esc(g.name)}</h2>${g.synthetic?"":more(button("改名","ability-edit",g.key)+button("上移","ability-up",g.key)+button("下移","ability-down",g.key),"分类")}</div>${items.map(t=>{const hits=q?t.definitions.filter(d=>T.metricName(d).toLocaleLowerCase().includes(q)):[],conflict=lib().catalog.conflicts.some(c=>c.testId===t.id&&!c.resolved);return `<article class="catalog-index-item" data-metric-project="${esc(t.id)}">${button(`${esc(t.name)}<small>${t.definitions.length} 个结果指标 · ${conflict?"待确认":t.disabled?"已停用":"在用"}</small>`,"catalog-open",t.id,t.id===f.test?'aria-current="true"':"")}${hits.length?`<div class="catalog-search-hits">${hits.map(d=>button(`${esc(T.metricName(d))} · ${esc(d.unit||"无单位")}`,"catalog-metric",encodeURIComponent(t.id)+"/"+encodeURIComponent(d.id),d.id===f.metricId?'aria-current="true"':"")).join("")}</div>`:""}</article>`;}).join("")}</section>`;}).join("")||'<p class="empty">没有符合条件的项目。</p>';
     let detail='<div class="catalog-detail-empty"><h2>项目与指标</h2><p>选择一个项目，查看测量方法、录入内容和结果指标。</p></div>';
@@ -242,11 +360,11 @@
   function profiles() {
     if(editor)return profileEditor();
     const q=filter().q.trim().toLocaleLowerCase();
-    return (profileOrigin?`<div class="management-scope">${button("返回项目与指标库","profile-origin")}</div>`:"")+field("搜索评价方案",`<input type="search" data-manager-filter="q" value="${esc(filter().q)}" placeholder="方案名称">`)+lib().evaluationProfiles.filter(p=>!q||p.name.toLocaleLowerCase().includes(q)).map(p=>{
+    return (profileOrigin?`<div class="management-scope">${button("返回项目与指标库","profile-origin")}</div>`:"")+searchField("搜索评价方案")+(lib().evaluationProfiles.filter(p=>!q||p.name.toLocaleLowerCase().includes(q)).map(p=>{
       const count=lib().athletes.reduce((n,a)=>n+a.records.filter(r=>r.evaluationProfileId===p.id).length,0);
       const standards=p.standards||[],enabled=standards.filter(s=>s.enabled!==false),abilityCount=Object.values(p.aggregations||{}).filter(a=>a.method!=="disabled").length;
       return `<article class="management-catalog-item" data-evaluation-profile="${esc(p.id)}"><div><h3>${esc(p.name)} ${p.id===lib().defaultEvaluationProfileId?'<span class="pill">默认</span>':""}${p.disabled?'<span class="pill">已停用</span>':""}</h3><p class="note">版本 ${p.revision} · 关联 ${count} 条记录</p><p class="note">${new Set(enabled.map(s=>s.testId)).size} 个项目 · ${enabled.length} 项启用标准 · ${abilityCount} 个能力配置</p></div><div class="row">${button("编辑","profile-edit",p.id)}${more(button("复制","profile-copy",p.id)+button("设为默认","profile-default",p.id,p.disabled?"disabled":"")+button("关联记录","profile-records",p.id)+button(p.disabled?"启用":"停用","profile-toggle",p.id,p.id===lib().defaultEvaluationProfileId?"disabled":"")+(p.previous||p.releases?.length?button("版本历史","profile-history",p.id)+button("恢复上一版","profile-revert",p.id):""))}</div></article>`;
-    }).join("");
+    }).join("")||'<p class="empty">没有符合条件的评价方案。</p>');
   }
   function structuredRanges(path,items=[],scores=false) {
     return `<div class="management-table-wrap structured-ranges"><table class="management-table"><thead><tr><th>下限</th><th>含下限</th><th>上限</th><th>含上限</th>${scores?'<th>转换分数</th>':'<th>等级名称</th><th>显示颜色</th>'}<th>操作</th></tr></thead><tbody>${items.map((r,i)=>{const p=path+"."+i;return `<tr><td data-label="下限">${input(p+".min",r.min)}</td><td data-label="含下限">${check(p+".includeMin",r.includeMin!==false,"包含")}</td><td data-label="上限">${input(p+".max",r.max)}</td><td data-label="含上限">${check(p+".includeMax",r.includeMax!==false,"包含")}</td>${scores?`<td data-label="转换分数">${input(p+".score",r.score)}</td>`:`<td data-label="等级名称">${input(p+".label",r.label,"text")}</td><td data-label="显示颜色">${select(p+".status",r.status,[["gray","中性"],["red","红色"],["amber","黄色"],["green","绿色"]])}</td>`}<td data-label="操作">${button("删除","rule-range-delete",p)}</td></tr>`;}).join("")||`<tr><td colspan="${scores?6:7}">尚未设置区间。</td></tr>`}</tbody></table></div><div class="rule-range-footer"><small>端点留空表示不限制；边界是否包含分别设置。</small>${button("添加区间",scores?"score-range-add":"rule-range-add",path)}</div>`;
@@ -360,8 +478,12 @@
     if(classificationTab(current))classificationEditor?.isDirty();
     const focused=document.activeElement, key=focused?.dataset.managerFilter, caret=focused?.selectionStart;
     const title=sections.find(([id])=>id===current)[1];
-    const action=classificationTab(current)&&classificationReturn?button(esc(classificationReturn.label),"classification-return"):current==="athletes"?button("＋ 新建运动员","new-athlete"):current==="teams"&&!filter().teamId?button("＋ 新建队伍","group-new"):current==="plans"&&!planDraft?button("＋ 新建测试方案","plan-new"):current==="records"&&recordsTab==="records"?button("＋ 新建测试","choose-new-record"):current==="metrics"?button("＋ 新建项目","new-test")+more(button("新建能力分类","ability-new")+button("指标方向核对","metric-directions"),"更多设置"):current==="profiles"&&!editor?button("＋ 新建方案","profile-new"):"";
-    const content=$("managementContent"),html=`<div class="management-heading"><div><h1>${title}</h1></div><div class="row">${action}</div></div>`+(classificationTab(current)?'<div id="classificationContent"></div>':current==="athletes"?lists():current==="records"?recordLists():current==="teams"?teams():current==="plans"?testPlans():current==="metrics"?metrics():current==="profiles"?profiles():backup());
+    const action=classificationTab(current)&&classificationReturn?button(esc(classificationReturn.label),"classification-return"):current==="athletes"?button("＋ 新建运动员","new-athlete"):current==="teams"&&!filter().teamId?button("＋ 新建队伍","group-new"):current==="plans"&&!planDraft?button("＋ 新建测试方案","plan-new"):current==="metrics"?button("＋ 新建项目","new-test")+more(button("新建能力分类","ability-new")+button("指标方向核对","metric-directions"),"更多设置"):current==="profiles"&&!editor?button("＋ 新建方案","profile-new"):"";
+    const content=$("managementContent"),newRecord=$("managementNewRecord");
+    if(newRecord)newRecord.hidden=!(current==="records"&&recordsTab==="records");
+    content.dataset.managementPage=current;
+    const heading=current==="records"?"":`<div class="management-heading"><h1>${title}</h1>${action?`<div class="row">${action}</div>`:""}</div>`;
+    const html=heading+(classificationTab(current)?'<div id="classificationContent"></div>':current==="athletes"?lists():current==="records"?recordLists():current==="teams"?teams():current==="plans"?testPlans():current==="metrics"?metrics():current==="profiles"?profiles():backup());
     const filterBar=node=>{const control=node.querySelector("[data-manager-filter]");return control?.closest(".manager-filter-shell")||control?.closest(".management-filters")||control?.closest(".field");};
     const retained=options.preserveFilters&&filterBar(content);
     if(retained?.parentNode===content){
@@ -369,6 +491,8 @@
       const incoming=filterBar(draft);
       if(incoming?.parentNode===draft){
         // An open native select must stay connected. Replace only its siblings.
+        const count=retained.querySelector(".filter-count");
+        if(count)count.textContent=incoming.querySelector(".filter-count").textContent;
         [...content.children].filter(node=>node!==retained).forEach(node=>node.remove());
         let after=false;
         for(const node of [...draft.children]){if(node===incoming){after=true;continue;}if(after)content.append(node);else content.insertBefore(node,retained);}
@@ -378,6 +502,12 @@
     if(current==="plans"&&planDraft)root.RingsidePicker.bind($("testPlanPicker"),planPickerOptions());
     if(editor?.readOnly&&current==="profiles") $("profileEditorFields")?.querySelectorAll("input,select,textarea,button").forEach(el=>{if(el.id!=="profileProjectSelect"&&el.dataset.managerAction!=="profile-subject")el.disabled=true;});
     if(key){const el=$("managementContent").querySelector(`[data-manager-filter="${key}"]`);el?.focus({preventScroll:true});if(caret!==null&&el?.setSelectionRange)try{el.setSelectionRange(caret,caret);}catch{}}
+    const pageCheck=$("selectManagementPage");
+    if(pageCheck)pageCheck.indeterminate=pageCheck.hasAttribute("data-partial");
+    if(focused?.dataset.managerSelect)content.querySelector(`[data-manager-select="${CSS.escape(focused.dataset.managerSelect)}"]`)?.focus({preventScroll:true});
+    if(focused?.id==="selectManagementPage")pageCheck?.focus({preventScroll:true});
+    if(focused?.dataset.managerAction==="records-tab")content.querySelector(".records-tabs [aria-current]")?.focus({preventScroll:true});
+    if(focused?.dataset.managerAction==="sort-date")content.querySelector('[data-manager-action="sort-date"]')?.focus({preventScroll:true});
     updateStickyOffsets();requestAnimationFrame(updateStickyOffsets);
   }
   function updateStickyOffsets(){const content=$("managementContent"),topbar=document.querySelector('.topbar');if(!content||!topbar)return;content.style.setProperty("--management-topbar-height",topbar.getBoundingClientRect().height+"px");content.style.setProperty("--management-editor-height",(content.querySelector('.profile-editor-header')?.getBoundingClientRect().height||0)+"px");}
@@ -519,12 +649,23 @@
   }
   async function action(name,id) {
     if(name==="classification-return"){const callback=classificationReturn?.action;if(beforeLeave()&&callback)await callback();return;}
-    if(name==="records-tab"){recordsTab=id==="reports"?"reports":"records";if(recordsTab==="reports"){loadSavedReports();return;}reportsSequence++;reportsLoading=false;return render();}
+    if(name==="records-tab"){clearTimeout(filterTimer);recordsTab=id==="reports"?"reports":"records";if(recordsTab==="reports"){loadSavedReports();return;}reportsSequence++;reportsLoading=false;return render();}
     if(name==="reports-refresh"){loadSavedReports();return;}
     if(name==="saved-report-open")return App.restoreSavedReport(id);
     if(name==="saved-report-delete"){if(await App.deleteSavedReport(id)!==false)await loadSavedReports();return;}
     if(name==="section")return App.openManagement(id);
-    if(name==="page"){filter().page=Number(id);return render();}
+    if(name==="page"){
+      filter().page=Number(id);
+      render();
+      const start=$("managementContent").querySelector(".management-directory,[data-saved-report]");
+      if(start){
+        start.tabIndex=-1;
+        start.focus({preventScroll:true});
+        start.scrollIntoView({block:"start",behavior:"instant"});
+      }
+      return;
+    }
+    if(name==="sort-date"){filter().sort=filter().sort==="recent"?"oldest":"recent";filter().page=1;return render();}
     if(name==="clear-selection"){selected.clear();return render();}
     if(name==="clear-filters"){const old=filter();filters[current]={...freshFilters(),teamId:old.teamId,athleteId:old.athleteId,originTab:old.originTab};selected.clear();return render();}
     if(name==="clear-scope"){filter().athleteId="";filter().evaluationProfileId="";filter().page=1;return render();}
@@ -704,7 +845,7 @@
       if(t.id==="teamMemberSearch"){const q=t.value.trim().toLocaleLowerCase();$("managementFields").querySelectorAll("[data-team-candidate]").forEach(el=>el.hidden=!!q&&!el.dataset.teamCandidate.includes(q));}
       if(t.id==="testPlanName"&&planDraft)planDraft.name=t.value;
       if(t.id==="testPlanDescription"&&planDraft){if(t.value.trim())planDraft.description=t.value;else delete planDraft.description;}
-      if(t.dataset.managerFilter&&t.tagName!=="SELECT"){filter()[t.dataset.managerFilter]=t.value;filter().page=1;selected.clear();revealCatalogFilterResults();clearTimeout(filterTimer);const tab=current;filterTimer=setTimeout(()=>{if(current===tab&&App.getUIState().mode==="management")render({preserveFilters:true});},140);}
+      if(t.dataset.managerFilter&&t.tagName!=="SELECT"){filter()[t.dataset.managerFilter]=t.value;filter().page=1;if(!savedReportsActive())selected.clear();revealCatalogFilterResults();clearTimeout(filterTimer);const tab=current;filterTimer=setTimeout(()=>{if(current===tab&&App.getUIState().mode==="management")render({preserveFilters:true});},140);}
       if(t.id==="profileName"&&editor)editor.profile.name=t.value;
       profileInput(t);
       if(t.dataset.scorePreviewSubject&&editor){editor.previewValues[t.dataset.scorePreviewAxis+"/"+t.dataset.scorePreviewSubject]=t.value;updateScorePreviews();}
@@ -714,7 +855,7 @@
       const t=event.target;
       if(t.dataset.managerFilter&&t.tagName==="SELECT"){clearTimeout(filterTimer);filter()[t.dataset.managerFilter]=t.value;filter().page=1;selected.clear();revealCatalogFilterResults();render({preserveFilters:true});}
       if(t.dataset.managerSelect){if(t.checked)selected.add(t.dataset.managerSelect);else selected.delete(t.dataset.managerSelect);render();}
-      if(t.id==="selectManagementPage"){const f=filter();allRows().slice((f.page-1)*30,f.page*30).forEach(r=>t.checked?selected.add(r.id):selected.delete(r.id));render();}
+      if(t.id==="selectManagementPage"){const f=filter();allRows().slice((f.page-1)*pageSize,f.page*pageSize).forEach(r=>t.checked?selected.add(r.id):selected.delete(r.id));render();}
       if(t.id==="profileProjectSelect"){editor.projectId=t.value;editor.subjectId="";render();}
       if(t.id==="profileAbilitySelect"){editor.ability=t.value;editor.transformId="";render();}
       if(t.id==="profilePreviewRecord")loadPreview(t.value);

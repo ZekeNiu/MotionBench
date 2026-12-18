@@ -8,7 +8,11 @@ const result={sourceHash:hash(),channel,synthetic:true,checks:[],errors:[],netwo
  const browser=await chromium.launch({channel,headless:true}),context=await browser.newContext({offline:true,viewport:{width:1440,height:1000}}),page=await context.newPage();
  page.setDefaultTimeout(15000);page.on("pageerror",e=>result.errors.push(e.message));page.on("dialog",d=>d.accept());page.on("request",r=>{if(/^https?:/.test(r.url()))result.network.push(r.url());});
  const check=async(name,fn)=>{await fn();result.checks.push(name);console.log("PASS "+name);};
- const open=tab=>page.evaluate(t=>App.openEntry(t),tab),fill=(p,v)=>page.locator(`[data-path="${p}"]`).fill(String(v));
+ const open=async tab=>{
+   await page.evaluate(t=>App.openEntry(t),tab);
+   const section=page.locator('[data-entry-disclosure="dsi"]');
+   if(!await section.evaluate(node=>node.open)) await section.locator('summary').click();
+ },fill=(p,v)=>page.locator(`[data-path="${p}"]`).fill(String(v));
  const status=()=>page.locator("[data-dsi-status]").innerText();
  const ready=()=>page.waitForFunction(()=>document.querySelector("[data-dsi-status]")?.dataset.dsiAvailable==="true");
  let baseline;
@@ -38,6 +42,30 @@ const result={sourceHash:hash(),channel,synthetic:true,checks:[],errors:[],netwo
      await page.locator('[data-path="dsi.confirmed"]').check();await ready();assert.match(await status(),/DSI.*0\.600/);assert.equal(await page.evaluate(()=>App.stats().raw.dsi),.6);await page.evaluate(()=>App.saveNow());
      await page.reload();assert.equal(await page.evaluate(()=>App.ready),true);await open('cmj');assert.equal(await page.locator('[data-path="dsi.confirmed"]').isChecked(),true);assert.match(await status(),/0\.600/);
      await page.evaluate(()=>App.showReport());assert.equal(await page.locator('[data-overview-metric="fdsi"]').count(),1);assert.equal(await page.locator('[data-capability-metric="fdsi"]').count(),1);baseline=await page.evaluate(()=>JSON.parse(JSON.stringify(App.getState())));
+   });
+   await check("folded CMJ settings show their source and impulse convention and reopen on a field error",async()=>{
+     await restore();await page.evaluate(()=>App.openEntry("cmj"));
+     const dsi=page.locator('[data-entry-disclosure="dsi"]'),impulse=page.locator('[data-entry-disclosure="impulse"]');
+     assert.equal(await dsi.evaluate(node=>node.open),false);
+     assert.equal(await impulse.evaluate(node=>node.open),false);
+     assert.match(await dsi.locator("summary").innerText(),/IMTP 汇总结果/);
+     assert.match(await impulse.locator("summary").innerText(),/总力积分/);
+     await impulse.locator("summary").press("Enter");
+     await impulse.locator("select").selectOption("net");
+     await impulse.locator("summary").click();
+     await page.waitForFunction(()=>document.querySelector('[data-entry-disclosure="impulse"] summary').innerText.includes("净力积分"));
+     await dsi.locator("summary").click();
+     await dsi.locator('[data-path="dsi.source"]').selectOption("manual");
+     assert.equal(await dsi.evaluate(node=>node.open),true);
+     assert.match(await dsi.locator("summary").innerText(),/其他全身等长测试/);
+     await fill("dsi.force",-1);
+     await dsi.locator("summary").click();
+     assert.match(await dsi.locator("summary").innerText(),/输入待核对/);
+     await page.evaluate(()=>App.openEntry("cmj"));
+     assert.equal(await dsi.locator('[data-path="dsi.force"][aria-invalid="true"]').isVisible(),true);
+     await fill("dsi.force",2000);
+     assert.equal(await dsi.locator('[aria-invalid="true"]').count(),0);
+     await restore();
    });
    await check("changing force measurements refreshes the result without silently clearing an unchanged protocol confirmation",async()=>{
      await open('imtp');await fill('data.imtp.0.peakForce',3000);await page.waitForFunction(()=>document.querySelector('[data-dsi-status]')?.textContent.includes('0.500'));assert.equal(await page.evaluate(()=>App.getState().dsi.confirmed),true);assert.equal(await page.evaluate(()=>App.stats().raw.dsi),.5);

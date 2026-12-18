@@ -114,7 +114,7 @@ async function fitsPage(page) {
           note: getComputedStyle(chips.children[0]).fontSize, color: getComputedStyle(paragraphs[0]).color };
       });
       assert.equal(layout.ruleGap, 12); assert.equal(layout.parameterGap, 24); assert.equal(layout.chipGap, 12);
-      assert.equal(layout.body, "14px"); assert.equal(layout.note, "13px"); assert.equal(layout.color, "rgb(48, 54, 61)");
+      assert.equal(layout.body, "15px"); assert.equal(layout.note, "13px"); assert.equal(layout.color, "rgb(32, 39, 46)");
       await shot(desktop.page, "catalog-spacing-1440");
     });
   } finally { await desktop.context.close(); }
@@ -134,9 +134,9 @@ async function fitsPage(page) {
           await setup(page); await fitsPage(page);
           const rootId = { catalog: "managementView", plans: "managementView", entry: "entryView", creation: "creationView", settings: "settingsView", dialog: "catalogModal" }[name];
           const h1 = page.locator(`#${rootId} h1`).first();
-          if (await h1.count()) assert.equal(await h1.evaluate(e => getComputedStyle(e).fontSize), "24px");
+          if (await h1.count()) assert.equal(await h1.evaluate(e => getComputedStyle(e).fontSize), width <= 700 ? "22px" : "25px");
           const control = page.locator(`#${rootId} .field input:not([type=checkbox]):visible,#${rootId} .field select:visible`).first();
-          if (await control.count()) assert.ok(["14px", "16px"].includes(await control.evaluate(e => getComputedStyle(e).fontSize)));
+          if (await control.count()) assert.ok(["15px", "16px"].includes(await control.evaluate(e => getComputedStyle(e).fontSize)));
           if(name==="creation"){
             const radio=await page.locator(`#${rootId} input[type="radio"]:visible`).evaluateAll(nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return{width:box.width,height:box.height};}));
             assert.ok(radio.length>0&&radio.every(box=>box.width===16&&box.height===16),JSON.stringify(radio));

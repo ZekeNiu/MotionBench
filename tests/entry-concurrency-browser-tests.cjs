@@ -75,7 +75,7 @@ const dirtyHeight=payload=>Number(payload.dirtyRecords?.[0]?.record?.data?.cmj?.
   }
   await check(expectVulnerable?"baseline reproduces stale restored-session overwrite (expected vulnerable behavior)":"restored dirty saved session rejects another page's committed change and retains local input",async()=>{
    const pair=await newPair("restored-session"),{a,b,id}=pair;
-   await a.evaluate(()=>{App.getRepository().save=()=>Promise.reject(Error("synthetic initial disk failure"));});
+   await a.evaluate(()=>{const repo=App.getRepository();repo[repo.saveRecords?"saveRecords":"save"]=()=>Promise.reject(Error("synthetic initial disk failure"));});
    await fill(a,39);assert.equal(await save(a),false);assert.equal(await storedHeight(a,id),30);assert.equal(dirtyHeight(await sessionData(a)),39);
    await a.reload();await ready(a);assert.equal(await currentHeight(a),39);assert.equal(await a.locator('[data-path="data.cmj.0.height"]').inputValue(),"39");
    await fill(b,55);assert.equal(await save(b),true);assert.equal(await storedHeight(a,id),55);
@@ -93,7 +93,7 @@ const dirtyHeight=payload=>Number(payload.dirtyRecords?.[0]?.record?.data?.cmj?.
   if(!expectVulnerable){
    await check("queued session saves compare committed baseline inside the transaction and keep the latest dirty edit",async()=>{
     const pair=await newPair("queued-session"),{a,b,id}=pair;
-    await a.evaluate(()=>{const repository=App.getRepository();window.__concurrencySave=repository.save.bind(repository);window.__gateReached=false;const gate=new Promise(resolve=>window.__releaseConcurrencyGate=resolve);let held=false;repository.save=async(...args)=>{if(!held){held=true;window.__gateReached=true;await gate;}return __concurrencySave(...args);};});
+    await a.evaluate(()=>{const repository=App.getRepository();window.__concurrencySave=repository.saveRecords.bind(repository);window.__gateReached=false;const gate=new Promise(resolve=>window.__releaseConcurrencyGate=resolve);let held=false;repository.saveRecords=async(...args)=>{if(!held){held=true;window.__gateReached=true;await gate;}return __concurrencySave(...args);};});
     await fill(a,40);await a.evaluate(()=>{window.__firstSave=App.saveNow();});await a.waitForFunction(()=>__gateReached);
     await fill(b,60);assert.equal(await save(b),true);assert.equal(await storedHeight(a,id),60);
     await fill(a,42);await a.evaluate(()=>{window.__secondSave=App.saveNow();});
@@ -115,11 +115,11 @@ const dirtyHeight=payload=>Number(payload.dirtyRecords?.[0]?.record?.data?.cmj?.
    });
    await check("a queued failed storage write preserves the latest edit for a later successful retry",async()=>{
     const pair=await newPair("failed-then-retry"),{a,b,id}=pair;
-    await a.evaluate(()=>{const repository=App.getRepository();window.__concurrencySave=repository.save.bind(repository);window.__gateReached=false;const gate=new Promise(resolve=>window.__releaseConcurrencyGate=resolve);let first=true;repository.save=async(...args)=>{if(first){first=false;window.__gateReached=true;await gate;throw Error("synthetic first queued storage failure");}throw Error("synthetic queued storage failure");};});
+    await a.evaluate(()=>{const repository=App.getRepository();window.__concurrencySave=repository.saveRecords.bind(repository);window.__gateReached=false;const gate=new Promise(resolve=>window.__releaseConcurrencyGate=resolve);let first=true;repository.saveRecords=async(...args)=>{if(first){first=false;window.__gateReached=true;await gate;throw Error("synthetic first queued storage failure");}throw Error("synthetic queued storage failure");};});
     await fill(a,80);await a.evaluate(()=>{window.__firstSave=App.saveNow();});await a.waitForFunction(()=>__gateReached);
     await fill(a,82);await a.evaluate(()=>{window.__secondSave=App.saveNow();});const returns=await a.evaluate(async()=>{__releaseConcurrencyGate();return Promise.all([__firstSave,__secondSave]);});assert.deepEqual(returns,[false,false]);
     assert.equal(await currentHeight(a),82);assert.equal(dirtyHeight(await sessionData(a)),82);assert.equal(await storedHeight(b,id),30);
-    await a.evaluate(()=>{App.getRepository().save=__concurrencySave;});assert.equal(await save(a),true);assert.equal(await storedHeight(b,id),82);assert.equal((await sessionData(a)).dirtyRecords?.length||0,0);
+    await a.evaluate(()=>{App.getRepository().saveRecords=__concurrencySave;});assert.equal(await save(a),true);assert.equal(await storedHeight(b,id),82);assert.equal((await sessionData(a)).dirtyRecords?.length||0,0);
     result.scenarios.push({name:pair.name,identity:pair.identity,returns,dirtyHeightAfterFailure:82,storedHeightAfterFailure:30,retryStoredHeight:82,retryClearedDirty:true});
    });
   }

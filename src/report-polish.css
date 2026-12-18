@@ -1,0 +1,89 @@
+/* Report text and surfaces are independent of chart series and grading colors.
+   Both the editable report and a detached batch report use this root. */
+#reportView {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#reportView .hero > :first-child { min-width: 0; }
+#reportView #reportTitle {
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+#reportView .section-title h2 { letter-spacing: normal; }
+#reportView .section-number {
+  background: #e8eef5;
+  color: #34495e;
+  font-size: 14px;
+  line-height: 1;
+  align-self: center;
+}
+#reportView :is(.details-group > summary, .quality-heading h3) {
+  color: var(--ink);
+}
+#reportView :is(.details-group > summary, .quality-heading) {
+  background: #f7f9fc;
+}
+#reportView :is(.test-block, .lvp-card, .capability-direction-card,
+    .capability-analysis-region .fvp-analysis-card) { box-shadow: none; }
+#reportView .aux-metrics { border-top: 0; padding-top: 0; }
+#reportView .narrative, #reportView .narrative strong { color: var(--ink); }
+#reportView thead th { color: #394958; background: #f1f4f7; }
+#reportView .speed-reference-table th { white-space: normal; }
+#reportView td:where(:not(.red,.green,.amber,.gray)) { color: var(--ink); }
+
+@media screen {
+  #reportView #reportTitle { font-size: 26px; }
+  #reportView .section-title h2 { font-size: 20px; }
+  #reportView :is(.micro-head h3, .athlete-summary dd) { font-size: 14px; }
+  #reportView .athlete-summary .micro-value { font-size: 20px; }
+  #reportView .micro-value { overflow-wrap: anywhere; }
+  #reportView :is(.micro-card p, .micro-card a, .athlete-summary dt,
+      .screen-item p, .card-head p, .card-foot, .aux-label, .aux-data,
+      .team-chart-caption, .team-radar-legend, .horizontal-reference-heading p,
+      .test-title p, .details-group > summary span, .quality-heading p,
+      .capability-selector, .capability-direction-basis, .capability-direction-context,
+      .capability-card-parameters > summary, .capability-card-parameters > summary small) {
+    font-size: 13px;
+  }
+  #reportView .screen-items > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    width: fit-content;
+    color: var(--accent);
+    font-size: 13px;
+    text-underline-offset: 3px;
+  }
+  #reportView .details-group > summary { font-size: 18px; gap: 16px; }
+  #reportView .details-group > summary:focus-visible { outline-offset: -3px; }
+  #reportView .quality-group > .test-block:first-child { margin-top: 0; }
+  #reportView :is(.test-title h4, .capability-card-summary > h4) { font-size: 16px; }
+  #reportView :is(.aggregation, .aggregation select) { font-size: 14px; }
+  #reportView :is(.narrative, .narrative li) { font-size: 15px; line-height: 1.85; }
+  #reportView :is(.capability-parameter-table .capability-value small,
+      .capability-parameter-judgment, .capability-parameter-target,
+      .capability-parameter-notes, .capability-parameter-components dt,
+      .capability-parameter-group .capability-targets) { font-size: 12px; }
+}
+
+@media screen and (max-width: 760px) {
+  #reportView #reportTitle { font-size: 23px; }
+  #reportView .section-heading { flex-wrap: wrap; align-items: center; gap: 12px; }
+  #reportView .section-title { flex-shrink: 0; }
+  #reportView .card-head { flex-wrap: wrap; gap: 8px; }
+  #reportView .card-head .pill { white-space: normal; overflow-wrap: anywhere; }
+  #reportView .details-group > summary { font-size: 16px; gap: 10px; }
+  #reportView .report-icon-button { width: 44px; height: 44px; }
+  #reportView .screen-items > a { min-height: 44px; }
+  #reportView :is(select:not([multiple]):not([size]), input:not([type="checkbox"]), textarea) { font-size: 16px; }
+}
+@media print {
+  #reportView :is(.micro-card, .card, .details-group, .capability-plot-region,
+      .capability-card) { box-shadow: none; }
+  #reportView :is(.section-number, .pill, thead th, .quality-heading, .details-group > summary) {
+    print-color-adjust: exact;
+  }
+}

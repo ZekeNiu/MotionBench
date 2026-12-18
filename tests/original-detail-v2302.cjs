@@ -5,6 +5,7 @@ const { execFileSync } = require("node:child_process");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("./helpers/playwright.cjs");
 const { createFixture } = require("./helpers/longitudinal-fixture.cjs");
+const applyReportTheme = require("./helpers/report-v2292-theme.cjs");
 const root = path.resolve(__dirname,".."), out = path.join(root,"output/v2302/detail");
 const baseline = "36e4b3e008520ec2af41c93b0b4dfb84cca12297";
 const legacy = { mode:"coach", showTable:true, columns:["value","standard","rank"], scope:"team", teamId:"group", sameSex:true };
@@ -174,6 +175,7 @@ async function main() {
   try {
     const old=await load(browser,original);
     assert.equal(await old.evaluate(()=>RingsideBuild.version),"2.29.2");
+    await applyReportTheme(old);
     await seed(old);
     const baselineView=await originalView(old), changed=await interact(old);
     await old.setViewportSize({width:390,height:900});

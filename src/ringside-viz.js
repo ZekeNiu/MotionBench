@@ -23,7 +23,7 @@
     paper: "#f8f9fb",
     neutral: role("accent", "#365b7a"),
   };
-  const FONT = "Segoe UI, 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif";
+  const FONT = appearance?.fontFamily || "DengXian, sans-serif";
   const SERIES = ["#365b7a", "#71849f", "#786aa8", "#a37e46"];
   const lvpColors = appearance?.colors(["bench", "landmineR", "landmineL", "squat", "deadlift"]);
   let serial = 0;

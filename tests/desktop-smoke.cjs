@@ -556,6 +556,7 @@ async function saveSyntheticAIConnection(session) {
     });
     await check("XLSX export passes through the native save handler and opens as a populated workbook", async () => {
       await active.page.evaluate(() => App.openEntry("cmj"));
+      await active.page.locator("#entryExcelActions summary").click();
       const file = await nativeDownload(active, ".xlsx", () => active.page.getByRole("button", { name: "下载 Excel 模板", exact: true }).click());
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(fs.readFileSync(file));

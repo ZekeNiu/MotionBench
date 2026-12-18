@@ -209,11 +209,20 @@ async function main(){
     assert.doesNotMatch(html[2],/合成甲|未测丙|batch-record-0|原始解读|<script\b/);
     const viewer=await context.newPage();
     await viewer.setContent((await exportAs("coach")).toString("utf8"));
+    const reportFont=await page.locator("#reportView").evaluate(n=>getComputedStyle(n).fontFamily);
+    assert.match(reportFont,/Noto Sans SC.*Source Han Sans SC.*DengXian/);
+    assert.equal(await viewer.locator("header select").evaluate(n=>getComputedStyle(n).fontFamily),reportFont);
     await viewer.selectOption("select","1");
     const frame=viewer.frameLocator("iframe");
     await frame.locator("#narrativeView").filter({hasText:"合成甲专属复核稿"}).waitFor({timeout:10000});
     await frame.locator("#trainingView").filter({hasText:"先安排低负荷练习"}).waitFor({timeout:10000});
     assert.ok(await frame.locator("#data .test-block .chart-wrap svg").count()>0);
+    for (const media of ["print","screen"]) {
+      await viewer.emulateMedia({media});
+      const fonts=await frame.locator("#reportView, #reportView svg text, #reportView td").evaluateAll(nodes=>
+        [...new Set(nodes.map(n=>getComputedStyle(n).fontFamily))]);
+      assert.deepEqual(fonts,[reportFont]);
+    }
     await viewer.selectOption("select","2");
     await frame.locator("#reportTitle").filter({hasText:"合成乙"}).waitFor({timeout:10000});
     await viewer.close();
@@ -223,6 +232,7 @@ async function main(){
       window.batchPages=[];
       window.html2canvas=(node,options)=>{
         window.batchPages.push({
+          font:getComputedStyle(node).fontFamily,
           headings:[...node.querySelectorAll(".section-number")].map(el=>el.textContent.trim()),
           trainingGroups:[...node.querySelectorAll('.test-title[data-pdf-narrative-section="training"] h4')].map(h=>h.textContent),
           actions:node.querySelectorAll(".advice-card").length,
@@ -241,6 +251,7 @@ async function main(){
     assert.ok(pages.every(n=>n>0));
     const captured=await page.evaluate(()=>window.batchPages);
     assert.equal(captured.length,pages.reduce((a,b)=>a+b,0));
+    assert.ok(captured.every(p=>p.font===reportFont));
     const byReport=pages.map(n=>captured.splice(0,n));
     const teamPages=byReport[0];
     const start=teamPages.findIndex(p=>p.headings.includes("04"));

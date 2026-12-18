@@ -2,7 +2,9 @@
 
 运动表现评估与训练报告工作台，用于组织测试、录入测量、管理运动员、分析能力结构并输出教练报告。支持 Windows 桌面程序和离线单文件 HTML，两版共用计算、评价和报告界面。
 
-**此分支为 Windows `2.30.2-desktop.1` 与 HTML `2.30.2`。** [本次更新与旧报告使用说明](docs/release-notes-2.30.2.md) · [上版记录](docs/release-notes-2.30.1.md)
+**此分支为 Windows `2.31.0-desktop.1` 与 HTML `2.31.0`。** [本次更新与录入说明](docs/release-notes-2.31.0.md) · [上版记录](docs/release-notes-2.30.2.md)
+
+新版将测试项目、评分表和保存状态集中到同一工作区。FMS 可按动作补充观察，CMJ 的单位集中在表头，Excel 操作收进同一个菜单。测试记录和管理页面统一了搜索、筛选和表格布局。报告沿用快速摘要、具体数据、数据解读、训练建议四节，同步优化屏幕、PDF 和离线 HTML 的字体与间距。
 
 2.29.0 将个人与团队报告统一为四步选择流程，新增团队横向、纵向比较，并支持独立编辑报告名称。详见 [2.29.0 更新说明](docs/release-notes-2.29.0.md)。
 
@@ -18,7 +20,7 @@
 
 2.25.2 调整报告雷达图的大小与留白：比较报告的风险与能力图使用一致高度，多维图形收紧半径；等长力量有 10 个部位时保留完整雷达图。
 
-[在线 Demo](https://zekeniu.github.io/MotionBench/) · [安装版 2.30.2](https://github.com/ZekeNiu/MotionBench/releases/download/v2.30.2-desktop.1/MotionBench-2.30.2-desktop.1-Setup-x64.exe) · [便携版 2.30.2](https://github.com/ZekeNiu/MotionBench/releases/download/v2.30.2-desktop.1/MotionBench-2.30.2-desktop.1-Portable-x64.exe) · [离线 HTML 2.30.2](https://github.com/ZekeNiu/MotionBench/releases/download/v2.30.2-desktop.1/MotionBench.html)
+[在线 Demo](https://zekeniu.github.io/MotionBench/) · [安装版 2.31.0](https://github.com/ZekeNiu/MotionBench/releases/download/v2.31.0-desktop.1/MotionBench-2.31.0-desktop.1-Setup-x64.exe) · [便携版 2.31.0](https://github.com/ZekeNiu/MotionBench/releases/download/v2.31.0-desktop.1/MotionBench-2.31.0-desktop.1-Portable-x64.exe) · [离线 HTML 2.31.0](https://github.com/ZekeNiu/MotionBench/releases/download/v2.31.0-desktop.1/MotionBench.html)
 
 同一运动员的纵向比较从“测试报告”入口开始：勾选多条测试记录，每张图可独立选择展示日期；结果表统一显示一列“变化趋势”，mini 图展示全部所选日期，并带纵轴刻度与单位。悬停、键盘或触屏可查看具体读数与相邻变化。损伤风险筛查使用部位雷达，运动表现概览少于3维用表格、3维及以上用雷达。
 
@@ -69,7 +71,7 @@
 
 适用于 Windows 10 / 11 x64。Setup 包含完整 Electron 运行环境，安装向导可选择中文、含空格及非系统盘目录。Portable 首次启动会解包运行环境。
 
-- **本轮 2.30.2 升级**：使用 `MotionBench-2.30.2-desktop.1-Setup-x64.exe`，功能变化见 [2.30.2 更新说明](docs/release-notes-2.30.2.md)。
+- **本轮 2.31.0 升级**：使用 `MotionBench-2.31.0-desktop.1-Setup-x64.exe`，功能变化见 [2.31.0 更新说明](docs/release-notes-2.31.0.md)。
 - **公开版本升级**：在侧栏底部“应用设置”检查、下载并重启更新，或运行公开发行的 Setup。
 - **安装版更新**：沿用原安装目录。启动检查默认开启，可关闭；下载和安装均需点击，普通退出不会自动安装。
 - **便携版更新**：在应用设置检查并打开便携版下载，退出程序后替换 exe。
@@ -81,7 +83,7 @@
 
 ## HTML、本机入口与资料迁移
 
-下载[2.30.2 版本页](https://github.com/ZekeNiu/MotionBench/releases/tag/v2.30.2-desktop.1)中的 `MotionBench.html` 即可直接打开，无需安装。需要本机 AI 中转时，可使用同版本源码包中的启动器：Windows 运行 `Start_MotionBench.cmd`；其他系统运行 `python3 scripts/serve.py`，需要 Python 3.10+。
+下载[2.31.0 版本页](https://github.com/ZekeNiu/MotionBench/releases/tag/v2.31.0-desktop.1)中的 `MotionBench.html` 即可直接打开，无需安装。需要本机 AI 中转时，可使用同版本源码包中的启动器：Windows 运行 `Start_MotionBench.cmd`；其他系统运行 `python3 scripts/serve.py`，需要 Python 3.10+。
 
 本机启动器默认地址为 `http://127.0.0.1:8765/MotionBench.html`。保持原文件位置、浏览器和打开地址可继续使用原资料。浏览器、地址、路径或桌面入口变化前，请先在“备份与恢复”导出完整 JSONL，再在目标入口导入并核对。单条 JSON、HTML 和 PDF 用于报告分享，完整资料库迁移使用 JSONL。
 
