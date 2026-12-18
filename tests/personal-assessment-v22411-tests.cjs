@@ -22,7 +22,7 @@ test("personal FMS uses fixed traffic labels without changing score aggregation 
   const rows = [...html.matchAll(/<tbody>[\s\S]*?<\/tbody>/g)][0][0].match(/<tr>[\s\S]*?<\/tr>/g);
   const expectations = [["amber", "关注"], ["amber", "关注"], ["red", "预警"], [null, null], ["red", "预警"], ["green", "优秀"], ["green", "优秀"]];
   rows.forEach((value, index) => {
-    const assessment = value.match(/<td data-label="评价">([\s\S]*?)<\/td>/)[1];
+    const assessment = value.match(/<td class="mb-status" data-label="评价">([\s\S]*?)<\/td>/)[1];
     const [status, label] = expectations[index];
     if (status) { assert.match(assessment, new RegExp('class="pill ' + status + '"')); assert.ok(assessment.includes(label)); }
     else assert.doesNotMatch(assessment, /class="pill/);

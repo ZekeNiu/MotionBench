@@ -123,7 +123,7 @@ test('shared mini geometry remains canonical across requested widths and selecte
  for(const count of[2,3,8,24])for(const requested of[120,160,420]){
   const spec={...base,points:Array.from({length:count},(_,i)=>({...base.points[i%3],id:'synthetic-point-'+i,change:i?{available:true,delta:0,kind:'ordinal',improvement:null}:null}))},html=D.draw(spec,requested),width=160;
   assert.match(html,new RegExp('viewBox="0 0 '+width+' 72" width="'+width+'" height="72"'));assert.equal((html.match(/data-trend-point=/g)||[]).length,count);
-  const axis=html.match(/<g data-trend-axis="y"[\s\S]*?<\/g>/)[0],labels=[...axis.matchAll(/<text [^>]*font-size="(\d+)"[^>]*>([^<]*)<\/text>/g)];assert.deepEqual(labels.map(m=>m[2]),['分','0','1','2','3']);assert.ok(labels.every(m=>m[1]==='9'));
+  const axis=html.match(/<g data-trend-axis="y"[\s\S]*?<\/g>/)[0],labels=[...axis.matchAll(/<text [^>]*font-size="(\d+(?:\.\d+)?)"[^>]*>([^<]*)<\/text>/g)];assert.deepEqual(labels.map(m=>m[2]),['分','0','1','2','3']);assert.ok(labels.every(m=>m[1]==='9.5'));
  }
  const html=V.table([metric(m,'fms:0')],m.periods,{wrapped:false});assert.match(html,/col style="width:var\(--result-trend-column-width,172px\)"/);assert.match(html,/min-width:calc\(500px \+ var\(--result-trend-column-width,172px\)\)/);
 });
@@ -167,7 +167,7 @@ test('incompatible units are separate rows with the correct unit on each vertica
 });
 test('FMS shares the renderer with its fixed domain and never exposes relative score percentages',()=>{
  const f=createFixture(c,3);f.records.forEach((r,i)=>{r.data.fms[0].score=[1,3,2][i];r.data.fms[0].pain=false;});const m=L.build(f.records,f),spec=projection(metric(m,'fms:0'),m.periods),html=D.draw(spec);
- assert.match(html,/data-score-scale="0-3"/);assert.equal(spec.points[1].change.improvement,'improved');assert.equal(spec.points[2].change.improvement,'declined');assert.match(html,/#187459/);assert.match(html,/#b23f3d/);assert.doesNotMatch(html,/相对|起点|终点/);
+ assert.match(html,/data-score-scale="0-3"/);assert.equal(spec.points[1].change.improvement,'improved');assert.equal(spec.points[2].change.improvement,'declined');assert.match(html,/#426951/);assert.match(html,/#ad393d/);assert.doesNotMatch(html,/相对|起点|终点/);
 });
 // The immutable previous model is checked explicitly because CI may use a
 // shallow checkout without historical objects; the normal suite stays portable.

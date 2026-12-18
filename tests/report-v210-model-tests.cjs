@@ -156,7 +156,7 @@ test("IMTP keeps its shared pair layout with every measured metric and three-tri
     for (const id of ["imtp_peak_force", "imtp_relative_force", "imtp_f100", "imtp_rfd100", "imtp_f200", "imtp_rfd200"])
       assert.ok(html.includes('data-metric-id="' + id + '"'));
     assert.equal(html.includes('class="imtp-results with-repeat-columns"'), count === 3);
-    if (count === 3) { assert.match(html, /均值 ± SD/); assert.match(html, /<th scope="col">CV<\/th>/); }
+    if (count === 3) { assert.match(html, /均值 ± SD/); assert.match(html, /<th scope="col" class="mb-value">CV<\/th>/); }
   }
 });
 

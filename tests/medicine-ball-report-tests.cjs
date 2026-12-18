@@ -11,7 +11,7 @@ const detail = html => html.match(/<article[^>]*id="detail-mb"[^>]*>[\s\S]*?<\/a
 const resultTable = html => detail(html).match(/<table\b[^>]*>[\s\S]*?<\/table>/)?.[0] || "";
 const headers = html => [...html.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map(match => text(match[1]));
 const row = (html, id) => html.match(new RegExp('<tr[^>]*data-metric-id="' + id + '"[^>]*>[\\s\\S]*?<\\/tr>'))?.[0] || "";
-const cell = (html, label) => html.match(new RegExp('<td data-label="' + label + '">([\\s\\S]*?)<\\/td>'))?.[1] || "";
+const cell = (html, label) => html.match(new RegExp('<td\\b[^>]* data-label="' + label + '">([\\s\\S]*?)<\\/td>'))?.[1] || "";
 const near = (value, expected) => assert.ok(Math.abs(value - expected) < 1e-9, value + " != " + expected);
 
 function fixture() {
@@ -42,7 +42,7 @@ test("two measured sides use one ordinary result table with independent values g
   const { report, ball, table } = renderUnchanged(fixture());
   assert.deepEqual(headers(table), ["指标", "结果", "单位", "评价", "参考目标"]);
   assert.equal((ball.match(/<table\b/g) || []).length, 1);
-  assert.doesNotMatch(ball, /<svg|chart-wrap|comparison-result|双侧差异|目标对照|达成比例|距参考目标|超过参考目标|达到参考目标|NaN|Infinity/);
+  assert.doesNotMatch(ball, /<svg(?![^>]*\bui-icon\b)|chart-wrap|comparison-result|双侧差异|目标对照|达成比例|距参考目标|超过参考目标|达到参考目标|NaN|Infinity/);
   assert.equal((table.match(/data-metric-id="mb_dom"/g) || []).length, 1);
   assert.equal((table.match(/data-metric-id="mb_non"/g) || []).length, 1);
   const dominant = row(table, "mb_dom"), other = row(table, "mb_non");
@@ -60,7 +60,7 @@ test("a single valid side stays a single measured row without manufacturing the 
     const { ball, table } = renderUnchanged(r);
     assert.ok(row(table, id)); assert.equal(row(table, missing), "");
     assert.equal((table.match(/<tbody>[\s\S]*<\/tbody>/)?.[0].match(/<tr\b/g) || []).length, 1);
-    assert.doesNotMatch(ball, /<svg|双侧差异|未测侧.*0/);
+    assert.doesNotMatch(ball, /<svg(?![^>]*\bui-icon\b)|双侧差异|未测侧.*0/);
   }
 });
 
@@ -70,7 +70,7 @@ test("empty invalid or notes-only measurements never become zero-valued results"
     const r = fixture(); r.data.mb = attempts;
     const { report, ball } = renderUnchanged(r);
     assert.equal(report.stats.values.mb_dom, undefined); assert.equal(report.stats.values.mb_non, undefined);
-    assert.doesNotMatch(ball, /<svg|data-metric-id="mb_(?:dom|non)"/);
+    assert.doesNotMatch(ball, /<svg(?![^>]*\bui-icon\b)|data-metric-id="mb_(?:dom|non)"/);
   }
 });
 
@@ -90,7 +90,7 @@ test("best and mean modes retain representative results sample SD CV and all raw
     assert.equal(text(cell(row(table, "mb_non"), "CV")), "—");
     assert.equal((ball.match(/data-repeat-stat="mb_dom"/g) || []).length, 1);
     assert.equal((ball.match(/data-raw-trials="mb"/g) || []).length, 1);
-    assert.match(ball, /原始试次 · 共 5 次/);
+    assert.match(ball, /原始试次 · 5 次/);
     for (let i = 0; i < 3; i++) assert.match(ball, new RegExp("原始备注 " + i));
     assert.match(ball, /非优势侧单次原文/); assert.match(ball, /无效试次原文 &amp; &lt;保留&gt;/);
     const statistic = report.stats.repetitions.flatMap(group => group.statistics).find(metric => metric.id === "mb_dom");
@@ -103,7 +103,7 @@ test("fewer than three trials retain raw observations while omitting unsupported
   const r = fixture(); r.data.mb = [{ id: "D-1", side: "D", distance: 8 }, { id: "D-2", side: "D", distance: 10 }];
   const { ball, table } = renderUnchanged(r);
   assert.doesNotMatch(table, /均值 ± SD|>CV<|data-repeat-stat/);
-  assert.match(ball, /原始试次 · 共 2 次/); assert.equal((table.match(/<table\b/g) || []).length, 1);
+  assert.match(ball, /原始试次 · 2 次/); assert.equal((table.match(/<table\b/g) || []).length, 1);
 });
 
 test("disabled absent zero or negative targets stay empty while configured grades remain", () => {

@@ -327,7 +327,7 @@ test("FMS pain region also gates matching isometric and balance prescriptions", 
 const reportCell = (html, id, label) => {
   const row = html.match(new RegExp('<tr data-row-id="' + id + '"[^>]*>([\\s\\S]*?)</tr>'))?.[1];
   assert.ok(row, 'missing row ' + id);
-  return row.match(new RegExp('<td data-label="' + label + '">([\\s\\S]*?)</td>'))?.[1]?.replace(/^<div class="result-cell">([\s\S]*)<\/div>$/, "$1");
+  return row.match(new RegExp('<td\\b[^>]* data-label="' + label + '">([\\s\\S]*?)</td>'))?.[1]?.replace(/^<div class="result-cell">([\s\S]*)<\/div>$/, "$1");
 };
 test("isometric empty evaluations and balances are plain dashes while valid sides and pain survive", () => {
   const r = M.defaults(),
@@ -367,7 +367,7 @@ test("isometric radar has neutral grid lines and retains point provenance withou
   const html = c.RingsideViz.isoRadar(M.isoRadar(M.stats(r).isoAnalyses));
   const grids = [...html.matchAll(/<polygon[^>]*fill="none"[^>]*>/g)].map(x => x[0]);
   assert.ok(grids.length >= 4);
-  assert.ok(grids.every(x => x.includes('stroke="#e5e8ec"') && !x.includes('stroke-width="1.5"')));
+  assert.ok(grids.every(x => x.includes('stroke="#e5e5e8"') && !x.includes('stroke-width="1.5"')));
   assert.doesNotMatch(html, />力量 \d|>对称 \d/);
   assert.match(html, /data-tooltip="肩 · /);
   assert.match(html, /data-radar-series="strength"/);
