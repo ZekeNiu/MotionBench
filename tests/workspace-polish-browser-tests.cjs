@@ -5,8 +5,9 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("./helpers/playwright.cjs");
 const channel = process.argv.includes("--edge") ? "msedge" : "chrome";
-const out = path.resolve(__dirname,"..","output/playwright/a-refined",channel);
-const url = pathToFileURL(path.resolve(__dirname,"..","MotionBench.html")).href;
+const arg = (key,fallback) => process.argv.includes(key) ? process.argv[process.argv.indexOf(key)+1] : fallback;
+const out = path.resolve(__dirname,"..",arg("--artifact-dir","output/playwright/a-refined"),channel);
+const url = pathToFileURL(path.resolve(__dirname,"..",arg("--source","MotionBench.html"))).href;
 fs.mkdirSync(out,{recursive:true});
 
 (async()=>{
@@ -26,7 +27,7 @@ fs.mkdirSync(out,{recursive:true});
         const box = s=>document.querySelector(s).getBoundingClientRect();
         const top=box(".topbar").bottom, bottom=box(".entry-footer").top;
         const cells = Array.from(document.querySelectorAll("#entryContent .entry-table tbody tr"),r=>r.getBoundingClientRect());
-        const header = [...document.querySelectorAll(".topbar>*,.topbar .toolbar>*")].filter(e=>e.getClientRects().length);
+        const header = [...document.querySelectorAll(".topbar>*,.topbar .workspace-home,.topbar .workspace-home>button,.topbar .workspace-context,.topbar .workspace-context>:not(.sr-only),.topbar .toolbar>*,#entrySteps>button,.topbar summary")].filter(e=>e.getClientRects().length);
         return {width:innerWidth,height:innerHeight,overflow:document.documentElement.scrollWidth-innerWidth,
           headerFits:header.every(e=>{const b=e.getBoundingClientRect();return b.left>=-1&&b.right<=innerWidth+1&&b.bottom<=top+1;}),
           rows:cells.filter(r=>r.height&&r.top>=top&&r.bottom<=bottom+1).length};
@@ -37,6 +38,32 @@ fs.mkdirSync(out,{recursive:true});
       return dims;
     }
     await snap("report");
+    // The report scrolls behind no controls, including after the rail folds away.
+    const cdp = await page.context().newCDPSession(page);
+    for(const width of [1440,390]) {
+      await page.setViewportSize({width,height:844});
+      assert.ok(await $("#recordContext").isVisible());
+      const group = $(width>1100?".workspace-home":".workspace-tools");
+      await cdp.send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-transparency",value:"reduce"}]});
+      assert.deepEqual(await group.evaluate(el=>{
+        const style=getComputedStyle(el);
+        return [style.backgroundColor,style.backdropFilter];
+      }),["rgb(255, 255, 255)","none"]);
+      await cdp.send("Emulation.setEmulatedMedia",{features:[]});
+      const overlaps = await page.evaluate(()=>{
+        scrollTo({top:600,behavior:"instant"});
+        const report=document.querySelector("#reportView").getBoundingClientRect();
+        return [...document.querySelectorAll(".topbar button,.topbar .record-context")].filter(el=>{
+          if(!el.checkVisibility())return false;
+          const b=el.getBoundingClientRect();
+          return b.bottom>0&&b.right>report.left&&b.left<report.right;
+        }).map(el=>el.id||el.className);
+      });
+      assert.deepEqual(overlaps,[]);
+      await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
+    }
+    await cdp.detach();
+    await page.setViewportSize({width:1440,height:960});
     await page.evaluate(()=>App.openEntry("fms"));
     for(const [width,height] of [[1440,960],[1366,768],[1152,768],[1093,614],[960,640],[900,600],[700,730],[390,844]]) {
       await page.setViewportSize({width,height});
@@ -45,6 +72,14 @@ fs.mkdirSync(out,{recursive:true});
       await field.focus();
       const fms = await snap("fms-"+width);
       assert.equal(await $("#entryNav").isVisible(),width>1100);
+      assert.equal(await page.locator("#entrySteps button:visible").count(),4);
+      if(width===1440||width===390){
+        const leading = await page.evaluate(()=>["#entryNext","#entryContent th","#entryContent .fms-scale"].map(s=>{
+          const style=getComputedStyle(document.querySelector(s));
+          return Number((parseFloat(style.lineHeight)/parseFloat(style.fontSize)).toFixed(2));
+        }));
+        assert.deepEqual(leading,[1.4,1.5,1.6]);
+      }
       if(width===1440) assert.equal(fms.rows,7);
       if(width===1366) assert.ok(fms.rows>=5);
       assert.equal(await page.locator("#entryContent .fms-matrix select").count(),19);

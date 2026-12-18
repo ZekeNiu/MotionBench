@@ -31,9 +31,9 @@ async function main(){
     await App.importPayload(lib,"replace-library");await App.showReport(false);await App.saveNow();return f.records.map(r=>r.recordId);
    },createFixture.toString());
    rawBefore=await page.evaluate(async()=>Promise.all(App.getLibrary().athletes.flatMap(a=>a.records.map(r=>App.getRepository().loadRecord(r.recordId)))));
-   assert.equal(await page.locator('#reportView').getAttribute('data-report-appearance'),"ink-teal-history-v1");
+   assert.equal(await page.locator('#reportView').getAttribute('data-report-appearance'),"graphite-v1");
    const roles=await page.locator('[data-jump-series="height"] rect').evaluateAll(nodes=>nodes.map(n=>[n.closest('[data-jump-test]').dataset.jumpTest,n.getAttribute('fill')]));
-   assert.ok(roles.some(([id,color])=>id==="cmj"&&color==="#066c64"));assert.ok(roles.some(([id,color])=>id==="sj"&&color==="#458f86"));
+   assert.ok(roles.some(([id,color])=>id==="cmj"&&color==="#3f4859"));assert.ok(roles.some(([id,color])=>id==="sj"&&color==="#75849b"));
    await page.locator('#reportView').screenshot({path:path.join(out,'personal.png')});
   });
   await check("seventeen records retain immutable facts and latest natural-day emphasis without date dash recycling",async()=>{
@@ -44,15 +44,15 @@ async function main(){
     return{count:view.periods.length,before,facts,basis:model.basis,viewBasis:view.basis,entries,last,colors:entries.map(e=>e.color),oldColors:model.periods.map(p=>p.color)};
    });
    assert.equal(result.count,17);assert.equal(result.before,result.facts);assert.equal(result.basis,result.viewBasis);assert.notDeepEqual(result.colors,result.oldColors);
-   assert.ok(new Set(result.colors).size>8);assert.equal(result.entries.filter(e=>e.latest).length,2);assert.ok(result.entries.filter(e=>e.latest).every(e=>e.color==="#014e47"&&e.strokeWidth===2.6));
+   assert.ok(new Set(result.colors).size>8);assert.equal(result.entries.filter(e=>e.latest).length,2);assert.ok(result.entries.filter(e=>e.latest).every(e=>e.color==="#282a31"&&e.strokeWidth===2.6));
    const rendered=await page.locator('[data-longitudinal-series]').evaluateAll(nodes=>nodes.map(node=>({id:node.dataset.longitudinalSeries,color:node.getAttribute('stroke'),width:Number(node.getAttribute('stroke-width'))})));
-   for(const id of ids.slice(15)){const lines=rendered.filter(line=>line.id===id||line.id.startsWith(id+":"));assert.ok(lines.length>0,"latest day must have actual rendered lines: "+id);assert.ok(lines.every(line=>line.color==="#014e47"&&line.width===2.6));}
+   for(const id of ids.slice(15)){const lines=rendered.filter(line=>line.id===id||line.id.startsWith(id+":"));assert.ok(lines.length>0,"latest day must have actual rendered lines: "+id);assert.ok(lines.every(line=>line.color==="#282a31"&&line.width===2.6));}
    const doc=await page.evaluate(()=>App.getLongitudinalDocument());assert.ok(doc);receipt.longitudinalBasis=result.basis;
   });
   await check("same-day records share date color and expose title plus unique record identification",async()=>{
    const info=await page.evaluate(ids=>{const model=RingsideReportAppearance.project(App.getLongitudinal()),a=model.appearance.byRecord[ids[0]],b=model.appearance.byRecord[ids[1]],latest=ids.slice(15).map(id=>model.appearance.byRecord[id]);return{a,b,latest};},ids);
    assert.equal(info.a.color,info.b.color);assert.notEqual(info.a.label,info.b.label);assert.match(info.a.label,/合成测试记录/);assert.match(info.b.label,/合成测试记录/);
-   assert.ok(info.latest.every(entry=>entry.latest&&entry.color==="#014e47"&&entry.strokeWidth===2.6));assert.notEqual(info.latest[0].label,info.latest[1].label);
+   assert.ok(info.latest.every(entry=>entry.latest&&entry.color==="#282a31"&&entry.strokeWidth===2.6));assert.notEqual(info.latest[0].label,info.latest[1].label);
   });
   await check("three-date report and narrow viewport preserve all data without document overflow",async()=>{
    assert.equal(await page.evaluate(ids=>App.selectRecords([ids[0],ids[8],ids[16]]),ids),true);
@@ -85,13 +85,13 @@ async function main(){
    const raw=await page.evaluate(async()=>Promise.all(App.getLibrary().athletes.flatMap(a=>a.records.map(r=>App.getRepository().loadRecord(r.recordId)))));
    await page.evaluate(()=>{window.__appearancePDFPages=[];const original=window.html2canvas;window.html2canvas=async function(node,...args){if(node.classList?.contains('ringside-pdf-page')){const style=getComputedStyle(node);window.__appearancePDFPages.push({theme:node.dataset.reportAppearance,ink:style.getPropertyValue('--report-appearance-ink').trim(),foreground:style.color,headings:[...node.querySelectorAll('.quality-heading,.pdf-group-heading')].map(heading=>({background:getComputedStyle(heading).backgroundColor,ink:getComputedStyle(heading.querySelector('h3')||heading).color})),numbers:[...node.querySelectorAll('.section-number')].map(number=>({foreground:getComputedStyle(number).color,background:getComputedStyle(number).backgroundColor}))});}return original.call(this,node,...args);};});
    const file=await download("PDF","longitudinal.pdf"),diagnostics=await page.evaluate(()=>RingsidePDF.lastDiagnostics),pages=await page.evaluate(()=>window.__appearancePDFPages);
-   assert.equal(diagnostics.status,"complete");assert.ok(pages.length>0);assert.ok(pages.every(p=>p.theme==="ink-teal-history-v1"&&p.ink==="#213836"));
+   assert.equal(diagnostics.status,"complete");assert.ok(pages.length>0);assert.ok(pages.every(p=>p.theme==="graphite-v1"&&p.ink==="#232427"));
    assert.equal(diagnostics.pageCount,pages.length);assert.ok(diagnostics.sourceChartCount>0);assert.equal(diagnostics.chartCount,diagnostics.sourceChartCount);assert.equal(diagnostics.renderedRowCount,diagnostics.rowCount);
    for(const key of["missingRows","duplicateRows","changedRows","missingCharts","duplicateCharts"])assert.deepEqual(diagnostics[key],[],key);
-   assert.ok(pages.every(p=>p.foreground==="rgb(32, 39, 46)"));
+   assert.ok(pages.every(p=>p.foreground==="rgb(35, 36, 39)"));
    const headings=pages.flatMap(p=>p.headings),numbers=pages.flatMap(p=>p.numbers);assert.ok(headings.length>0);assert.ok(numbers.length>0);
-   assert.ok(headings.every(heading=>heading.background==="rgb(247, 249, 252)"&&heading.ink==="rgb(32, 39, 46)"));
-   assert.ok(numbers.every(number=>number.foreground==="rgb(52, 73, 94)"&&number.background==="rgb(232, 238, 245)"));
+   assert.ok(headings.every(heading=>heading.background==="rgba(0, 0, 0, 0)"&&heading.ink==="rgb(35, 36, 39)"));
+   assert.ok(numbers.every(number=>number.foreground==="rgb(99, 101, 107)"&&number.background==="rgba(0, 0, 0, 0)"));
    assert.equal(await page.evaluate(()=>JSON.stringify({model:RingsideLongitudinal.facts(App.getLongitudinal()),doc:App.getLongitudinalDocument()})),before);
    assert.deepEqual(await page.evaluate(async()=>Promise.all(App.getLibrary().athletes.flatMap(a=>a.records.map(r=>App.getRepository().loadRecord(r.recordId))))),raw);
    receipt.pdf={file:path.relative(ROOT,file),sha256:sha(file),pages:pages.length,themePages:pages,diagnostics};

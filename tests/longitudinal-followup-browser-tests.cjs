@@ -32,11 +32,11 @@ async function main(){
   });
   await check('summary counts use the same red and green as personal report classes',async()=>{
    result.summary=await page.locator('#followupFixture [data-change-direction]').evaluateAll(nodes=>nodes.map(n=>({direction:n.dataset.changeDirection,color:getComputedStyle(n.querySelector('.micro-value')).color,text:n.textContent})));
-   assert.equal(result.summary.find(n=>n.direction==='improved').color,'rgb(24, 116, 89)');assert.equal(result.summary.find(n=>n.direction==='declined').color,'rgb(178, 63, 61)');
+   assert.equal(result.summary.find(n=>n.direction==='improved').color,'rgb(66, 105, 81)');assert.equal(result.summary.find(n=>n.direction==='declined').color,'rgb(173, 57, 61)');
   });
   await check('FMS shared trend preserves all dates fixed ordinal scale and both segment colors',async()=>{
    const chart=page.locator('#followupFixture [data-metric-id="fms:0"] .result-trend');result.fms=await chart.evaluate(n=>({points:n.querySelectorAll('[data-trend-point]').length,scale:n.querySelector('svg').dataset.scoreScale,strokes:[...n.querySelectorAll('[data-trend-segment]')].map(p=>p.getAttribute('stroke')),width:n.getBoundingClientRect().width}));
-   assert.equal(result.fms.points,4);assert.equal(result.fms.scale,'0-3');assert.deepEqual(result.fms.strokes,['#187459','#187459','#b23f3d']);assert.ok(result.fms.width>=120);
+   assert.equal(result.fms.points,4);assert.equal(result.fms.scale,'0-3');assert.deepEqual(result.fms.strokes,['#426951','#426951','#ad393d']);assert.ok(result.fms.width>=120);
   });
   await check('joint balance without a valid selected result is omitted while force asymmetry and original records remain',async()=>{
    const section=page.locator('#followupFixture #detail-iso');assert.equal(await section.locator('[data-iso-section="balance"]').count(),0);assert.equal(await section.locator('h5').filter({hasText:'关节平衡'}).count(),0);

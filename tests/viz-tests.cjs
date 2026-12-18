@@ -166,7 +166,7 @@ test('jump chart uses height bars and RSI dots with separate units and no connec
   const html=V.jumpBars([{id:'cmj',label:'CMJ',value:40},{id:'sj',label:'SJ',value:35},{id:'dj',label:'DJ',value:30,rsi:2},{id:'hop',label:'Hop',value:20,rsi:3},{id:'cmrj',label:'CMRJ',value:28,rsi:2.5}]);
   assert.equal((html.match(/data-jump-series="height"/g)||[]).length,5);
   assert.equal((html.match(/data-jump-series="rsi"/g)||[]).length,3);
-  assert.match(html,/垂直跳跃高度 · cm/);assert.match(html,/RSI · m\/s/);assert.match(html,/fill="#7895ad"/);assert.match(html,/fill="#176b68"/);
+  assert.match(html,/垂直跳跃高度 · cm/);assert.match(html,/RSI · m\/s/);assert.match(html,/fill="#757e90"/);assert.match(html,/fill="#925b25"/);
   assert.doesNotMatch(html,/<path|<polyline|<title/);assert.match(html,/aria-label="DJ · RSI 2 m\/s"/);finite(html);
 });
 test('jump chart omits missing tests and preserves a measured RSI without a reported height',()=>{
@@ -175,12 +175,12 @@ test('jump chart omits missing tests and preserves a measured RSI without a repo
   assert.doesNotMatch(html,/>CMJ</);finite(html);
 });
 test('overview uses a table only below three dimensions and keeps every larger radar axis',()=>{
-  for(const count of [1,2,3,9,12]){const html=V.radar(Array.from({length:count},(_,i)=>({label:'能力'+(i+1),value:84+i*.1,status:'green'})));assert.equal(/<table/.test(html),count<3);assert.equal(/<svg/.test(html),count>=3);if(count>=3){assert.equal((html.match(/class="radar-label"/g)||[]).length,count);assert.match(html,/class="radar-fill"[^>]*fill-opacity="0\.12"/);}finite(html);}
+  for(const count of [1,2,3,9,12]){const html=V.radar(Array.from({length:count},(_,i)=>({label:'能力'+(i+1),value:84+i*.1,status:'green'})));assert.equal(/<table/.test(html),count<3);assert.equal(/<svg/.test(html),count>=3);if(count>=3){assert.equal((html.match(/class="radar-label"/g)||[]).length,count);assert.match(html,/class="radar-fill"[^>]*fill-opacity="0\.085"/);}finite(html);}
 });
 test('all single radar families fill measured areas without closing missing axes',()=>{
   const labels=Array.from({length:7},(_,i)=>({label:'动作'+i,score:2,value:80,status:'green'}));
   const variants=[V.radar(labels),V.fms(labels),V.isoRadar({axes:labels.slice(0,4).map(x=>({...x,strength:110,symmetry:92,strengthSources:[],symmetrySources:[]})),max:120}),V.generic({kind:'radar',available:true,panels:[{axes:labels.slice(0,4).map((x,i)=>({...x,id:'m'+i}))}]})];
-  for(const html of variants){assert.match(html,/class="radar-fill"[^>]*fill-opacity="0\.(?:09|12)"/);finite(html);}
+  for(const html of variants){assert.match(html,/class="radar-fill"[^>]*fill-opacity="0\.(?:065|085)"/);finite(html);}
   labels[2].value=null;labels[2].score=null;
   for(const html of[V.radar(labels),V.fms(labels)]){const polygons=[...html.matchAll(/<polygon class="radar-fill" points="([^"]+)"[^>]+>/g)];assert.equal(polygons.length,5);assert.ok(polygons.every(p=>p[1].split(' ').length===3&&p[0].includes('stroke="none"')));}
 });

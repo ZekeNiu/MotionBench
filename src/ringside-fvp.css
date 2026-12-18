@@ -44,9 +44,9 @@
 .fvp-load-table { width:100%; font-size:11px; table-layout:auto; }
 .fvp-load-table th,.fvp-load-table td { padding:7px 5px; }
 .fvp-load-table tbody tr { transition:background-color .12s; cursor:pointer; }
-.fvp-load-table tbody tr.is-fvp-highlighted { background:#edf3f7; }
-.fvp-load-table tbody tr.is-fvp-pinned { background:#e3edf4; box-shadow:inset 3px 0 #365b7a; }
-.fvp-load-table tbody tr:focus-visible { outline:2px solid #365b7a; outline-offset:-2px; }
+.fvp-load-table tbody tr.is-fvp-highlighted { background:var(--surface-soft); }
+.fvp-load-table tbody tr.is-fvp-pinned { background:var(--accent-soft); box-shadow:inset 3px 0 var(--accent); }
+.fvp-load-table tbody tr:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 .fvp-load-legend { min-height:22px; margin:8px 0 0; color:var(--muted); font-size:12px; line-height:1.6; }
 .fvp-raw-trials { margin-top:12px; font-size:12px; }
 .fvp-raw-trials summary { cursor:pointer; color:var(--muted); }
@@ -64,8 +64,8 @@
   .sprint-target-form input,.sprint-target-form button { min-height:44px; }
 }
 .fvp-analysis-card .fvp-points .viz-point { cursor:pointer; }
-.fvp-analysis-card .viz-point.is-fvp-highlighted > circle,.fvp-analysis-card .viz-point.is-fvp-highlighted > polygon { stroke:#262a30; stroke-width:3; }
-.fvp-analysis-card .viz-point.is-fvp-pinned > circle,.fvp-analysis-card .viz-point.is-fvp-pinned > polygon { stroke:#262a30; stroke-width:3.5; }
+.fvp-analysis-card .viz-point.is-fvp-highlighted > circle,.fvp-analysis-card .viz-point.is-fvp-highlighted > polygon { stroke:var(--ink); stroke-width:3; }
+.fvp-analysis-card .viz-point.is-fvp-pinned > circle,.fvp-analysis-card .viz-point.is-fvp-pinned > polygon { stroke:var(--ink); stroke-width:3.5; }
 .capability-results > .capability-row { gap:16px; }
 .capability-results > .capability-row > .capability-card { padding:18px 20px; }
 .capability-results > .capability-row .capability-title { font-size:15px; margin-bottom:13px; }

@@ -26,12 +26,6 @@
   margin: 0 0 var(--manager-gap);
   border-bottom: 1px solid var(--line);
 }
-#managementContent .management-heading > .row > .btn:first-child {
-  background: var(--accent);
-  border-color: transparent;
-  color: #fff;
-}
-#managementContent .management-heading > .row > .btn:first-child:hover { background: var(--blue-hover); }
 #managementContent .records-tabs { gap: clamp(14px, 2.4vw, 36px); padding-bottom: 0; }
 #managementContent .records-tabs .btn {
   display: flex;
@@ -45,7 +39,7 @@
   border: 0;
   border-bottom: 3px solid transparent;
   border-radius: 0;
-  line-height: 1.35;
+  line-height: var(--leading-control);
 }
 #managementContent .records-tabs .btn:hover { color: var(--accent); }
 #managementContent .records-tabs .btn[aria-current] {
@@ -111,7 +105,10 @@
   text-overflow: ellipsis;
 }
 #managementContent .manager-select select:hover { background: var(--surface-soft); }
-#managementContent :is(.manager-select select, .manager-search input):focus { border-color: var(--accent); }
+#managementContent :is(.manager-select select, .manager-search input):focus {
+  background-color: var(--surface);
+  border-color: var(--focus);
+}
 #managementContent .management-advanced {
   margin: 0;
   padding: 0;
@@ -183,7 +180,7 @@
   padding: clamp(6px, 1vh, 10px) clamp(6px, .8vw, 14px);
   white-space: normal;
   overflow-wrap: anywhere;
-  line-height: 1.5;
+  line-height: var(--leading-table);
 }
 #managementContent .management-directory th {
   color: var(--muted);

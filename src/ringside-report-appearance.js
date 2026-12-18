@@ -2,11 +2,11 @@
   "use strict";
   const freeze = object => { Object.values(object).forEach(value => { if (value && typeof value === "object") freeze(value); }); return Object.freeze(object); };
   const theme = freeze({
-    id: "ink-teal-history-v1", paper: "#f6f9f8", surface: "#ffffff", ink: "#213836", muted: "#60736e", grid: "#dce6e2", border: "#cedcd6", accent: "#066c64",
-    jumps: { cmj: "#066c64", sj: "#458f86", dj: "#0e6f81", hop: "#5191a1", cmrj: "#0d5665" },
-    rsi: "#4e586c", force: "#066c64", power: "#8d662c", reference: "#5f6e69", elasticityCombined: "#945a8f", tertiary: "#945a8f", er: "#2c7fb1", fourth: "#2c7fb1",
-    persons8: ["#067970", "#2c7fb1", "#a1732b", "#945a8f", "#bd615b", "#58854e", "#6964ac", "#8e8945"],
-    historicalAnchors7: ["#529b92", "#2f939a", "#0488a3", "#067bab", "#1f6cb0", "#345caf", "#4248a4"], latest: "#014e47"
+    id: "graphite-v1", paper: "#f5f5f7", surface: "#ffffff", ink: "#232427", muted: "#63656b", grid: "#e5e5e8", border: "#d9dade", accent: "#484f5c",
+    jumps: { cmj: "#3f4859", sj: "#75849b", dj: "#535c6b", hop: "#879097", cmrj: "#69687b" },
+    rsi: "#925b25", force: "#484f5c", power: "#966231", reference: "#696971", elasticityCombined: "#895b80", tertiary: "#895b80", er: "#496b91", fourth: "#496b91",
+    persons8: ["#414856", "#986531", "#506f9b", "#8f587d", "#537563", "#af5750", "#7263a4", "#867932"],
+    historicalAnchors7: ["#8d949f", "#798fa4", "#6586a5", "#58789f", "#506391", "#5f588c", "#6d4d7c"], latest: "#282a31"
   });
   const own = (object, key) => Object.hasOwn(object, key);
   const dictionary = () => Object.create(null);

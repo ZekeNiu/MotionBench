@@ -1,10 +1,10 @@
 (function (root) {
   "use strict";
   const N = value => root.Calc.num(value), escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-  const colors = { improved: "#187459", declined: "#b23f3d", neutral: "#708699", red: "#b23f3d", amber: "#ac7a21", green: "#187459", gray: "#708699" };
+  const colors = { improved: "#426951", declined: "#ad393d", neutral: "#676b77", red: "#ad393d", amber: "#895914", green: "#426951", gray: "#676b77" };
   const statusOf = value => Object.hasOwn(colors, value) ? value : "gray";
   const trafficLabel = (status, fallback = "") => root.Def.trafficLabel(status, fallback);
-  const trendSize = Object.freeze({ width: 160, height: 72, minWidth: 160, columnWidth: 172, plotWidth: 125, top: 18, bottom: 57, dateY: 68, unitY: 9 });
+  const trendSize = Object.freeze({ width: 160, height: 72, minWidth: 160, columnWidth: 172, plotWidth: 125, top: 18, bottom: 57, dateY: 68, unitY: 11 });
   const asymmetry = cell => cell.assessmentKind === "asymmetry" || cell.section === "asymmetry";
   // Partition only at declared or algebraically inverted boundaries. The
   // established evaluator decides each open interval and its exact endpoints;
@@ -172,7 +172,7 @@
     const { height, top, bottom, right, left, low, high, ticks, tickLabels, unit } = measured, color = colors.neutral;
     width = measured.width;
     const x = i => left + (right - left) * i / (spec.points.length - 1), y = value => bottom - (value - low) / (high - low) * (bottom - top), coord = n => Number(n.toFixed(2));
-    const text = (x, y, label, anchor = "middle") => `<text x="${coord(x)}" y="${coord(y)}" text-anchor="${anchor}" font-family="${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}" font-size="9" fill="#667684">${escape(label)}</text>`;
+    const text = (x, y, label, anchor = "middle") => `<text x="${coord(x)}" y="${coord(y)}" text-anchor="${anchor}" font-family="${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}" font-size="9.5" fill="${root.RingsideReportAppearance?.theme?.muted || "#63656b"}">${escape(label)}</text>`;
     const referenceSlots = spec.reference ? [{ reference: spec.reference, start: left, end: right, scope: "shared" }] : (spec.references || []).map((reference, index) => ({ reference, index, scope: "period",
       start: index ? (x(index - 1) + x(index)) / 2 : left, end: index < spec.points.length - 1 ? (x(index) + x(index + 1)) / 2 : right })).filter(slot => slot.reference);
     // A changed standard belongs only to its own test-date slot. Both screen
@@ -181,7 +181,7 @@
       const { reference, scope, index } = slot, start = coord(slot.start), end = coord(slot.end);
       const attributes = ` data-trend-reference-scope="${scope}"${index === undefined ? "" : ` data-trend-period-index="${index}"`}`;
       if (targets) return N(reference.target) !== null && reference.target >= low && reference.target <= high
-        ? `<path data-trend-reference="target"${attributes} d="M${start} ${coord(y(reference.target))}H${end}" fill="none" stroke="#9aab9e" stroke-dasharray="3 3"><title>参考目标 ${escape(number(reference.target))} ${escape(spec.unit)}</title></path>` : "";
+        ? `<path data-trend-reference="target"${attributes} d="M${start} ${coord(y(reference.target))}H${end}" fill="none" stroke="${root.RingsideReportAppearance?.theme?.reference || "#696971"}" stroke-dasharray="3 3"><title>参考目标 ${escape(number(reference.target))} ${escape(spec.unit)}</title></path>` : "";
       const ordinal = reference.kind === "ordinal", referenceLevels = ordinal ? reference.levels : [];
       const bands = ordinal ? referenceLevels.map((level, i) => ({ ...level,
         min: i ? (referenceLevels[i - 1].value + level.value) / 2 : low,
@@ -198,15 +198,15 @@
     let body = referenceSlots.map(slot => referenceMarkup(slot)).join("");
     body += '<g data-trend-axis="y" data-axis-min="'+low+'" data-axis-max="'+high+'" aria-label="纵坐标 '+escape(unit)+'">';
     body += text(0,trendSize.unitY,unit,"start");
-    for (let i=0;i<ticks.length;i++) body += `<path d="M${left} ${coord(y(ticks[i]))}H${right}" fill="none" stroke="#dbe2e8" stroke-dasharray="2 3"/>` + text(left-8,y(ticks[i])+3,tickLabels[i],"end");
-    body += `<path d="M${left} ${top}V${bottom}" fill="none" stroke="#c5d0d8"/></g>`;
+    for (let i=0;i<ticks.length;i++) body += `<path d="M${left} ${coord(y(ticks[i]))}H${right}" fill="none" stroke="${root.RingsideReportAppearance?.theme?.grid || "#e5e5e8"}" stroke-dasharray="2 3"/>` + text(left-8,y(ticks[i])+3,tickLabels[i],"end");
+    body += `<path d="M${left} ${top}V${bottom}" fill="none" stroke="#d1d1d6"/></g>`;
     body += referenceSlots.map(slot => referenceMarkup(slot, true)).join("");
     spec.points.forEach((point, i) => {
       if (i && point.change?.available) body += `<path data-trend-segment="${i}" d="M${coord(x(i-1))} ${coord(y(spec.points[i-1].value))}L${coord(x(i))} ${coord(y(point.value))}" fill="none" stroke="${colors[point.change.improvement] || color}" stroke-width="1.8" stroke-linecap="round"/>`;
     });
     spec.points.forEach((point, i) => {
       const label = pointLabel(spec, i), cy = point.value === null ? bottom : y(point.value), tone = point.pain ? colors.red : colors[point.change?.improvement] || color;
-      const mark = point.value === null ? `<path d="M${coord(x(i)-2)} ${bottom}h4" stroke="#b8c5ce"/>` : `<circle cx="${coord(x(i))}" cy="${coord(cy)}" r="3" fill="${i===spec.points.length-1?tone:"white"}" stroke="${tone}" stroke-width="1.5"/>`;
+      const mark = point.value === null ? `<path d="M${coord(x(i)-2)} ${bottom}h4" stroke="#999ba2"/>` : `<circle cx="${coord(x(i))}" cy="${coord(cy)}" r="3" fill="${i===spec.points.length-1?tone:"white"}" stroke="${tone}" stroke-width="1.5"/>`;
       const slot = Math.min(22, (right-left)/(spec.points.length-1)), hit = `<rect x="${coord(x(i)-slot/2)}" y="${top-6}" width="${coord(slot)}" height="${bottom-top+12}" fill="transparent"/>`;
       body += `<g data-trend-point="${i}" data-trend-tip="${escape(label)}"${print ? "" : ' tabindex="0" role="button"'} aria-label="${escape(label)}"><title>${escape(label)}</title>${mark}${hit}</g>`;
     });
@@ -216,6 +216,37 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="${escape(title)}" data-pixel-layout="true" data-trend-axis-left="${left}"${spec.fms?' data-score-scale="0-3"':""}><title>${escape(title)}</title>${body}</svg>`;
   }
   function render(spec, print = false) { return `<div class="result-trend" style="--result-trend-width:${geometry(spec)?.width ?? trendSize.width}px;--result-trend-height:${trendSize.height}px" data-result-trend="${escape(JSON.stringify(spec))}" data-trend-axis-left="${geometry(spec)?.left ?? 25}">${draw(spec, trendSize.width, print)}</div>`; }
+  // Only an entirely numeric column (plus missing markers) is right-aligned.
+  // Keep labels, notes, grades and mixed results on the shared left baseline.
+  const alignedTables = new WeakSet();
+  function alignColumns(container) {
+    container.querySelectorAll("table.longitudinal-results, table.team-results, .horizontal-raw table").forEach(table => {
+      if (alignedTables.has(table) || !table.tHead || !table.tBodies.length) return;
+      alignedTables.add(table);
+      const rows = Array.from(table.tBodies[0].rows);
+      for (const header of table.tHead.rows[0].cells) {
+        const i = header.cellIndex;
+        if (!i || header.matches(".mb-status, .mb-value") || /^(备注|项目|名称|排除原因)$/.test(header.textContent.trim())) continue;
+        const cells = rows.map(row => row.cells[i]);
+        let measured = false;
+        const simple = cells.every(cell => {
+          if (!cell || cell.querySelector("small, svg, .pill, [data-result-trend]")) return false;
+          const value = cell.textContent.trim();
+          if (!value || value === "—") return true;
+          if (!/^[+−-]?[\d,]+(?:\.\d+)?%?$/.test(value)) return false;
+          measured = true;
+          return true;
+        });
+        if (simple && measured) [header, ...cells].forEach(cell => cell.classList.add("mb-value"));
+      }
+    });
+  }
+  function abilityHeading(project, prior, source) {
+    const key = project.primaryAbility;
+    if (!key || key === prior?.primaryAbility || key === "未分类") return "";
+    const label = project.primaryAbilityLabel || root.RingsideTests?.abilityLabel?.(source || {}, key) || key;
+    return label === project.name ? "" : `<div class="quality-heading"><h3>${escape(label)}</h3></div>`;
+  }
   function layout(container, { print = false, axisLeft } = {}) {
     const frames = [...container.querySelectorAll("[data-result-trend]")].map(node => ({ node, spec: JSON.parse(node.dataset.resultTrend) }));
     const left = Math.min(trendSize.width*.5, Math.max(25, N(axisLeft) ?? 0, ...frames.flatMap(({ node, spec }) => [geometry(spec)?.requiredLeft ?? 0, N(node.dataset.trendAxisLeft) ?? 0, N(node.querySelector?.("svg[data-trend-axis-left]")?.getAttribute("data-trend-axis-left")) ?? 0])));
@@ -256,5 +287,5 @@
       if(next !== undefined){event.preventDefault();nodes[Math.max(0,Math.min(nodes.length-1,next))].focus();}
     });
   }
-  root.RingsideResultDisplay = { assessment, trend, geometry, draw, render, layout, mount, number, changeLabel, trendSize, trafficLabel };
+  root.RingsideResultDisplay = { assessment, trend, geometry, draw, render, layout, mount, alignColumns, abilityHeading, number, changeLabel, trendSize, trafficLabel };
 })(typeof window !== "undefined" ? window : globalThis);

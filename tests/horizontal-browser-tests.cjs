@@ -104,7 +104,13 @@ async function main(){
    for(const ref of await page.evaluate(()=>App.getHorizontal().references.map(r=>r.id))){
     await page.locator('[data-horizontal-view="activeReferenceId"]').selectOption(ref);
     await page.locator(`[data-horizontal-reference="${ref}"]`).waitFor();
-    await page.locator('[data-horizontal-raw-key]').evaluateAll(nodes=>nodes.forEach(n=>n.open=true));
+    const rawIssues=await page.locator('.horizontal-test').evaluateAll(tests=>tests.filter(test=>{
+     const folds=test.querySelectorAll('details[data-raw-trials]');
+     if(folds.length>1)return true;
+     return [...folds].some(fold=>fold.querySelector('details')||!fold.querySelector('section[data-horizontal-raw-key] > h5')||!fold.querySelector('tbody tr'));
+    }).map(test=>test.id));
+    assert.deepEqual(rawIssues,[]);
+    await page.locator('.horizontal-test details[data-raw-trials]').evaluateAll(nodes=>nodes.forEach(n=>n.open=true));
     const sample=page.locator('[data-horizontal-samples]');
     if(!await sample.evaluate(n=>n.open))await sample.locator(':scope>summary').click();
     assert.equal(await page.locator('[data-horizontal-sample-data] .horizontal-samples-table tbody tr').count(),3);

@@ -45,9 +45,16 @@ const result = { sourceHash: digest(source), runnerSha256: digest(__filename), c
         const props = node => { const s = getComputedStyle(node), rect = node.getBoundingClientRect(); return { tag: node.tagName, font: s.fontSize, color: s.color, background: s.backgroundColor, padding: s.padding, radius: s.borderRadius, shadow: s.boxShadow, width: rect.width }; };
         return { heading: props(region.querySelector('.quality-heading')), h3: props(region.querySelector('.quality-heading h3')), normal: props(normal), normalH3: props(normal.querySelector('h3')), card: props(region.querySelector('.capability-direction-card')), normalCard: props(document.querySelector('.test-block')), cardTitle: props(region.querySelector('.capability-card-summary h4')), normalTitle: props(document.querySelector('.test-title h4')), headingCount: region.querySelectorAll('h3').length };
       });
-      assert.equal(style.headingCount, 1); assert.equal(style.h3.tag, "H3"); assert.equal(style.h3.font, "16px"); assert.equal(style.h3.color, "rgb(32, 39, 46)"); assert.equal(style.heading.background, "rgb(247, 249, 252)");
+      assert.equal(style.headingCount, 1); assert.equal(style.h3.tag, "H3"); assert.equal(style.h3.font, "18px"); assert.equal(style.h3.color, "rgb(35, 36, 39)"); assert.equal(style.heading.background, "rgba(0, 0, 0, 0)");
       for (const key of ["font", "color"]) assert.equal(style.h3[key], style.normalH3[key], key); assert.ok(Math.abs(style.heading.width - style.normal.width) <= 2.1);
-      for (const key of ["padding", "radius", "shadow", "background"]) assert.equal(style.card[key], style.normalCard[key], key); assert.equal(style.cardTitle.tag, "H4"); assert.equal(style.cardTitle.font, style.normalTitle.font);
+      assert.equal(style.card.padding, "20px");
+      assert.equal(style.card.radius, "12px");
+      assert.equal(style.normalCard.padding, "0px");
+      assert.equal(style.card.shadow, "none");
+      assert.equal(style.normalCard.shadow, "none");
+      assert.equal(style.card.background, "rgb(255, 255, 255)");
+      assert.equal(style.cardTitle.tag, "H4");
+      assert.equal(style.cardTitle.font, style.normalTitle.font);
       result.headingEvidence = style;
     });
     await check("desktop and mobile retain the independent card grids and parameter folds without horizontal page overflow", async () => {

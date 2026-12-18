@@ -5,7 +5,7 @@
   const F = (value, digits = 2) => N(value) === null ? "—" : Number(value).toLocaleString("zh-CN", {maximumFractionDigits: digits});
   const kinds = [["column", "排名柱状图"], ["dot", "排名点图"], ["box", "箱线分布图"], ["histogram", "直方图"]];
   const chunks = (values, size) => Array.from({length: Math.ceil(values.length / size)}, (_, index) => values.slice(index * size, (index + 1) * size));
-  const theme = () => root.RingsideReportAppearance?.theme || {ink:"#213836", muted:"#60736e", grid:"#dce6e2", accent:"#066c64", persons8:["#067970", "#2c7fb1", "#a1732b", "#945a8f"]};
+  const theme = () => root.RingsideReportAppearance?.theme || {ink:"#232427", muted:"#63656b", grid:"#e7e7ea", accent:"#484f5c", persons8:["#414856", "#986531", "#506f9b", "#8f587d"]};
   const personId = person => person.athleteId || person.id;
   const personName = person => person.name || person.athlete?.name || person.label || personId(person);
   const metricMeaning = metric => metric.meaning || (metric.measurementScale === "ordinal" ? "ordinal" : "numeric");
@@ -41,16 +41,16 @@
     return {left, right, y, out};
   }
   function rankChart(data, {width = 720, print = false, entries = data.entries, allEntries = data.entries} = {}) {
-    const column = data.kind === "column", slotWidth = print ? 62 : 64, w = print ? width : Math.max(width, 82 + entries.length * slotWidth),
-      labels = entries.map(entry => words(entry.name || entry.label || entry.athleteId, print ? 5 : 6)),
+    const column = data.kind === "column", slotWidth = print ? 62 : 72, w = print ? width : Math.max(width, 82 + entries.length * slotWidth),
+      labels = entries.map(entry => words(entry.name || entry.label || entry.athleteId, Math.max(3, Math.floor(((w - 82) / Math.max(entries.length, 1) - 7) / 11)))),
       labelHeight = Math.max(1, ...labels.map(value => value.length)) * 15, top = 35, bottom = 252, h = bottom + 50 + labelHeight,
       grid = yGrid(w, top, bottom, range(allEntries.map(entry => entry.value), column), data.metric.unit), slot = (grid.right - grid.left) / Math.max(1, entries.length);
     let out = grid.out;
     entries.forEach((entry, index) => {
       const x = grid.left + slot * (index + .5), py = grid.y(entry.value), value = F(entry.value, precision(data.metric)),
         tooltip = [entry.name || entry.label, `${data.metric.name} ${value}${data.metric.unit ? " " + data.metric.unit : ""}`, entry.rank != null ? `第 ${entry.rank} 名` : "", entry.date || ""].filter(Boolean).join(" · "),
-        shape = column ? `<rect x="${x - Math.min(36, slot * .6) / 2}" y="${Math.min(py, grid.y(0))}" width="${Math.min(36, slot * .6)}" height="${Math.max(0, Math.abs(grid.y(0) - py))}" rx="2" fill="${theme().accent}" fill-opacity=".84"/>${entry.value === 0 ? line(x - 13, py, x + 13, py, `style="stroke:${theme().accent}" stroke-width="3"`) : ""}` : `<circle cx="${x}" cy="${py}" r="5" fill="${theme().accent}"/>`;
-      out += hit(shape + text(x, entry.value < 0 && column ? py + 16 : py - 10, value, 'text-anchor="middle" font-size="11"'), tooltip, `role="button" data-team-person="${E(entry.athleteId)}"`);
+        shape = column ? `<rect x="${x - Math.min(print ? 36 : 64, slot * .55) / 2}" y="${Math.min(py, grid.y(0))}" width="${Math.min(print ? 36 : 64, slot * .55)}" height="${Math.max(0, Math.abs(grid.y(0) - py))}" rx="2" fill="${theme().accent}" fill-opacity=".84"/>${entry.value === 0 ? line(x - 13, py, x + 13, py, `style="stroke:${theme().accent}" stroke-width="3"`) : ""}` : `<circle cx="${x}" cy="${py}" r="5" fill="${theme().accent}"/>`;
+      out += hit(shape + text(x, entry.value < 0 && column ? Math.min(bottom + 2, py + 16) : py - 10, value, 'text-anchor="middle" font-size="11"'), tooltip, `role="button" data-team-person="${E(entry.athleteId)}"`);
       out += lines(x, bottom + 23, labels[index], 'text-anchor="middle" font-size="11"') + (entry.rank != null ? text(x, h - 9, `第 ${entry.rank} 名`, 'text-anchor="middle" font-size="10"') : "");
     });
     return svg(w, h, data.metric.name + " · " + (column ? "排名柱状图" : "排名点图"), out, "每位运动员一个代表结果，按该指标的成绩方向排序；缺测不作零值。");
@@ -104,11 +104,12 @@
   function groupedChart(data, {width, print, categories, series, extent}) {
     const column = data.kind !== "dot", mean = data.ordering === "mean", slotWidth = mean ? series.length * 100 : Math.max(86, series.length * 48 + 20), w = print ? width : Math.max(width,82 + categories.length * slotWidth), bottom = 252,
       grid = yGrid(w,35,bottom,extent,data.counts ? "人数" : data.metric.unit,!!data.counts), slot = (grid.right - grid.left) / Math.max(1,categories.length), inner = mean ? slot / Math.max(1,series.length) : Math.min(slot * .8,series.length * 36) / Math.max(1,series.length),
-      names = data.ordering === "descending-value" || mean, nameWidth = mean ? Math.max(3,Math.min(24,Math.floor(inner / 10) - 1)) : 3,
+      names = data.ordering === "descending-value" || mean, nameWidth = Math.max(2,Math.min(24,Math.floor((inner - 4) / 10))),
+      categoryWidth = Math.max(4, Math.floor((slot - 12) / 11)),
       nameParts = value => mean && /^\d{4}-\d{2}-\d{2}$/.test(value) && inner >= 64 ? [value] : words(value,nameWidth),
       nameLines = names ? series.flatMap(item => categories.map(category => nameParts(item.cells[category.index]?.name || (mean ? item.label : "")))) : [],
       nameHeight = Math.max(0,...nameLines.map(parts => parts.length)) * 15,
-      categoryHeight = Math.max(1,...categories.map(category => words(category.label,10).length)) * 15;
+      categoryHeight = Math.max(1,...categories.map(category => words(category.label,categoryWidth).length)) * 15;
     let out = grid.out;
     categories.forEach((category,index) => {
       series.forEach((item,seriesIndex) => {
@@ -118,10 +119,10 @@
           grade = cell.assessment && ["red","amber","green"].includes(cell.assessment.status) ? cell.assessment.label || root.RingsideResultDisplay.trafficLabel(cell.assessment.status) : "",
           tooltip = [item.label,cell.name || category.label,`${data.metric.name} ${formatted}${data.counts ? " 人" : data.metric.unit ? " " + data.metric.unit : ""}`,cell.pain ? "疼痛记录：预警" : grade,cell.tooltip || ""].filter(Boolean).join(" · "),
           shape = column ? `<rect x="${x-size/2}" y="${Math.min(py,grid.y(0))}" width="${size}" height="${Math.abs(grid.y(0)-py)}" rx="2" fill="${item.color}" fill-opacity=".84"/>${value === 0 ? line(x-size/2,py,x+size/2,py,`style="stroke:${item.color}" stroke-width="3"`) : ""}` : `<circle cx="${x}" cy="${py}" r="5" fill="${item.color}"/>`;
-        out += hit(shape + text(x,value < 0 && column ? py + 16 : py - 10,formatted,'text-anchor="middle" font-size="11"'),tooltip,`${attrs} data-team-member-value="${value}" data-team-member-name="${E(cell.name || "")}"`);
+        out += hit(shape + text(x,value < 0 && column ? Math.min(bottom + 2, py + 16) : py - 10,formatted,'text-anchor="middle" font-size="11"'),tooltip,`${attrs} data-team-member-value="${value}" data-team-member-name="${E(cell.name || "")}"`);
         if (names) out += lines(x,bottom+23,nameParts(cell.name || item.label),'text-anchor="middle" font-size="10"');
       });
-      if (data.ordering !== "mean") out += lines(grid.left+slot*(index+.5),bottom+23+nameHeight,words(category.label,10),'text-anchor="middle" font-size="11"');
+      if (data.ordering !== "mean") out += lines(grid.left+slot*(index+.5),bottom+23+nameHeight,words(category.label,categoryWidth),'text-anchor="middle" font-size="11"');
     });
     return svg(w,bottom+38+nameHeight+(data.ordering === "mean" ? 0 : categoryHeight),data.metric.name + (column ? " · 分组柱状图" : " · 分组点图"),out,"同色表示同一日期或比较对象。缺测保留空位，不作零值；数值名次不表示成绩好坏。");
   }
@@ -132,10 +133,10 @@
     for (let i=0;i<=4;i++) { const value=extent.min+(extent.max-extent.min)*i/4,px=x(value); out+=line(px,top,px,bottom)+text(px,bottom+23,F(value),'text-anchor="middle" font-size="10"'); }
     series.forEach((item,index) => {
       const cy=70+index*84, stat=item.statistics || {}, entries=item.cells.filter(cell=>N(cell?.value)!==null), color=item.color;
-      out+=text(left,cy-15,item.label + ` · ${entries.length} 人`,'font-size="11"');
+      out+=text(left,cy-19,item.label + ` · ${entries.length} 人`,'font-size="11"');
       if (entries.length >= 3 && stat.boxAvailable && [stat.q1,stat.median,stat.q3,stat.lowerWhisker,stat.upperWhisker].every(value=>N(value)!==null)) {
         out+=line(x(stat.lowerWhisker),cy+5,x(stat.upperWhisker),cy+5,`style="stroke:${color}" stroke-width="2"`)+line(x(stat.lowerWhisker),cy-7,x(stat.lowerWhisker),cy+17,`style="stroke:${color}" stroke-width="2"`)+line(x(stat.upperWhisker),cy-7,x(stat.upperWhisker),cy+17,`style="stroke:${color}" stroke-width="2"`)+`<rect data-team-box="${E(item.id)}" x="${x(stat.q1)}" y="${cy-12}" width="${Math.max(1,x(stat.q3)-x(stat.q1))}" height="34" fill="${color}" fill-opacity=".15" stroke="${color}"/>`+line(x(stat.median),cy-12,x(stat.median),cy+22,`style="stroke:${color}" stroke-width="2.5"`);
-      } else out+=text(right,cy-15,entries.length ? "少于 3 人，显示个人结果" : "暂无有效结果",'text-anchor="end" font-size="10"');
+      } else out+=text(left,cy+7,entries.length ? "少于 3 人，显示个人结果" : "暂无有效结果",'font-size="11"');
       const lanes=new Map();
       entries.forEach(cell=>{const bucket=Math.round(x(cell.value)/12),lane=lanes.get(bucket)||0;lanes.set(bucket,lane+1);out+=hit(`<circle cx="${x(cell.value)}" cy="${cy+37+(lane%5-2)*4}" r="4" fill="${color}" fill-opacity=".78" stroke="white"/>`,`${item.label} · ${cell.name} · ${F(cell.value,precision(data.metric))} ${data.metric.unit || ""}`,`data-team-box-member="${E(cell.athleteId)}" data-team-member-series="${E(item.id)}"`);});
     });
@@ -171,7 +172,7 @@
     series.forEach((item, seriesIndex) => {
       const color = item.color || (seriesIndex === 0 ? theme().accent : theme().persons8[(seriesIndex + 1) % theme().persons8.length]), points = axes.map((_, index) => N(item.values?.[index]) === null ? null : at(index, radius * Math.max(0, Math.min(upper, item.values[index])) / upper));
       if (axes.length >= 3 && points.every(Boolean)) out += `<polygon data-team-radar-series="${E(item.id)}" points="${pointsText(points)}" fill="${color}" fill-opacity="${seriesIndex ? .025 : .09}" stroke="${color}" stroke-width="${seriesIndex ? 1.8 : 2.5}"/>`;
-      else points.forEach((point, index) => { const next = points[(index + 1) % points.length]; if (point && next && axes.length > 2) out += line(...point, ...next, `style="stroke:${color}" stroke-width="2" data-team-radar-series="${E(item.id)}"`); });
+      else points.forEach((point, index) => { const next = points[(index + 1) % points.length]; if (point && next && axes.length > 2) out += line(...point, ...next, `style="stroke:${color}" stroke-width="1.8" stroke-linecap="round" data-team-radar-series="${E(item.id)}"`); });
       points.forEach((point, index) => {
         if (!point) return;
         const axis = axes[index], tip = risk ? riskTooltip(axis) : `${item.label} · ${axis.label} ${F(item.values[index], 1)} 分${item.id === "team" ? ` · ${axis.n || 0}/${axis.total ?? total} 人` : ""}`;
@@ -179,9 +180,10 @@
       });
     });
     axes.forEach((axis, index) => {
-      const point = at(index, radius + 30), anchor = point[0] < cx - 16 ? "end" : point[0] > cx + 16 ? "start" : "middle", labelParts = words(axis.label, 6), labelY = point[1] - (labelParts.length - 1) * 8,
+      const point = at(index, radius + 23), anchor = point[0] < cx - 16 ? "end" : point[0] > cx + 16 ? "start" : "middle", labelParts = words(axis.label, 6), labelY = point[1] - (labelParts.length - 1) * 8,
         value = risk ? axis.assessedCount ? `${axis.flaggedCount || 0} 人 · 已评 ${axis.assessedCount}` : `未评价 · 已测 ${axis.measuredCount || 0}` : `${F(axis.value, 1)} 分 · ${axis.n || 0}/${axis.total ?? total} 人`,
-        label = lines(point[0], labelY, labelParts, `text-anchor="${anchor}" font-size="12" font-weight="600"`) + text(point[0], labelY + labelParts.length * 15 + 2, value, `text-anchor="${anchor}" font-size="10"`);
+        valueParts = value.length > 13 ? value.split(" · ") : [value],
+        label = lines(point[0], labelY, labelParts, `text-anchor="${anchor}" font-size="12" font-weight="600"`) + lines(point[0], labelY + labelParts.length * 15 + 2, valueParts, `text-anchor="${anchor}" font-size="10" style="fill:${theme().muted}"`);
       out += risk ? hit(label, riskTooltip(axis), `role="button" data-team-risk="${E(axis.id || axis.key)}"`) : label;
     });
     return svg(w, h, risk ? "各部位需关注人数" : "团队运动表现概览", out, risk ? "人数为预警与关注的去重人数。点击部位查看具体名单。" : "团队平均为各维度有效个人评分的算术平均，缺失不补零。") + (!risk ? `<div class="team-radar-legend">${series.map((item, index) => `<span><i style="background:${item.color || (index ? theme().persons8[(index + 1) % theme().persons8.length] : theme().accent)}"></i>${E(item.label)}</span>`).join("")}</div>` : "");
@@ -227,18 +229,19 @@
     entries.forEach(entry => { const id = personId(entry); if (byPerson.has(id) && !seen.has(id)) { ordered.push({...byPerson.get(id), rank:entry.rank ?? null}); seen.add(id); } });
     people.forEach((person, index) => { if (!seen.has(personId(person))) ordered.push({person, index, rank:null}); });
     const metrics = project.metrics || [], groups = print ? chunks(metrics, 4) : [metrics];
-    return groups.map((group, index) => `<div class="team-table-wrap"><table class="team-results"${print ? "" : ` style="min-width:${210 + group.length * 135}px"}`}><caption>${E(project.name)} · 全部指标${groups.length > 1 ? `（${index + 1}/${groups.length}）` : ""}</caption><colgroup><col class="team-name-column"><col class="team-rank-column">${group.map(() => '<col class="team-metric-column">').join("")}</colgroup><thead><tr><th scope="col">运动员</th><th scope="col">名次</th>${group.map(metric => `<th scope="col"${metric.id === data.metric?.id ? ' class="team-selected-metric"' : ""}>${E(metric.name)}${metric.unit ? `<small>${E(metric.unit)}</small>` : ""}${metric.contextLabel ? `<small>${E(metric.contextLabel)}</small>` : ""}</th>`).join("")}</tr></thead><tbody>${ordered.map(({person,index:personIndex,rank}) => `<tr data-team-row="${E(personId(person))}"><th scope="row"><span>${E(personName(person))}</span><small>${E(person.date || "未选择测试记录")}</small></th><td>${rank === null ? "—" : rank}</td>${group.map(metric => `<td${metric.id === data.metric?.id ? ' class="team-selected-metric"' : ""}>${cellHTML(metric.cells?.[personIndex], metric)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`).join("");
+    return groups.map((group, index) => `<div class="team-table-wrap"><table class="team-results" aria-label="${E(project.name)} · 全部指标"${print ? "" : ` style="min-width:${210 + group.length * 135}px"}`}>${print ? `<caption>${E(project.name)} · 全部指标${groups.length > 1 ? `（${index + 1}/${groups.length}）` : ""}</caption>` : ""}<colgroup><col class="team-name-column"><col class="team-rank-column">${group.map(() => '<col class="team-metric-column">').join("")}</colgroup><thead><tr><th scope="col">运动员</th><th scope="col" class="mb-value">名次</th>${group.map(metric => `<th scope="col"${metric.id === data.metric?.id ? ' class="team-selected-metric"' : ""}>${E(metric.name)}${metric.unit ? `<small>${E(metric.unit)}</small>` : ""}${metric.contextLabel ? `<small>${E(metric.contextLabel)}</small>` : ""}</th>`).join("")}</tr></thead><tbody>${ordered.map(({person,index:personIndex,rank}) => `<tr data-team-row="${E(personId(person))}"><th scope="row"><span>${E(personName(person))}</span><small>${E(person.date || "未选择测试记录")}</small></th><td class="mb-value">${rank === null ? "—" : rank}</td>${group.map(metric => `<td${metric.id === data.metric?.id ? ' class="team-selected-metric"' : ""}>${cellHTML(metric.cells?.[personIndex], metric)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`).join("");
   }
   function projectHTML(project, model, views, {print = false} = {}) {
     const saved = views.charts?.[project.id] || {}, data = root.RingsideTeam.chart(model, project.id, saved), metric = data.metric,
       kind = saved.kind || "column", metricOptions = (project.metrics || []).map(row => `<option value="${E(row.id)}"${row.id === metric?.id ? " selected" : ""}>${E(metricLabel(row))}${row.unit ? " · " + E(row.unit) : ""}</option>`).join(""),
-      controls = print ? "" : `<div class="team-chart-controls no-print"><label>指标<select data-team-metric="${E(project.id)}" aria-label="${E(project.name)}图表指标">${metricOptions}</select></label><label>图形<select data-team-kind="${E(project.id)}" aria-label="${E(project.name)}图形"${data.kind === "distribution" ? " disabled" : ""}>${data.kind === "distribution" ? '<option value="distribution">人数分布</option>' : kinds.map(([value,label]) => `<option value="${value}"${value === (metricMeaning(metric || {}) === "ordinal" ? data.kind : kind) ? " selected" : ""}${metricMeaning(metric || {}) === "ordinal" && ["box","histogram"].includes(value) ? " disabled" : ""}>${label}</option>`).join("")}</select></label></div>`,
-      caption = metric ? `${metric.name}${metric.unit ? " · " + metric.unit : ""} · ${data.n}/${data.total} 人${data.kind === "distribution" ? " · 人数分布" : data.rankable ? "" : " · 按数值排列"}` : "暂无指标";
-    return `<article class="test-block team-test" data-team-project="${E(project.id)}"><div class="test-title"><h4>${E(project.name)}</h4></div>${controls}<p class="team-chart-caption${print ? " longitudinal-chart-title" : ""}">${E(caption)}</p><div class="team-chart-scroll" data-team-chart="${E(project.id)}">${chartHTML(data,{print})}</div>${print ? "" : '<section class="team-chart-inspector no-print" data-team-inspector hidden aria-live="polite"></section>'}${data.note ? `<p class="note team-chart-note">${E(data.note)}</p>` : ""}${tableHTML(project, model, data, {print})}</article>`;
+      count = metric ? `${data.n}/${data.total} 人` : "",
+      controls = print ? "" : `<div class="team-chart-controls no-print"><label>指标<select data-team-metric="${E(project.id)}" aria-label="${E(project.name)}图表指标">${metricOptions}</select></label><label>图形<select data-team-kind="${E(project.id)}" aria-label="${E(project.name)}图形"${data.kind === "distribution" ? " disabled" : ""}>${data.kind === "distribution" ? '<option value="distribution">人数分布</option>' : kinds.map(([value,label]) => `<option value="${value}"${value === (metricMeaning(metric || {}) === "ordinal" ? data.kind : kind) ? " selected" : ""}${metricMeaning(metric || {}) === "ordinal" && ["box","histogram"].includes(value) ? " disabled" : ""}>${label}</option>`).join("")}</select></label><span class="team-sample-count">${count}</span></div>`,
+      caption = metric ? `${metricLabel(metric)}${metric.unit ? " · " + metric.unit : ""} · ${count}${data.kind === "distribution" ? " · 人数分布" : ""}` : "暂无指标";
+    return `<article class="test-block team-test" data-team-project="${E(project.id)}"><div class="test-title"><h4>${E(project.name)}</h4></div>${controls}${print ? `<p class="team-chart-caption longitudinal-chart-title">${E(caption)}</p>` : ""}<div class="team-chart-scroll" data-team-chart="${E(project.id)}">${chartHTML(data,{print})}</div>${print ? "" : '<section class="team-chart-inspector no-print" data-team-inspector hidden aria-live="polite"></section>'}${data.note ? `<p class="note team-chart-note">${E(data.note)}</p>` : ""}${tableHTML(project, model, data, {print})}</article>`;
   }
   function detailsHTML(model, views, print = false) {
     const projects = model.projects || [], sections = [["screen", "损伤风险筛查"], ["performance", "运动表现测试"]];
-    let html = sections.map(([category, label]) => { const selected = projects.filter(project => category === "screen" ? project.category === "screen" : project.category !== "screen"); return selected.length ? `<details class="details-group team-details" id="team-${category}" open><summary>${label}</summary><div class="quality-group">${selected.map(project => projectHTML(project,model,views,{print})).join("")}</div></details>` : ""; }).join("");
+    let html = sections.map(([category, label]) => { const selected = projects.filter(project => category === "screen" ? project.category === "screen" : project.category !== "screen"); return selected.length ? `<details class="details-group team-details" id="team-${category}" open><summary>${label}</summary><div class="quality-group">${selected.map((project,index) => (category === "performance" ? root.RingsideResultDisplay?.abilityHeading(project,selected[index-1],model.catalog) || "" : "") + projectHTML(project,model,views,{print})).join("")}</div></details>` : ""; }).join("");
     const cards = model.capability?.cards || [];
     if (cards.length) html += `<details class="details-group team-details" id="team-capability" open><summary>能力结构分析</summary><div class="quality-group">${cards.filter(card => card.metrics?.length).map(card => projectHTML({...card,id:card.projectId || card.id,name:card.title || card.name},model,views,{print})).join("")}</div></details>`;
     return html || '<p class="team-empty">所选队员在本次范围内暂无测试结果。</p>';
@@ -274,9 +277,23 @@
     return {controls:"", summary, body:`<div class="team-radar">${riskRadar}</div><p class="team-risk-key"><span><i class="dot red"></i>预警</span><span><i class="dot amber"></i>关注</span></p>`, screenItems:print ? "" : riskLists(risk), screenPill:"各部位需关注人数", overview:overviewHTML(model,views,print), referenceLabel:model.profile?.name || configuration.profileName || "团队平均评分", legend:"", details:(print ? riskLists(risk,true) : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button><button type="button" class="btn small" data-team-batch>批量审核与导出</button></div>') + detailsHTML(model,views,print),
       training:root.MBTeamTraining?.render(model, views, print) || ""};
   }
+  // Keep named series readable on resize without scaling SVG type or
+  // storing a second copy of the team's records in exported markup.
+  const teamBindings = new WeakMap(), chartWidths = new WeakMap();
   function layout(container, {print = false} = {}) {
     if (!container) return;
+    root.RingsideResultDisplay?.alignColumns(container);
     container.querySelectorAll(".team-chart-scroll").forEach(node => { node.style.overflowX = print ? "visible" : "auto"; });
+    const binding = teamBindings.get(container);
+    if (!print && binding) container.querySelectorAll("[data-team-chart]").forEach(node => {
+      const width = Math.round(node.clientWidth);
+      if (!width || chartWidths.get(node) === width) return;
+      const id = node.dataset.teamChart, settings = binding.views.charts?.[id] || {};
+      const data = root.RingsideTeam.chart(binding.model,id,settings);
+      const minimum = data.kind === "box" ? 400 : data.kind === "histogram" ? Math.max(360, 84 + (data.bins?.length || 0) * 72) : 280;
+      node.innerHTML = chartHTML(data, {width:Math.max(minimum,width)});
+      chartWidths.set(node,width);
+    });
     root.RingsideTeamComparisonView?.layout(container, {print});
   }
   function bind(container, model, views = {}, {updateViews = () => {}} = {}) {
@@ -284,6 +301,8 @@
     container.__teamBinding?.abort();
     const abort = new AbortController(); container.__teamBinding = abort; const options = {signal:abort.signal};
     if (!model.analysisMode || model.analysisMode === "single") {
+      teamBindings.set(container,{model,views});
+      abort.signal.addEventListener("abort",()=>teamBindings.delete(container),{once:true});
       root.MBTeamTraining?.bind(container, model, views, updateViews, options);
       container.querySelector("[data-team-batch]")?.addEventListener("click", () => root.App.openReportBatch(), options);
     }
@@ -316,13 +335,15 @@
       if (input.matches("[data-team-overlay]")) { container.__teamOverlayOpen=true;const selected = [...container.querySelectorAll("[data-team-overlay]:checked")].map(node => node.dataset.teamOverlay).slice(0,3); updateViews({overviewAthleteIds:selected}); }
     }, options);
     container.__teamResizeObserver?.disconnect();
-    if (model.analysisMode && typeof ResizeObserver !== "undefined") {
+    if (typeof ResizeObserver !== "undefined") {
       let scheduled = false;
       const observer = new ResizeObserver(() => { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { scheduled = false; if (container.isConnected && !abort.signal.aborted) layout(container); }); });
       container.__teamResizeObserver = observer; observer.observe(container); abort.signal.addEventListener("abort", () => observer.disconnect(), {once:true});
     }
   }
   function preparePrint(container, model, views = {}) {
+    // A pending screen resize must not rejoin the paginated print charts.
+    container.__teamBinding?.abort();
     const output = render(model,{views,print:true}); container.dataset.team = "true";
     for (const [id, key] of [["microCards","summary"],["bodyChart","body"],["screenItems","screenItems"],["radarChart","overview"]]) { const node = container.querySelector("#" + id); if (node) { node.innerHTML = output[key]; if (id === "microCards") node.classList.toggle("team-summary-multiple", !!node.querySelector(".team-summary-set")); } }
     const data = container.querySelector("#detailContent,#testDetails,[data-team-details]");

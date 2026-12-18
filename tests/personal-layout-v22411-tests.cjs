@@ -18,7 +18,7 @@ function fixture({ directions = true, fvp = true } = {}) {
 test("capability analysis follows the same top-level disclosure and h3/h4 hierarchy as other report sections", () => {
   for (const options of [{ directions: true, fvp: false }, { directions: false, fvp: true }, { directions: true, fvp: true }]) {
     const r = fixture(options), before = JSON.stringify(r), html = R.renderCapabilityAnalysis(R.build(r));
-    assert.match(html, /^<details class="details-group capability-analysis-region" id="capabilityDetail"[^>]*data-capability-region[^>]* open><summary>能力结构分析<span>/);
+    assert.match(html, /^<details class="details-group capability-analysis-region" id="capabilityDetail"[^>]*data-capability-region[^>]* open><summary>能力结构分析<\/summary>/);
     assert.equal((html.match(/能力结构分析/g) || []).length, 2); // accessible label and one visible heading
     assert.equal((html.match(/class="quality-heading"><h3>发展方向<\/h3>/g) || []).length, 1);
     assert.equal((html.match(/class="quality-heading"><h3>力–速度剖面与弹性<\/h3>/g) || []).length, options.fvp ? 1 : 0);

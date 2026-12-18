@@ -2,7 +2,7 @@
 .creation-people-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;color:var(--muted);font-size:var(--ui-font-note,13px)}
 .creation-athletes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;max-height:320px;overflow:auto;margin:12px 0 20px;padding:2px}
 .creation-athletes .check-line{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;min-width:0;cursor:pointer}
-.creation-athletes .check-line:has(input:checked){border-color:var(--primary);background:var(--primary-soft,#f2f6fa)}
+.creation-athletes .check-line:has(input:checked){border-color:var(--choice-line);background:var(--accent-soft)}
 .creation-athletes .check-line input{flex:none;margin-top:3px}
 .creation-athletes .check-line span{min-width:0;overflow-wrap:anywhere}
 .creation-athletes small,.excel-result small{display:block;color:var(--muted);font-size:var(--ui-font-note,11px);margin-top:4px}
@@ -19,7 +19,7 @@
 .excel-import-summary p{margin:6px 0;font-size:var(--ui-font-note,13px);line-height:1.7;overflow-wrap:anywhere}
 .excel-file{position:relative;overflow:hidden;cursor:pointer}
 .excel-file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-.excel-file:focus-within{outline:2px solid var(--primary);outline-offset:3px}
+.excel-file:focus-within{outline:2px solid var(--focus);outline-offset:3px}
 .excel-preview-record{margin:20px 0 28px;padding:18px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .excel-preview-record h3{margin:0 0 14px;font-size:16px}
 .excel-preview-record table{width:100%;table-layout:fixed}

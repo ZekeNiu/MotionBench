@@ -274,7 +274,7 @@
       ["导入版本", schema === 2 ? "本模板须使用 MotionBench 2.16 或更新版本导入。旧版模板仍可由新版软件导入。" : "历史格式模板，可由新版软件导入。"],
       ["冲刺 FVP", "每行一段；同一试次使用相同试次编号、不同分段序号。距离始终为累计距离 m，时间 s 的累计/各段方式在测试条件页设置。建议静止起跑至少记录 5、10、20、30 m。试次备注、排除与原因在首段填写，其他段留空。原始时间保留，明确修正只对累计时间加一次；通过计时门补时为正，出发信号减反应时间为负。最佳剖面采用一条完整试次。"],
     ].forEach(row => guide.addRow(row));
-    guide.getRow(1).font = {bold:true,size:16,color:{argb:"FF153B39"}};
+    guide.getRow(1).font = {bold:true,size:16,color:{argb:"FF232427"}};
     guide.eachRow(row => {row.alignment={vertical:"middle",wrapText:true};row.height=34;});
     const references = recordReferences(records), directionRefs = directionReferences(records), sheetManifest = [], listCache = new Map();
     const lists = schema === 2 ? book.addWorksheet("_MotionBench_Lists", {state:"veryHidden"}) : null;
@@ -301,8 +301,8 @@
           const ageReference = spec.kind === "metadata" && f.key === "age" && !!record.athlete.birthDate;
           const cell=row.getCell(i+1); cell.protection={locked:["recordId","athleteId","name"].includes(f.key) || ageReference};
           if (ageReference) cell.note = "根据生日与测试日期自动计算；修改测试日期后，导入时会更新年龄。";
-          if (["recordId","athleteId","name","recordRef"].includes(f.key)) cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF0F3F2"}};
-          else cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:row.number%2?"FFF1F8F5":"FFFFFFFF"}};
+          if (["recordId","athleteId","name","recordRef"].includes(f.key)) cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFEFEFF1"}};
+          else cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:row.number%2?"FFF9F9FA":"FFFFFFFF"}};
           if (f.type === "date") cell.numFmt="@";
           if (f.type === "number") cell.numFmt="0.########";
           if(f.choices)cell.dataValidation={type:"list",allowBlank:true,formulae:[schema===2?listName(f.choices.map(value=>displayChoice(forValue(f),value))):'"'+f.choices.map(value=>displayChoice(forValue(f),value)).join(",")+'"'],showErrorMessage:true,errorTitle:"请选择列表中的值",error:"请使用下拉菜单中的值。"};
@@ -316,7 +316,7 @@
         for(const [key,values]of Object.entries(selectors)){if(!values.length)continue;const column=fields.findIndex(f=>f.key===key)+1,letter=ws.getColumn(column).letter;ws.dataValidations.add(letter+"2:"+letter+Math.min(100000,ws.rowCount+1000),{type:"list",allowBlank:true,formulae:[listName(values)],showErrorMessage:true,errorTitle:"请选择本次测试",error:"请使用列表中的选项。"});}
       }
       ws.getRow(1).height=42;ws.getRow(1).font={bold:true,color:{argb:"FFFFFFFF"}};
-      ws.getRow(1).alignment={vertical:"middle",wrapText:true};ws.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF245C54"}};
+      ws.getRow(1).alignment={vertical:"middle",wrapText:true};ws.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF303238"}};
       if(!expandable(spec)||schema===1)ws.autoFilter={from:{row:1,column:3},to:{row:Math.max(schema===1?3:2,ws.rowCount),column:fields.length}};
       if (spec.kind === "metadata" && records.some(record => !!record.athlete.birthDate))
         await ws.protect("", {selectLockedCells:true,selectUnlockedCells:true,autoFilter:true});

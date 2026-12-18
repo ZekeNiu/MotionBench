@@ -3,10 +3,10 @@
   width: min(1500px, 96vw); height: 94dvh; max-width: 100vw; max-height: 100dvh;
   margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 12px;
   color: var(--ink); background: var(--surface); font: 13px/1.55 var(--font-sans);
-  box-shadow: 0 12px 48px #1e324539; overflow: hidden;
+  box-shadow: var(--shadow-menu); overflow: hidden;
 }
 #batchDialog[open] { display: flex; flex-direction: column; }
-#batchDialog::backdrop { background: #14233560; }
+#batchDialog::backdrop { background: rgb(22 23 26 / 30%); }
 body:has(#batchDialog[open]) { overflow: hidden; }
 #batchDialog .batch-header, #batchDialog .batch-tools, #batchDialog .batch-actions,
 #batchDialog .batch-tools>div, #batchDialog .batch-choices, #batchDialog .batch-foot {
@@ -26,7 +26,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
 #batchDialog .batch-rows { flex: 1; overflow: auto; overscroll-behavior: contain; }
 #batchDialog .batch-row { display: flex; align-items: center; gap: 8px; padding-left: 12px; border-bottom: 1px solid var(--line); }
 #batchDialog .batch-row:hover { background: var(--surface-soft); }
-#batchDialog .batch-row.current { background: var(--blue-soft); box-shadow: inset 3px 0 var(--blue); }
+#batchDialog .batch-row.current { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
 #batchDialog .batch-row button { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px; align-items: center;
   min-height: 45px; min-width: 0; flex: 1; background: transparent; border: 0; padding: 9px 12px 9px 0;
   color: inherit; text-align: left; overflow-wrap: anywhere; outline-offset: -2px; }

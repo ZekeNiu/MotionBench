@@ -78,7 +78,7 @@ async function capture(page){
 }
 capture.id=0;
 // Only the personal closing card and the body-map markers/neutral legend changed.
-// Compare everything else at full resolution against the 2.29.2 baseline.
+// Compare text across themes and pixels across independent renders of the same theme.
 async function stableSummary(page) {
   const style=await page.addStyleTag({content:`
     #reportView:not([data-team="true"]) #summary #microCards > .micro-card:last-child > *,
@@ -183,7 +183,14 @@ async function run(browser,file,old,checkDetails=false){
     await run(browser,path.join(root,"MotionBench.html"),false,true);
     const old=baseline?await run(browser,baseline,true):null;
     const next=await run(browser,path.join(root,"MotionBench.html"),false);
-    if(old){assert.deepEqual(next,old);console.log("PASS exact summary text, geometry and pixels outside the training card and markers");}
-    console.log("unchanged summary regions SHA-256",next.person.pixels,next.group.pixels);
+    if(old){
+      for(const key of ["person","group"]) {
+        assert.equal(next[key].text.replace(/\s/g,""),old[key].text.replace(/\s/g,""),key+" summary content");
+        assert.ok(next[key].size.every(n=>n>0));
+      }
+      assert.deepEqual(next,await run(browser,path.join(root,"MotionBench.html"),false));
+      console.log("PASS summary content across releases and deterministic graphite rendering");
+    }
+    console.log("summary regions SHA-256",next.person.pixels,next.group.pixels);
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

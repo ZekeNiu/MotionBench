@@ -19,7 +19,7 @@ const render = (record, print = false) => R.renderSprintFVPAnalysis(R.build(reco
 const resultTable = html => html.match(/<table class="fvp-result-table sprint-fvp-result-table">[\s\S]*?<\/table>/)?.[0] || "";
 const resultKeys = html => [...resultTable(html).matchAll(/data-metric-id="([^"]+)"/g)].map(match => match[1]);
 const resultRow = (html, key) => resultTable(html).match(new RegExp(`<tr data-metric-id="${key}">[\\s\\S]*?<\\/tr>`))?.[0];
-const svg = html => html.match(/<svg[\s\S]*?<\/svg>/)?.[0] || "";
+const svg = html => html.match(/<svg(?![^>]*\bui-icon\b)[\s\S]*?<\/svg>/)?.[0] || "";
 function chartInput(html) {
   const escaped = html.match(/data-chart-input="([^"]+)"/)?.[1];
   return JSON.parse(escaped.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));

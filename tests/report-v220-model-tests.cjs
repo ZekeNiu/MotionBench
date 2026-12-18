@@ -35,23 +35,23 @@ test("both radar and compact ability list use points while raw scientific percen
 });
 test("capability analysis uses a common summary then h3 group and subordinate h4 card hierarchy", () => {
   const { r, p } = fixture(), html = R.renderCapabilityAnalysis(R.build(E.resolve(r, p)));
-  assert.match(html, /<summary>能力结构分析<span>/); assert.match(html, /<div class="quality-heading"><h3>发展方向<\/h3><\/div>/); assert.match(html, /class="capability-card-summary"><h4>/); assert.match(html, /class="capability-parameter-heading"><h5>/);
+  assert.match(html, /<summary>能力结构分析<\/summary>/); assert.match(html, /<div class="quality-heading"><h3>发展方向<\/h3><\/div>/); assert.match(html, /class="capability-card-summary"><h4>/); assert.match(html, /class="capability-parameter-heading"><h5>/);
   assert.equal((html.match(/<h3>/g) || []).length, 1); assert.doesNotMatch(html, /capability-region-heading pdf-group-heading/);
 });
 test("each independent parameter fold remains record-controlled in both web and print renders", () => {
   const { r, p } = fixture(); r.views.capabilityExpanded.strength = true;
   for (const print of [false, true]) { const html = R.renderCapabilityAnalysis(R.build(E.resolve(r, p)), { print }); assert.match(html, /data-capability-parameters="strength" open/); assert.doesNotMatch(html, /data-capability-parameters="reactive" open/); }
 });
-test("screen and PDF headings share the approved report ink and normal sixteen-pixel type", () => {
+test("screen and PDF headings share the graphite ink and medium weight headings", () => {
   const css = fs.readFileSync(path.join(root, "src/ringside-report-refinement.css"), "utf8"), pdf = fs.readFileSync(path.join(root, "src/ringside-pdf.js"), "utf8");
   const theme = fs.readFileSync(path.join(root, "src/ringside.css"), "utf8");
   const report = fs.readFileSync(path.join(root, "src/report-polish.css"), "utf8");
-  assert.match(theme, /:root\s*\{[^}]*--ink:\s*#20272e;/);
-  assert.match(css, /\.quality-heading \{[^}]*background:#f7f9fc/);
-  assert.match(css, /\.quality-heading h3 \{[^}]*font-size:16px/);
-  assert.match(report, /#reportView [^{]*\.quality-heading h3\)\s*\{[^}]*color:\s*var\(--ink\)/);
-  assert.match(pdf, /\.ringside-pdf-document\{[^}]*--ink:#20272e;/);
-  assert.match(pdf, /\.quality-heading h3\{[^}]*font-size:16px!important[^}]*color:var\(--ink\)!important/);
+  assert.match(theme, /:root\s*\{[^}]*--ink:\s*#232427;/);
+  assert.match(css, /\.quality-heading \{[^}]*background:none/);
+  assert.match(css, /\.quality-heading h3 \{[^}]*font-size:18px/);
+  assert.match(report, /#reportView \.quality-heading h3\s*\{[^}]*color:\s*var\(--ink\)/);
+  assert.match(pdf, /\.ringside-pdf-document\{[^}]*--ink:#232427;/);
+  assert.match(pdf, /\.quality-heading h3,\.ringside-pdf-document \.pdf-group-heading h3\{[^}]*font-size:16px!important[^}]*color:var\(--ink\)!important/);
   assert.doesNotMatch(css, /ability-score-details|abilityScoreDetails/);
 });
 test("report scoring and heading rendering do not change the raw data stable IDs or manual narrative", () => {

@@ -114,7 +114,7 @@ async function fitsPage(page) {
           note: getComputedStyle(chips.children[0]).fontSize, color: getComputedStyle(paragraphs[0]).color };
       });
       assert.equal(layout.ruleGap, 12); assert.equal(layout.parameterGap, 24); assert.equal(layout.chipGap, 12);
-      assert.equal(layout.body, "15px"); assert.equal(layout.note, "13px"); assert.equal(layout.color, "rgb(32, 39, 46)");
+      assert.equal(layout.body, "15px"); assert.equal(layout.note, "13px"); assert.equal(layout.color, "rgb(35, 36, 39)");
       await shot(desktop.page, "catalog-spacing-1440");
     });
   } finally { await desktop.context.close(); }

@@ -9,9 +9,9 @@ function contrast(color){const [r,g,b]=[1,3,5].map(i=>{const v=parseInt(color.sl
 function deepFreeze(object){if(object&&typeof object==="object"){Object.values(object).forEach(deepFreeze);Object.freeze(object);}return object;}
 
 test("one fixed theme separates measured channels from status colors",()=>{
- assert.equal(T.id,"ink-teal-history-v1");assert.equal(A.tokens(),T);assert.equal(Object.isFrozen(T.jumps),true);
- assert.deepEqual(plain(T.jumps),{cmj:"#066c64",sj:"#458f86",dj:"#0e6f81",hop:"#5191a1",cmrj:"#0d5665"});
- assert.equal(T.rsi,"#4e586c");assert.equal(T.force,"#066c64");assert.equal(T.power,"#8d662c");assert.equal(T.elasticityCombined,"#945a8f");assert.equal(T.er,"#2c7fb1");assert.equal(A.testColor("dj"),T.jumps.dj);
+ assert.equal(T.id,"graphite-v1");assert.equal(A.tokens(),T);assert.equal(Object.isFrozen(T.jumps),true);
+ assert.deepEqual(plain(T.jumps),{cmj:"#3f4859",sj:"#75849b",dj:"#535c6b",hop:"#879097",cmrj:"#69687b"});
+ assert.equal(T.rsi,"#925b25");assert.equal(T.force,"#484f5c");assert.equal(T.power,"#966231");assert.equal(T.elasticityCombined,"#895b80");assert.equal(T.er,"#496b91");assert.equal(A.testColor("dj"),T.jumps.dj);
 });
 test("two and three natural-day reports use the continuous history endpoints and newest-day focus",()=>{
  const two=A.dates(periods(2)),three=A.dates(periods(3));
@@ -19,7 +19,7 @@ test("two and three natural-day reports use the continuous history endpoints and
  assert.deepEqual(Object.values(three.byRecord).map(x=>x.color),[T.historicalAnchors7[0],T.historicalAnchors7[6],T.latest]);
  assert.deepEqual(Object.values(three.byRecord).map(x=>x.strokeWidth),[1.8,1.8,2.6]);
 });
-test("eight days reproduce the approved seven historical anchors and latest ink teal exactly",()=>{
+test("eight days reproduce the approved seven historical anchors and latest graphite exactly",()=>{
  const result=A.dates(periods(8));assert.deepEqual(Object.values(result.byRecord).map(x=>x.color),[...T.historicalAnchors7,T.latest]);
  assert.equal(result.latestDay,"2026-01-08");
 });
@@ -40,7 +40,7 @@ test("calendar day alone determines the newest day regardless of input ordering 
 test("eight, sixteen and thirty-two identities have stable distinct colors with sufficient white contrast",()=>{
  const ids=Array.from({length:32},(_,i)=>"athlete-"+i),eight=A.colors(ids.slice(0,8)),sixteen=A.colors(ids.slice(0,16)),all=A.colors(ids);
  assert.deepEqual(Object.values(eight),plain(T.persons8));
- assert.deepEqual(Object.values(sixteen).slice(8),["#aa5a78","#01869a","#aa6237","#268b64","#5476b8","#8965a9","#6c8130","#917415"]);
+ assert.deepEqual(Object.values(sixteen).slice(8),["#058796","#61843a","#068a7f","#1b81ad","#9162a2","#ac5a71","#ac603d","#987017"]);
  assert.equal(new Set(Object.values(all)).size,32);assert.ok(Object.values(all).every(color=>contrast(color)>=3));ids.slice(0,8).forEach(id=>assert.equal(all[id],eight[id]));
 });
 test("identity dictionaries safely retain repeated IDs and prototype-like names",()=>{

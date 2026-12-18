@@ -4,14 +4,23 @@
   const F = (value, digits = 2) => N(value) === null ? "—" : Number(value).toLocaleString("zh-CN", { maximumFractionDigits: digits });
   const coordinate = value => Number(value).toFixed(2);
   const theme = root.RingsideReportAppearance?.theme;
-  const C = { ink:theme?.ink||"#263747", grid:theme?.grid||"#dbe2e8", muted:theme?.muted||"#667684", blue:theme?.accent||"#7895ad", green:theme?.rsi||"#176b68", red:"#bd514b", amber:"#ac7a21" };
+  const C = { ink:theme?.ink||"#232427", grid:theme?.grid||"#e7e7ea", muted:theme?.muted||"#63656b", blue:theme?.accent||"#484f5c", green:theme?.rsi||"#484f5c", red:"#ad393d", amber:"#895914" };
   const FONT = root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif";
-  const text = (x,y,value,attrs="") => `<text x="${coordinate(x)}" y="${coordinate(y)}" font-family="${FONT}" font-size="11" fill="${C.ink}" ${attrs}>${E(value)}</text>`;
-  const line = (x1,y1,x2,y2,attrs="") => `<line x1="${coordinate(x1)}" y1="${coordinate(y1)}" x2="${coordinate(x2)}" y2="${coordinate(y2)}" stroke="${C.grid}" ${attrs}/>`;
+  // Draw each presentation attribute once. HTML keeps the first duplicate
+  // and standalone SVG parsers reject duplicate attributes altogether.
+  const text = (x,y,value,attrs="") => {
+    const size = /\bfont-size=/.test(attrs) ? "" : ' font-size="12"';
+    const color = /\bfill=/.test(attrs) ? "" : ` fill="${C.ink}"`;
+    return `<text x="${coordinate(x)}" y="${coordinate(y)}" font-family="${FONT}"${size}${color} ${attrs}>${E(value)}</text>`;
+  };
+  const line = (x1,y1,x2,y2,attrs="") => {
+    const color = /\bstroke=/.test(attrs) ? "" : ` stroke="${C.grid}"`;
+    return `<line x1="${coordinate(x1)}" y1="${coordinate(y1)}" x2="${coordinate(x2)}" y2="${coordinate(y2)}"${color} ${attrs}/>`;
+  };
   const dot = (x,y,color,tip,r=3.7,attrs="") => `<circle cx="${coordinate(x)}" cy="${coordinate(y)}" r="${r}" fill="${color}" stroke="white" stroke-width="1.3" ${attrs}><title>${E(tip)}</title></circle>`;
   const markerPoint = (x,y,color,tip,shape,r=4,attrs="") => shape==="diamond"?`<path d="M${x} ${y-r} L${x+r} ${y} L${x} ${y+r} L${x-r} ${y}Z" fill="${color}" stroke="white" ${attrs}><title>${E(tip)}</title></path>`:shape==="triangle"?`<path d="M${x} ${y-r} L${x+r} ${y+r} L${x-r} ${y+r}Z" fill="${color}" stroke="white" ${attrs}><title>${E(tip)}</title></path>`:dot(x,y,color,tip,r,attrs);
   const points = list => list.map(point => point.map(v => Number(v).toFixed(2)).join(",")).join(" ");
-  const polyline = (list,color,attrs="",strokeWidth=1.8) => list.length > 1 ? `<polyline points="${points(list)}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" ${attrs}/>` : "";
+  const polyline = (list,color,attrs="",strokeWidth=1.8) => list.length > 1 ? `<polyline points="${points(list)}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" ${attrs}/>` : "";
   const svg = (w,h,title,body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${E(title)}" data-pixel-layout="true"><title>${E(title)}</title>${body}</svg>`;
   const chunks = (items, count, overlap = false) => { const result=[]; for(let i=0;i<items.length;i+=Math.max(1,count-(overlap?1:0))){ result.push(items.slice(i,i+count)); if(i+count>=items.length)break; } return result; };
   const range = (values, zero=true) => { const list=values.map(N).filter(v=>v!==null); let min=zero?Math.min(0,...list):Math.min(...list),max=Math.max(zero?0:-Infinity,...list); if(!list.length)return{min:0,max:1}; if(max===min){min=zero?Math.min(0,min):min-Math.max(1,Math.abs(min)*.1);max+=Math.max(1,Math.abs(max)*.1);} const span=max-min;return{min:min<0?min-span*.08:min,max:max+span*.13}; };
@@ -19,7 +28,7 @@
   const periodDisplay = period => ({id:period.id,date:period.date,label:period.label,displayLabel:period.displayLabel,color:period.color,strokeWidth:period.strokeWidth,latest:period.latest});
   const displayModel = model => root.RingsideReportAppearance && model.appearance?.themeId!==root.RingsideReportAppearance.theme.id?root.RingsideReportAppearance.project(model):model;
   const personLabel = period => String(period.label||period.id||"").replace(/\s*·\s*\d{4}-\d{2}-\d{2}$/,"");
-  function labelLines(value,width){const lines=[];let current="",used=0;for(const char of Array.from(String(value||""))){const size=/[\u2e80-\u9fff\uff00-\uffef]/.test(char)?10:6;if(current&&used+size>width){lines.push(current);current="";used=0;}current+=char;used+=size;}if(current)lines.push(current);return lines;}
+  function labelLines(value,width){const lines=[];let current="",used=0;for(const char of Array.from(String(value||""))){const size=/[^\u0000-\u00ff]/.test(char)?12:/[MW@#]/.test(char)?10:7;if(current&&used+size>width){lines.push(current);current="";used=0;}current+=char;used+=size;}if(current)lines.push(current);return lines;}
   const periodIds = periods => periods.map(p=>p.id || p.recordId);
   const seriesStyles = (series,periods) => series.map(s=>{const period=periods.find(p=>p.id===s.recordId)||periods.find(p=>p.id===s.id)||periods.filter(p=>String(s.id).startsWith(p.id+":")).sort((a,b)=>b.id.length-a.id.length)[0];return period?{...s,displayLabel:s.displayLabel||(s.label?.startsWith(period.label)?periodLabel(period)+s.label.slice(period.label.length):s.label),color:period.color||s.color,strokeWidth:period.strokeWidth||s.strokeWidth||1.8,latest:!!period.latest}:s;});
   const latestAttributes = item => item.latest?' data-latest-test-day="true" style="font-weight:600"':"";
@@ -64,7 +73,17 @@
   function radar(spec,width,print) {
     const axes=spec.axes || [], series=spec.series || [], w=Math.max(250,Math.round(width)), count=axes.length;
     if(!count)return empty("尚无已测维度");
-    if(spec.overview&&count<3)return `<div class="table-wrap longitudinal-overview-table"><table class="longitudinal-results"><thead><tr><th scope="col">能力</th>${series.map(s=>`<th scope="col">${E(periodLabel(s))}</th>`).join("")}</tr></thead><tbody>${axes.map((axis,i)=>`<tr><th scope="row">${E(axis.label)}</th>${series.map(s=>`<td>${N(s.values[i])===null?"—":F(s.values[i],1)+" 分 / 100"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    if (spec.overview && count < 3) {
+      // A fixed table ignores minimum cell widths. Size the table itself and
+      // keep long participant names separate from their measurement dates.
+      const header = item => {
+        const label = String(periodLabel(item));
+        const parts = label.match(/^(.*)\s+·\s+(\d{4}-\d{2}-\d{2})$/);
+        return parts ? `${E(parts[1])}<small>${E(parts[2])}</small>` : E(label);
+      };
+      const width = print ? "" : ` style="min-width:${92 + series.length * 112}px"`;
+      return `<div class="table-wrap longitudinal-overview-table"><table class="longitudinal-results"${width}><colgroup><col class="overview-metric">${series.map(()=>"<col>").join("")}</colgroup><thead><tr><th scope="col">能力</th>${series.map(s=>`<th scope="col" class="mb-value">${header(s)}</th>`).join("")}</tr></thead><tbody>${axes.map((axis,i)=>`<tr><th scope="row">${E(axis.label)}</th>${series.map(s=>`<td class="mb-value">${N(s.values[i])===null?"—":F(s.values[i],1)+" 分 / 100"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
     const scale=spec.max===3?{max:3,ticks:[1,2,3]}:root.RingsideViz.radarScale(spec.max||100),max=scale.max;
     const h=print?295:330, cx=w/2,cy=h/2-5,r=root.RingsideViz.radarRadius(Math.max(35,Math.min(w/2-(count>10?70:65),h/2-52)),count);
     const polar=(index,value)=>{const a=-Math.PI/2+index*2*Math.PI/count;return[cx+Math.cos(a)*r*value/max,cy+Math.sin(a)*r*value/max];};
@@ -85,31 +104,72 @@
     return svg(w,h,spec.title,out)+legend(series)+(spec.risk?`<p class="longitudinal-chart-note longitudinal-risk-key">${[["red","#f5dcd9"],["amber","#f8edcf"],["green","#e9f1ec"]].map(([status,color])=>`<span><i style="background:${color}"></i>${E(root.RingsideResultDisplay.trafficLabel(status))}</span>`).join("")}</p>`:spec.fms?'<p class="longitudinal-chart-note">0 疼痛 · 1 未完成 · 2 代偿完成 · 3 无代偿完成</p>':"");
   }
   function columns(spec,width,print) {
-    const horizontal=spec.subjectKind==="athlete",w=Math.max(250,Math.round(width)),left=48,right=w-(spec.rsi?48:20),periods=spec.periods,values=spec.values,all=spec.scaleValues || values,nameLines=horizontal?periods.map(p=>labelLines(personLabel(p),Math.max(42,(right-left)/Math.max(1,periods.length)-10))):[],nameHeight=horizontal?Math.max(1,...nameLines.map(lines=>lines.length))*13:0,labelHeight=horizontal?nameHeight+40:74,h=(print?285:330)+(spec.grouped?30:0)+(horizontal?Math.max(0,labelHeight-74):0),top=40,bottom=h-(spec.grouped?labelHeight+30:labelHeight);
+    const horizontal=spec.subjectKind==="athlete",w=Math.max(250,Math.round(width)),left=48,right=w-(spec.rsi?48:20),periods=spec.periods,values=spec.values,all=spec.scaleValues || values,nameLines=horizontal?periods.map(p=>labelLines(personLabel(p),Math.max(42,(right-left)/Math.max(1,periods.length)-10))):[],nameHeight=horizontal?Math.max(1,...nameLines.map(lines=>lines.length))*13:0,labelHeight=horizontal?nameHeight+44:74,h=(print?285:330)+(spec.grouped?30:0)+(horizontal?Math.max(0,labelHeight-74):0),top=40,bottom=h-(spec.grouped?labelHeight+30:labelHeight);
     const yr=range(all.map(v=>v?.value).concat(all.map(v=>v?.target)),true), rr=spec.rsi?range(all.map(v=>v?.rsi),true):null,y=v=>bottom-(v-yr.min)/(yr.max-yr.min)*(bottom-top),y2=v=>bottom-v/rr.max*(bottom-top),slot=(right-left)/periods.length,x=i=>left+slot*(i+.5),bw=Math.min(42,slot*.5);
     let out=text(left,18,spec.unit || "结果");for(let i=0;i<=4;i++){const v=yr.min+(yr.max-yr.min)*i/4;out+=line(left,y(v),right,y(v))+text(left-7,y(v)+4,F(v,1),'text-anchor="end"');if(rr)out+=text(right+6,y2(rr.max*i/4)+4,F(rr.max*i/4,2),'fill="'+C.green+'"');}
     if(rr)out+=text(right,18,"RSI · m/s",'text-anchor="end" fill="'+C.green+'"');
     // A mismatch breaks only its incoming segment; subsequent comparable results still join.
     if(!horizontal)for(let i=1;i<values.length;i++)if(values[i]?.groupId===values[i-1]?.groupId&&values[i]?.comparableToPrevious!==false&&N(values[i-1]?.value)!==null&&N(values[i]?.value)!==null)out+=line(x(i-1),y(values[i-1].value),x(i),y(values[i].value),`stroke="${C.muted}" stroke-width="${periods[i].strokeWidth||1.6}" data-observed-change="result"`);
     if(rr&&!horizontal)for(let i=1;i<values.length;i++)if(values[i]?.groupId===values[i-1]?.groupId&&values[i]?.rsiComparableToPrevious!==false&&N(values[i-1]?.rsi)!==null&&N(values[i]?.rsi)!==null)out+=line(x(i-1),y2(values[i-1].rsi),x(i),y2(values[i].rsi),`stroke="${C.muted}" stroke-width="${periods[i].strokeWidth||1.6}" data-observed-change="rsi"`);
-    values.forEach((value,i)=>{const v=N(value?.value),date=periods[i].date || periodLabel(periods[i]),markerY=rr&&N(value?.rsi)!==null?y2(value.rsi):null;let resultY=v===null?null:v>=0?y(v)-9:y(v)+16;
+    values.forEach((value,i)=>{const v=N(value?.value),date=periods[i].date || periodLabel(periods[i]),markerY=rr&&N(value?.rsi)!==null?y2(value.rsi):null;let resultY=v===null?null:v>=0?y(v)-9:Math.min(bottom+2,y(v)+14);
       if(resultY!==null&&markerY!==null&&resultY-12<=markerY+7&&resultY+4>=markerY-7)resultY=Math.min(resultY,markerY-12);
       if(v!==null){out+=`<rect x="${x(i)-bw/2}" y="${Math.min(y(v),y(0))}" width="${bw}" height="${Math.abs(y(v)-y(0))}" rx="3" fill="${E(periods[i].color||C.blue)}" ${periods[i].kind==="reference"?"data-reference-id":"data-record-id"}="${E(periods[i].id)}"${periods[i].latest?' data-latest-test-day="true"':""}><title>${E(periodLabel(periods[i])+" · "+spec.title+" "+F(v)+" "+spec.unit)}</title></rect>`+text(x(i),resultY,F(v,1),'text-anchor="middle" data-result-label="'+i+'"');}else out+=text(x(i),bottom-10,"—",'text-anchor="middle"');
-      if(markerY!==null){const labelY=[markerY+20,markerY-12,markerY+38,markerY-30].find(candidate=>resultY===null||Math.abs(candidate-resultY)>=18),color=periods[i].color||C.green;out+=dot(x(i),markerY,color,`${periodLabel(periods[i])} · RSI ${F(value.rsi)} m/s`,periods[i].latest?5.5:5,'data-rsi-marker="'+i+'"'+(periods[i].latest?' data-latest-test-day="true"':""))+text(x(i),labelY,F(value.rsi),'text-anchor="middle" fill="'+color+'" data-rsi-label="'+i+'"');}
+      if(markerY!==null){const labelY=[markerY-13,markerY-31,markerY+20,markerY+38].find(candidate=>candidate>=top-12&&candidate<=bottom+2&&(resultY===null||Math.abs(candidate-resultY)>=17))??markerY-13,color=periods[i].color||C.green;out+=dot(x(i),markerY,color,`${periodLabel(periods[i])} · RSI ${F(value.rsi)} m/s`,periods[i].latest?5.5:5,'data-rsi-marker="'+i+'"'+(periods[i].latest?' data-latest-test-day="true"':""))+text(x(i),labelY,F(value.rsi),'text-anchor="middle" fill="'+color+'" data-rsi-label="'+i+'"');}
       if(N(value?.target)!==null)out+=line(x(i)-bw,y(value.target),x(i)+bw,y(value.target),`stroke="${C.muted}" stroke-dasharray="4 3"`);
-      if(horizontal){out+=nameLines[i].map((name,j)=>text(x(i),bottom+19+j*13,name,'text-anchor="middle" font-size="10"')).join("")+text(x(i),bottom+22+nameHeight,String(periods[i].date||""),'text-anchor="middle" font-size="9"');}
+      if(horizontal){out+=nameLines[i].map((name,j)=>text(x(i),bottom+19+j*13,name,'text-anchor="middle" font-size="11"')).join("")+text(x(i),bottom+22+nameHeight,String(periods[i].date||""),`text-anchor="middle" font-size="11" fill="${C.muted}"`);}
       else{out+=text(x(i),bottom+20,String(date).slice(0,4),'text-anchor="middle" font-size="10"'+latestAttributes(periods[i]))+text(x(i),bottom+36,String(date).slice(5),'text-anchor="middle" font-size="11"'+latestAttributes(periods[i]));if(periods[i].label&&periods[i].label!==periods[i].date)out+=text(x(i),bottom+51,periodLabel(periods[i]).match(/#[^ ]+$/)?.[0]||"#"+String(periods[i].id).slice(-4),'text-anchor="middle" font-size="9"');}
     });
     if(spec.grouped){let start=0;while(start<values.length){let end=start+1;while(end<values.length&&values[end]?.groupId===values[start]?.groupId)end++;if(start)out+=line(left+slot*start,top,left+slot*start,bottom,'stroke-dasharray="3 5"');out+=text((x(start)+x(end-1))/2,bottom+(horizontal?labelHeight+8:75),values[start]?.groupLabel||values[start]?.groupId,'text-anchor="middle" font-size="11"');start=end;}}
-    return svg(w,h,spec.title,out)+(horizontal?"":recordLegend(periods))+`<p class="longitudinal-chart-note">${E(spec.title)}${rr?" · 柱：高度（左轴）；点：RSI（右轴）":""}${horizontal?"":" · 连线为相邻实测变化"}</p>`;
+    const note=[spec.showTitle===false?spec.title:"",rr?"柱：高度（左轴）；点：RSI（右轴）":"",horizontal?"":"连线为相邻实测变化"].filter(Boolean).join(" · ");
+    return svg(w,h,spec.title,out)+(horizontal?"":recordLegend(periods))+(note?`<p class="longitudinal-chart-note">${E(note)}</p>`:"");
   }
   function bars(spec,width,print) {
-    const horizontal=spec.subjectKind==="athlete",w=Math.max(250,Math.round(width)),left=horizontal?Math.min(180,Math.max(105,w*.29)):94,names=horizontal?spec.periods.map(p=>labelLines(personLabel(p),left-12)):[],row=horizontal?Math.max(print?52:58,Math.max(1,...names.map(lines=>lines.length))*13+32):spec.grouped?(print?64:70):print?47:52,h=63+spec.periods.length*row,right=w-48,bottom=h-35,all=spec.scaleValues || spec.values,xr=range(all.flatMap(v=>[v?.value,v?.target,v?.asrEnd]),true),x=v=>left+(v-xr.min)/(xr.max-xr.min)*(right-left);let out="";
-    for(let i=0;i<=4;i++){const v=xr.min+(xr.max-xr.min)*i/4;out+=line(x(v),15,x(v),bottom)+text(x(v),bottom+21,F(v,1),'text-anchor="middle"');}
-    spec.values.forEach((cell,i)=>{const y=(horizontal?16+row/2:spec.grouped?43:28)+i*row,v=N(cell?.value),p=spec.periods[i];if(spec.grouped&&(i===0||cell?.groupId!==spec.values[i-1]?.groupId))out+=text(4,y-22,cell?.groupLabel||cell?.groupId,'font-size="10" font-weight="600"');
-      if(horizontal){const top=y-(names[i].length*13)/2;out+=names[i].map((name,j)=>text(4,top+j*13,name,'font-size="10"')).join("")+text(4,top+names[i].length*13+2,p.date||"",'font-size="9"');}else{out+=text(4,y-2,p.date || p.label,'font-size="10"');if(p.label&&p.label!==p.date)out+=text(4,y+12,periodLabel(p).match(/#[^ ]+$/)?.[0]||"#"+p.id.slice(-4),'font-size="9"');}
-      if(v!==null){out+=`<rect x="${Math.min(x(0),x(v))}" y="${y-11}" width="${Math.abs(x(v)-x(0))}" height="20" rx="3" fill="${E(p.color||C.blue)}"${p.latest?' data-latest-test-day="true"':""}/><title>${E(periodLabel(p)+" · "+(cell?.groupLabel||spec.title)+" "+F(v))}</title>`+text(right+4,y+4,F(v));if(!horizontal&&i&&cell?.groupId===spec.values[i-1]?.groupId&&cell.comparableToPrevious!==false&&N(spec.values[i-1]?.value)!==null)out+=line(x(spec.values[i-1].value),y-row,x(v),y,`stroke="${C.muted}" stroke-width="${p.strokeWidth||1.8}" data-observed-change="result"`);}else out+=text(left+8,y+4,"—");if(N(cell?.target)!==null)out+=line(x(cell.target),y-15,x(cell.target),y+15,`stroke="${C.muted}" stroke-dasharray="4 3"`);if(N(cell?.asrEnd)!==null&&v!==null&&cell.asrEnd>=v)out+=`<rect x="${x(v)}" y="${y-11}" width="${x(cell.asrEnd)-x(v)}" height="20" fill="none" stroke="${C.muted}" stroke-dasharray="4 3"/>`+text(x(v),y+28,"ASR "+F(cell.asrEnd-v)+" m/s",'font-size="9"');});
-    return svg(w,h,spec.title,out)+(horizontal?"":recordLegend(spec.periods))+`<p class="longitudinal-chart-note">${E(spec.title+" · "+(spec.unit||""))}${horizontal?"":" · 连线为相邻实测变化"}</p>`;
+    const horizontal=spec.subjectKind==="athlete", w=Math.max(250,Math.round(width));
+    const maxName=Math.max(0,...spec.periods.map(p=>Array.from(personLabel(p)).length));
+    const left=horizontal?Math.min(174,Math.max(94,Math.min(maxName*12+16,w*.26))):88;
+    const names=spec.periods.map(p=>labelLines(horizontal?personLabel(p):p.date||p.label,left-12));
+    const all=spec.scaleValues||spec.values, xr=range(all.flatMap(v=>[v?.value,v?.target,v?.asrEnd]),true);
+    const asr=all.some(v=>N(v?.asrEnd)!==null), labelSpace=spec.grouped?21:0;
+    const row=Math.max(print?46:52,Math.max(1,...names.map(lines=>lines.length))*15+30)+labelSpace+(asr?12:0);
+    const bottom=10+spec.periods.length*row, h=bottom+34;
+    const valueWidth=Math.max(32,...all.map(v=>F(v?.value).length*7+6));
+    const right=w-valueWidth-8, x=v=>left+(v-xr.min)/(xr.max-xr.min)*(right-left);
+    const ticks=(right-left)<170?2:4;
+    let out="", labels="";
+    for(let i=0;i<=ticks;i++){
+      const v=xr.min+(xr.max-xr.min)*i/ticks;
+      out+=line(x(v),10,x(v),bottom)+text(x(v),bottom+20,F(v,1),'text-anchor="middle" font-size="11"');
+    }
+    spec.values.forEach((cell,i)=>{
+      const y=10+row*(i+.5)+labelSpace/2-(asr?6:0),v=N(cell?.value),p=spec.periods[i];
+      if(spec.grouped&&(i===0||cell?.groupId!==spec.values[i-1]?.groupId))
+        out+=text(4,24+i*row,cell?.groupLabel||cell?.groupId,'font-size="11" font-weight="600"');
+      const secondary=horizontal?p.date:(p.label&&p.label!==p.date?periodLabel(p).match(/#[^ ]+$/)?.[0]||"#"+p.id.slice(-4):"");
+      const primary=names[i], top=y+4-(primary.length-1+(secondary?1:0))*7.5;
+      out+=primary.map((name,j)=>text(4,top+j*15,name,'font-size="11"')).join("");
+      if(secondary)out+=text(4,top+primary.length*15,secondary,`font-size="11" fill="${C.muted}"`);
+      if(v===null)out+=text(left+8,y+4,"—");
+      else {
+        const end=x(v),start=x(0), target=N(cell.target), extension=N(cell.asrEnd);
+        const hasExtension=extension!==null&&extension>=v;
+        out+=`<rect x="${Math.min(start,end)}" y="${y-9}" width="${Math.abs(end-start)}" height="18" rx="3" fill="${E(p.color||C.blue)}"${p.latest?' data-latest-test-day="true"':""}><title>${E(periodLabel(p)+" · "+(cell.groupLabel||spec.title)+" "+F(v))}</title></rect>`;
+        if(!horizontal&&i&&cell.groupId===spec.values[i-1]?.groupId&&cell.comparableToPrevious!==false&&N(spec.values[i-1]?.value)!==null)
+          out+=line(x(spec.values[i-1].value),y-row,end,y,`stroke="${C.muted}" stroke-width="${p.strokeWidth||1.8}" data-observed-change="result"`);
+        if(hasExtension){
+          out+=`<rect x="${end}" y="${y-9}" width="${x(extension)-end}" height="18" fill="none" stroke="${C.muted}" stroke-dasharray="4 3"/>`;
+          out+=text(Math.min(w-92,Math.max(left,end)),y+24,"ASR "+F(extension-v)+" m/s",`font-size="11" fill="${C.muted}"`);
+        }
+        // Keep numbers close to the measured endpoint. Use a separate
+        // baseline when a target or an outlined extension occupies that space.
+        const sign=v<0?-1:1, offset=target===null?Infinity:(x(target)-end)*sign;
+        const above=hasExtension||(offset>=0&&offset<valueWidth+7)||(v<0&&end-left<valueWidth+8);
+        const labelX=above?Math.max(left+valueWidth/2,Math.min(end,w-valueWidth/2-2)):end+sign*7;
+        labels+=text(labelX,y+(above?-14:4),F(v),`text-anchor="${above?"middle":v<0?"end":"start"}" font-weight="600" paint-order="stroke" stroke="white" stroke-width="3" stroke-linejoin="round"`);
+      }
+      if(N(cell?.target)!==null)out+=line(x(cell.target),y-12,x(cell.target),y+12,`stroke="${C.muted}" stroke-dasharray="4 3"`);
+    });
+    const note=[spec.showTitle===false?[spec.title,spec.unit].filter(Boolean).join(" · "):"",horizontal?"":"连线为相邻实测变化"].filter(Boolean).join(" · ");
+    return svg(w,h,spec.title,out+labels)+(horizontal?"":recordLegend(spec.periods))+(note?`<p class="longitudinal-chart-note">${E(note)}</p>`:"");
   }
   function codTrend(spec, width, print) {
     const periods=spec.periods || [], values=spec.values || [], valid=values.some(cell=>N(cell?.value)!==null);
@@ -133,7 +193,7 @@
     return svg(w,h,spec.title,out)+recordLegend(periods);
   }
   function draw(spec,width=450,print=false) {
-    const title=spec.showTitle===false?"":`<p class="longitudinal-chart-title">${E(spec.title)}</p>`;
+    const title=spec.showTitle===false||spec.omitRepeatedTitle?"":`<p class="longitudinal-chart-title">${E(spec.title)}${spec.kind==="bars"&&spec.unit?` · ${E(spec.unit)}`:""}</p>`;
     if(spec.kind==="cod-trend")return title+codTrend(spec,width,print);
     if(spec.cod&&!spec.values?.some(cell=>N(cell?.value)!==null))return empty();
     if(spec.kind==="radar")return title+(print?chunks(spec.series,4,spec.subjectKind!=="athlete"):[spec.series]).map(series=>printPanel(radar({...spec,series},width,print),print)).join("");
@@ -216,10 +276,36 @@
   function mapBlocks(html,tag,predicate,transform) {
     const blocks=htmlBlocks(html,tag,predicate);for(const block of blocks.reverse())html=html.slice(0,block.start)+transform(block)+html.slice(block.end);return html;
   }
+  // Use action IDs rather than the disclosure's first ID. A native report can
+  // place several jumps / lifts in a single disclosure while a comparison can
+  // render the same actions in separate projects or a merged project.
+  function rawActions(html) {
+    const actions=new Map();
+    for(const block of htmlBlocks(html,"details",tag=>tag.includes("data-raw-trials="))){
+      const parts=htmlBlocks(block.inner,"div",tag=>tag.includes("data-raw-action="));
+      for(const part of parts.length?parts:[block]){
+        // IDs, labels and bodies here are already escaped by the native report.
+        const id=part.open.match(/data-raw-(?:action|trials)="([^"]+)"/)?.[1];
+        if(!id)continue;
+        const label=part.open.match(/data-(?:raw-label|trial-title)="([^"]*)"/)?.[1]||id;
+        const body=part.inner.replace(/^\s*<(?:summary\b[^>]*|h4 class="raw-action-title")>[\s\S]*?<\/(?:summary|h4)>/,"");
+        if(!actions.has(id))actions.set(id,[]);
+        actions.get(id).push({id,label,body});
+      }
+    }
+    return actions;
+  }
+  function rawSections(actions,testIds,period,horizontal=false) {
+    const ids=[...new Set(testIds)],name=E(periodLabel(period)),prefix=horizontal?"horizontal-raw":"long";
+    return ids.flatMap(key=>actions.get(E(key))||[]).map(({id,label,body},index)=>{
+      const title=name+" · "+label,source=horizontal?` data-horizontal-raw-key="${E(period.id)}:${id}:${index}"`:"";
+      const content=body.replace(/\sid="([^"]*)"/g,(_,key)=>` id="${prefix}-${E(period.id)}-${key}"`);
+      return `<section class="longitudinal-raw-period raw-action" data-raw-label="${title}" data-trial-title="${title}" data-raw-project="${id}"${source}><h5 class="longitudinal-period-heading">${title}</h5>${content}</section>`;
+    }).join("");
+  }
   function rawDisclosure(raw,project) {
     if(!raw)return "";
-    const content=mapBlocks(raw,"details",tag=>/data-raw-trials=/.test(tag),block=>`<section class="longitudinal-raw-period" ${block.open.match(/data-trial-title="[^"]*"/)?.[0]||""} data-raw-project="${E(block.open.match(/data-raw-trials="([^"]*)"/)?.[1]||project.id)}">${block.inner.replace(/<summary[^>]*>([\s\S]*?)<\/summary>/,"<h5 class=\"longitudinal-period-heading\">$1</h5>")}</section>`);
-    return `<details class="attempt-details longitudinal-raw" id="longitudinal-raw-${E(project.id)}" data-raw-trials="${E(project.id)}" data-trial-title="${E(project.name)} · 原始试次"><summary>展开所有原始试次数据</summary>${content}</details>`;
+    return `<details class="attempt-details longitudinal-raw" id="longitudinal-raw-${E(project.id)}" data-raw-trials="${E(project.id)}" data-trial-title="${E(project.name)} · 原始试次"><summary>原始试次</summary>${raw}</details>`;
   }
   function nativeAnalysisSupplement(period,id,section,source,entry) {
     const sprint=id==="sprint_fvp";
@@ -241,12 +327,8 @@
     content=content.replace("结果与参考","参考与解读");
     return `<section class="longitudinal-analysis-period" data-capability-period="${E(period.id)}"><h5 class="longitudinal-period-heading">${E(periodLabel(period))}</h5>${content}</section>`;
   }
-  function extractDetails(html,testIds,period) {
-    let result="",re=/<details\b[^>]*data-raw-trials="([^"]+)"[^>]*>/g,match;
-    while((match=re.exec(html))){if(!testIds.includes(match[1]))continue;const start=match.index,tag=/<\/?details\b[^>]*>/g;tag.lastIndex=re.lastIndex;let depth=1,end=re.lastIndex,next;while(depth&&(next=tag.exec(html))){depth+=next[0].startsWith("</")?-1:1;end=tag.lastIndex;}if(depth)continue;let block=html.slice(start,end);block=block.replace(/\sid="([^"]*)"/g,(_,id)=>` id="long-${E(period.id)}-${id}"`).replace(/data-trial-title="([^"]*)"/,(_,title)=>`data-trial-title="${E(periodLabel(period))} · ${title}"`).replace(/(<summary[^>]*>)/,`$1${E(periodLabel(period))} · `);result+=block;re.lastIndex=end;}return result;
-  }
   function fmsRaw(period) {
-    const list=period.record.data.fms || [];if(!period.record.enabled.fms)return "";return `<details class="attempt-details" data-raw-trials="fms" data-trial-title="${E(periodLabel(period))} · FMS 原始记录"><summary>${E(periodLabel(period))} · FMS 原始记录</summary><div class="table-wrap"><table><thead><tr><th>动作</th><th>左／右或单项</th><th>疼痛</th><th>备注</th></tr></thead><tbody>${list.map(item=>`<tr><td>${E(item.name)}</td><td>${item.bilateral?F(item.left,0)+" / "+F(item.right,0):F(item.score,0)}</td><td>${item.pain||(!item.bilateral&&N(item.score)===0)||(item.bilateral&&[N(item.left),N(item.right)].includes(0))?"疼痛":"—"}</td><td>${E(item.notes || "—")}</td></tr>`).join("")}</tbody></table></div></details>`;
+    const list=period.record.data.fms || [];if(!period.record.enabled.fms)return "";return `<section class="longitudinal-raw-period raw-action" data-raw-label="${E(periodLabel(period))} · FMS 原始记录" data-raw-project="fms" data-trial-title="${E(periodLabel(period))} · FMS 原始记录"><h5 class="longitudinal-period-heading">${E(periodLabel(period))} · FMS 原始记录</h5><div class="table-wrap"><table><thead><tr><th>动作</th><th>左／右或单项</th><th>疼痛</th><th>备注</th></tr></thead><tbody>${list.map(item=>`<tr><td>${E(item.name)}</td><td>${item.bilateral?F(item.left,0)+" / "+F(item.right,0):F(item.score,0)}</td><td>${item.pain||(!item.bilateral&&N(item.score)===0)||(item.bilateral&&[N(item.left),N(item.right)].includes(0))?"疼痛":"—"}</td><td>${E(item.notes || "—")}</td></tr>`).join("")}</tbody></table></div></section>`;
   }
   const chartConfig = (views,id) => views?.charts?.[id] || {};
   const chosenDates = (views,id,periods) => periods.filter(p=>!chartConfig(views,id).recordIds || chartConfig(views,id).recordIds.includes(p.id));
@@ -430,10 +512,11 @@
       return report;
     };
     const nativeHTML=new Map(periods.map(p=>[p.id,root.RingsideReport.renderCapabilityAnalysis(displayReport(p),{print:true,showFvpMethod:true})]));
+    const trials=new Map(periods.map(p=>[p.id,rawActions(sourceHTML.get(p.id)+nativeHTML.get(p.id))]));
     const merge=(peers,id,name)=>{const metrics=peers.flatMap(p=>p.metrics);if(peers[0].renderer==="speed")for(const row of model.capability?.cards.find(card=>card.id==="speed")?.metrics || [])if(["asr","srr"].includes(row.metricId)&&!metrics.some(item=>item.metricId===row.metricId))metrics.push(row.metricId==="srr"?{...row,cells:row.cells.map((cell,index)=>cell?{...cell,notes:[cell.notes,periods[index].report.speedReference?.athleteType].filter(Boolean).join("；")}:null)}:row);return{...peers[0],id,name,peers,testIds:peers.flatMap(p=>p.testIds||[p.id]),metrics};};
     const projectHTML=project=>{
       if((project.metrics||[]).some(root.RingsideGenericReport.codRow)&&!root.RingsideGenericReport.hasCODContent(project,periods.map(period=>period.record)))return "";
-      const specifications=projectFigures(project,model,{specsOnly:true,views}),raw=periods.map(p=>project.renderer==="fms"?fmsRaw(p):extractDetails(project.renderer==="fvp"?nativeHTML.get(p.id):sourceHTML.get(p.id),project.testIds || [project.id],p)).join("");
+      const specifications=projectFigures(project,model,{specsOnly:true,views}).map(spec=>spec.title===project.name&&!(spec.kind==="bars"&&spec.unit)?{...spec,omitRepeatedTitle:true}:spec),raw=periods.map(p=>project.renderer==="fms"?fmsRaw(p):rawSections(trials.get(p.id),project.testIds || [project.id],p)).join("");
       const pair=(charts,data)=>charts?`<div class="detail-pair longitudinal-pair" data-pdf-pair><div class="longitudinal-figures">${charts}</div><div class="detail-data">${data}</div></div>`:data;
       const figures=items=>project.renderer==="speed"?`<div class="longitudinal-speed-grid" data-longitudinal-grid="speed" data-period-count="${items.length}">${items.map(spec=>chartPanel(spec,model,views)).join("")}</div>`:items.map(spec=>chartPanel(spec,model,views)).join("");
       const resultTables=projectTableSections(project).map(section=>section.id?`<section class="longitudinal-iso-section" data-iso-section="${section.id}"><h5 class="longitudinal-table-caption">${E(section.title)}</h5>${table(section.rows,periods)}</section>`:table(section.rows,periods)).join("");
@@ -452,13 +535,13 @@
         if(["jumps","speed"].includes(project.renderer)){
           const peers=model.projects.filter(p=>p.renderer===project.renderer);peers.forEach(p=>consumed.add(p.id));
           const block=projectHTML(merge(peers,project.renderer,project.renderer==="jumps"?"跳跃测试":"速度与储备"));
-          if(project.renderer==="speed")performanceGroups.push({id:root.RingsideTests.groupId("速度与储备"),label:"速度与储备",html:block});else html+=block;
+          if(project.renderer==="speed")performanceGroups.push({id:root.RingsideTests.groupId("速度与储备"),label:"速度与储备",namedByProject:true,html:block});else html+=block;
         }else{consumed.add(project.id);html+=projectHTML(project);}
       }
       if(html)performanceGroups.push({...group,html});
     }
     const lvp=model.projects.filter(p=>p.renderer==="lvp");if(lvp.length){const html=[["upper","上肢 LVP",["bench","landmine"]],["lower","下肢 LVP",["squat","deadlift"]]].map(([limb,label,ids])=>{const peers=lvp.filter(p=>ids.includes(p.id));return peers.length?projectHTML(merge(peers,"lvp-"+limb,label)):"";}).join("");performanceGroups.push({id:"ability-lvp",label:"负荷速度曲线",html});}
-    const performance=performanceGroups.map(group=>`<div class="quality-group" id="${E(group.id)}"><div class="quality-heading"><h3>${E(group.label)}</h3></div>${group.html}</div>`).join("");
+    const performance=performanceGroups.map(group=>`<div class="quality-group" id="${E(group.id)}">${group.namedByProject?"":`<div class="quality-heading"><h3>${E(group.label)}</h3></div>`}${group.html}</div>`).join("");
     const directions=periods.map(p=>model.capability?.periods.find(item=>item.id===p.id)?.directions||root.RingsideModel.capabilityDirections(p.record,p.stats));
     const directionKeys=[...new Set(directions.flatMap(list=>list.filter(d=>d.hasData).map(d=>d.id)))];
     const directionCards=directionKeys.map(key=>{const samples=directions.map(list=>list.find(d=>d.id===key&&d.hasData)),latest=samples.slice().reverse().find(Boolean),card=model.capability?.cards.find(c=>c.id===(key==="endurance"?"cardio":key));
@@ -467,7 +550,7 @@
     const capability=(directionCards?`<div class="capability-direction-grid" data-capability-analysis>${directionCards}</div>`:"")+profiles;
     const chartSeries=data=>seriesStyles(data.series.map(s=>({id:s.id,recordId:s.recordId,label:s.label,displayLabel:s.displayLabel,color:s.color,values:s.values,cells:s.cells?.map(c=>c?{pain:c.pain}:null)})),periods);
     const riskSpec={kind:"radar",chartId:"risk",title:"损伤风险筛查",showTitle:false,max:3,risk:true,axes:model.risk.axes,series:chartSeries(model.risk)},overviewSpec={kind:"radar",chartId:"overview",title:"运动表现概览",showTitle:false,overview:true,max:100,axes:model.overview.axes,series:chartSeries(model.overview)};
-    return{summary:summaryCards(model),body:chartPanel(riskSpec,model,views),overview:chartPanel(overviewSpec,model,views),legend:"",screenPill:model.risk.axes.length+" 个区域",referenceLabel:model.overview.axes.length+" 个能力维度",screenItems:"",details:`<details class="details-group" id="screenDetail" open><summary>损伤风险筛查<span>按测试日期比较</span></summary><div class="quality-group">${screening || empty("尚无筛查结果")}</div></details><details class="details-group" id="performanceDetail" open><summary>运动表现测试<span>按测试日期比较</span></summary><div class="quality-group">${performance || empty("尚无运动表现结果")}</div></details>${capability?`<details class="details-group" id="capabilityDetail" open><summary>能力结构分析<span>各次参数与变化</span></summary><div class="quality-group capability-analysis-content">${capability}</div></details>`:""}`};
+    return{summary:summaryCards(model),body:chartPanel(riskSpec,model,views),overview:chartPanel(overviewSpec,model,views),legend:"",screenPill:model.risk.axes.length+" 个区域",referenceLabel:model.overview.axes.length+" 个能力维度",screenItems:"",details:`<details class="details-group" id="screenDetail" open><summary>损伤风险筛查</summary><div class="quality-group">${screening || empty("尚无筛查结果")}</div></details><details class="details-group" id="performanceDetail" open><summary>运动表现测试</summary><div class="quality-group">${performance || empty("尚无运动表现结果")}</div></details>${capability?`<details class="details-group" id="capabilityDetail" open><summary>能力结构分析</summary><div class="quality-group capability-analysis-content">${capability}</div></details>`:""}`};
   }
   function layout(container,{print=false}={}) {
     root.RingsideReportAppearance?.apply(container);
@@ -480,6 +563,7 @@
       const groups=speed?Array.from({length:Math.max(0,...segmented.map(parts=>parts.length))},(_,index)=>segmented.map(parts=>parts[index]).filter(Boolean)).flatMap(segment=>chunks(segment,Math.max(1,columns))):chunks(items,Math.max(1,columns));
       grid.innerHTML="";for(const group of groups){const row=grid.ownerDocument.createElement("div");row.className="longitudinal-print-grid-row";row.dataset.pdfAtomic="";row.style.setProperty("--longitudinal-columns",String(columns));for(const item of group)row.append(item);grid.append(row);}grid.dataset.longitudinalPrintGrid="true";
     });
+    root.RingsideResultDisplay.alignColumns(container);
     root.RingsideResultDisplay.layout(container,{print,axisLeft});
     container.querySelectorAll("[data-longitudinal-chart]").forEach(node=>{const width=Math.max(250,Math.round(node.getBoundingClientRect().width || 450)),key=width+":"+print;if(node.dataset.longitudinalLayout===key)return;node.innerHTML=draw(JSON.parse(node.dataset.longitudinalChart),width,print);node.dataset.longitudinalLayout=key;});
   }
@@ -524,5 +608,5 @@
     handlers.set(container,change);container.addEventListener("change",change);container.addEventListener("click",change.shortcut);
     if(typeof ResizeObserver!=="undefined"){let scheduled=false;observer=new ResizeObserver(()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(container.isConnected)layout(container);});});observer.observe(container);}
   }
-  root.RingsideLongitudinalView={render,layout,mount,draw,table,projectFigures,projectTableSections,optionControls};
+  root.RingsideLongitudinalView={render,layout,mount,draw,table,projectFigures,projectTableSections,optionControls,rawActions,rawSections};
 })(typeof window!=="undefined"?window:globalThis);

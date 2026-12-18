@@ -12,19 +12,19 @@
   const theme = appearance?.tokens();
   const role = (name, fallback) => theme?.[name] || fallback;
   const C = {
-    ink: role("ink", "#262a30"),
-    muted: role("muted", "#636b76"),
-    grid: role("grid", "#e5e8ec"),
-    blue: role("accent", "#365b7a"),
-    green: statusColor("green", "#187459"),
-    amber: statusColor("amber", "#8a5a12"),
-    red: statusColor("red", "#b23f3d"),
-    gray: statusColor("gray", "#66707b"),
-    paper: "#f8f9fb",
-    neutral: role("accent", "#365b7a"),
+    ink: role("ink", "#232427"),
+    muted: role("muted", "#63656b"),
+    grid: role("grid", "#e5e5e8"),
+    blue: role("accent", "#484f5c"),
+    green: statusColor("green", "#426951"),
+    amber: statusColor("amber", "#895914"),
+    red: statusColor("red", "#ad393d"),
+    gray: statusColor("gray", "#666870"),
+    paper: "#f7f7f8",
+    neutral: role("accent", "#484f5c"),
   };
   const FONT = appearance?.fontFamily || "DengXian, sans-serif";
-  const SERIES = ["#365b7a", "#71849f", "#786aa8", "#a37e46"];
+  const SERIES = theme?.persons8 || [C.neutral, "#966231", "#506f9b", "#8f587d"];
   const lvpColors = appearance?.colors(["bench", "landmineR", "landmineL", "squat", "deadlift"]);
   let serial = 0;
   const esc = (v) =>
@@ -76,10 +76,10 @@
     return { max, ticks: [...new Set([...ticks, 100])].sort((a, b) => a - b) };
   }
   const radarRadius = (available, count) => Math.min(available, count > 8 ? 108 : Infinity);
-  function radarSeries(points, stroke, center = null, opacity = 0.12) {
+  function radarSeries(points, stroke, center = null, opacity = 0.085) {
     if (points.length < 3) return "";
     if (points.every(Boolean))
-      return `<polygon class="radar-fill" points="${polygonPoints(points)}" fill="${stroke}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="2.3"/>`;
+      return `<polygon class="radar-fill" points="${polygonPoints(points)}" fill="${stroke}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="2.1"/>`;
     // Fill only sectors between adjacent measured axes; missing axes stay open.
     const fill = center
       ? points
@@ -98,7 +98,7 @@
             ? line(
                 ...p,
                 ...points[(i + 1) % points.length],
-                `stroke="${stroke}" stroke-width="2.3"`,
+                `stroke="${stroke}" stroke-width="2.1"`,
               )
             : "",
         )
@@ -132,7 +132,7 @@
     markup = markup.replace(/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/g, "<desc>$1</desc>")
       .replace(/<([a-z][\w:-]*)(\s[^<>]*data-tooltip="([^"]*)"[^<>]*)>/gi, (match, tag, attrs, label) =>
         /\baria-label=/.test(attrs) ? match : `<${tag}${attrs} aria-label="${label}">`);
-    return `<svg id="${id}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}" aria-describedby="${id}-desc" style="display:block;width:100%;height:auto"><desc id="${id}-desc">${esc(description || title)}</desc><style>.viz-point,.viz-region,.lvp-hit{outline:none}.viz-point:focus>circle,.viz-point:focus>polygon,.viz-point:focus>rect,.viz-region:focus .viz-hotspot{stroke:${C.neutral};stroke-width:3}.viz-region{cursor:pointer}.lvp-hit{cursor:crosshair}.lvp-hit:focus{stroke:${C.neutral};stroke-opacity:.15}${pixelLayout ? "" : `@media screen and (max-width:600px){#${id} text{font-size:18px}#${id} text[font-size="9"],#${id} text[font-size="10"]{font-size:15px}}`}</style>${markup}</svg>`;
+    return `<svg id="${id}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}" aria-describedby="${id}-desc" style="display:block;width:100%;height:auto"><desc id="${id}-desc">${esc(description || title)}</desc><style>#${id} text{font-variant-numeric:tabular-nums}#${id} :is(path,polyline,polygon){stroke-linejoin:round}#${id} .viz-point{cursor:crosshair}.viz-point,.viz-region,.lvp-hit{outline:none}.viz-point:focus>circle,.viz-point:focus>polygon,.viz-point:focus>rect,.viz-region:focus .viz-hotspot{stroke:${C.neutral};stroke-width:3}.viz-region{cursor:pointer}.lvp-hit{cursor:crosshair}.lvp-hit:focus{stroke:${C.neutral};stroke-opacity:.15}${pixelLayout ? "" : `@media screen and (max-width:600px){#${id} text{font-size:18px}#${id} text[font-size="9"],#${id} text[font-size="10"]{font-size:15px}}`}</style>${markup}</svg>`;
   }
   function layoutSVG(w, h, title, markup, description, layout = {}) {
     const scale = layout.print ? 0.86 : 1;
@@ -306,7 +306,7 @@
     ];
     let out = imageURL
       ? `<image x="0" y="0" width="1024" height="1536" href="${esc(imageURL)}" preserveAspectRatio="xMidYMid meet"/>`
-      : '<rect x="250" y="90" width="530" height="1260" fill="#e6edf6"/>';
+      : '<rect x="250" y="90" width="530" height="1260" fill="#f0f0f2"/>';
     out +=
       text(
         297,
@@ -333,7 +333,7 @@
       out += `<g class="viz-region" data-region="${key}" data-body-detail="${esc(JSON.stringify(r))}" data-tooltip="${esc(tooltip)}" role="button" tabindex="0" aria-label="${esc(tooltip)}">${circle(x, y, 24, c, 'class="viz-hotspot" stroke="white" stroke-width="3"')}</g>`;
     });
     const id = `ringside-body-${++serial}`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="250 90 530 1260" role="img" aria-label="身体区域筛查" aria-describedby="${id}" style="display:block"><desc id="${id}">图左为运动员右侧，图右为运动员左侧</desc><style>.viz-region{cursor:pointer;outline:none}.viz-region:focus .viz-hotspot,.viz-region:hover .viz-hotspot{stroke:#dbe6ff;stroke-width:5}</style>${out}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="250 90 530 1260" role="img" aria-label="身体区域筛查" aria-describedby="${id}" style="display:block"><desc id="${id}">图左为运动员右侧，图右为运动员左侧</desc><style>.viz-region{cursor:pointer;outline:none}.viz-region:focus .viz-hotspot,.viz-region:hover .viz-hotspot{stroke:#ffffff;stroke-width:5}</style>${out}</svg>`;
   }
 
   function radar(items) {
@@ -363,7 +363,7 @@
         )
         .join("");
     [20, 40, 60, 80].forEach((v) => {
-      out += text(cx + 7, cy - (radius * v) / 100 + 4, v, 'font-size="9"');
+      out += text(cx + 9, cy - (radius * v) / 100 + 4, v, 'font-size="11" fill="' + C.muted + '"');
     });
     items.forEach((_, i) => {
       const p = polar(i, radius);
@@ -390,7 +390,7 @@
                 label.length > 12 ? label.slice(6, 11) + "…" : label.slice(6),
               ]
             : [label];
-      out += `<text class="radar-label" x="${fmt(p[0])}" y="${fmt(p[1] - (parts.length > 1 ? 8 : 0))}" font-family="${FONT}" font-size="${dense ? 13 : 18}" font-weight="600" fill="${c}" text-anchor="${anchor}"><title>${esc(label)}</title>${parts.map((part, j) => `<tspan x="${fmt(p[0])}" dy="${j ? dense ? 17 : 22 : 0}">${esc(part)}</tspan>`).join("")}</text>`;
+      out += `<text class="radar-label" x="${fmt(p[0])}" y="${fmt(p[1] - (parts.length > 1 ? 8 : 0))}" font-family="${FONT}" font-size="${dense ? 13 : 18}" font-weight="600" fill="${C.ink}" text-anchor="${anchor}"><title>${esc(label)}</title>${parts.map((part, j) => `<tspan x="${fmt(p[0])}" dy="${j ? dense ? 17 : 22 : 0}">${esc(part)}</tspan>`).join("")}</text>`;
       out += text(
         p[0],
         p[1] + (parts.length > 1 ? 38 : 24),
@@ -507,8 +507,8 @@
         anchor +
         '" font-family="' +
         FONT +
-        '" font-size="13" font-weight="400" fill="' +
-        c +
+        '" font-size="13" font-weight="500" fill="' +
+        C.ink +
         '"><title>' +
         esc(item.testName || label) +
         "</title>" +
@@ -606,7 +606,7 @@
       );
       out +=
         `<g data-radar-series="${s.key}">` +
-        radarSeries(points, s.color, [cx, cy], j ? 0.09 : 0.12);
+        radarSeries(points, s.color, [cx, cy], j ? 0.065 : 0.085);
       points.forEach((p, i) => {
         if (p) {
           const a = axes[i];
@@ -668,40 +668,49 @@
   function jumpBars(items, layout = {}) {
     items = items.filter(item => num(item.height ?? item.value) !== null || num(item.rsi) !== null);
     if (!items.length) return empty("跳跃表现", "录入垂直跳跃高度或 RSI 后显示结果");
-    const w=Math.max(240,layout.width||740),small=w<480,h=layout.height||(small?350:390),left=small?38:62,right=w-(small?38:62),top=58,bottom=h-98,dotColor=role("rsi","#176b68");
+    const w = Math.max(240, layout.width || 740), small = w < 480, h = layout.height || (small ? 350 : 390);
+    const left = small ? 36 : 52, right = w - left, top = 52, bottom = h - 44, dotColor = role("rsi", "#925b25");
     const labels={cmj:"CMJ",sj:"SJ",dj:"DJ",hop:"Hop",cmrj:"CMRJ"};
-    const testColor=item=>appearance?.testColor(item.id)||"#7895ad";
+    const testColor=item=>appearance?.testColor(item.id)||"#757e90";
     const heightMax=Math.max(10,...items.map(item=>num(item.height??item.value)||0))*1.22;
     const hasRSI=items.some(item=>num(item.rsi)!==null),rsiMax=Math.max(1,...items.map(item=>num(item.rsi)||0))*1.22;
     const heightY=value=>bottom-value/heightMax*(bottom-top),rsiY=value=>bottom-value/rsiMax*(bottom-top);
-    let out=text(left,28,"垂直跳跃高度 · cm",`font-size="${small?12:13}" fill="${C.ink}"`);
-    ticks(0,heightMax).forEach(value=>{out+=line(left,heightY(value),right,heightY(value))+text(left-12,heightY(value)+4,fmt(value,1),'text-anchor="end" font-size="12"');});
-    if(hasRSI){out+=text(right,28,"RSI · m/s",`text-anchor="end" font-size="13" fill="${dotColor}"`);ticks(0,rsiMax).forEach(value=>{out+=text(right+12,rsiY(value)+4,fmt(value,2),`font-size="12" fill="${dotColor}"`);});}
-    out+=line(left,bottom,right,bottom,`stroke="${C.gray}"`);
+    // Shape and axis title sit together so values never need a separate key.
+    const keySize = small ? 11 : 13, keyX = Math.max(8, left - 14);
+    let out = `<rect x="${keyX}" y="15" width="8" height="11" rx="2" fill="${C.neutral}"/>` +
+      text(keyX + 15, 25, small ? "跳跃高度 · cm" : "垂直跳跃高度 · cm", `font-size="${keySize}" font-weight="500" fill="${C.ink}"`);
+    ticks(0, heightMax).forEach(value => {
+      if (value) out += line(left, heightY(value), right, heightY(value));
+      out += text(left - 9, heightY(value) + 4, fmt(value, 1), `text-anchor="end" font-size="${small ? 11 : 12}"`);
+    });
+    if (hasRSI) {
+      out += circle(w - keyX - 4, 21, 4.5, dotColor);
+      out += text(w - keyX - 15, 25, "RSI · m/s", `text-anchor="end" font-size="${keySize}" font-weight="500" fill="${dotColor}"`);
+      ticks(0, rsiMax).forEach(value => {
+        out += text(right + 9, rsiY(value) + 4, fmt(value, 2), `font-size="${small ? 11 : 12}" fill="${dotColor}"`);
+      });
+    }
+    out += line(left, bottom, right, bottom, `stroke="${role("border","#d9dade")}"`);
     items.forEach((item,i)=>{
-      const x=left+(i+.5)*(right-left)/items.length,height=num(item.height??item.value),rsi=num(item.rsi),width=Math.min(56,(right-left)/items.length*.4);
-      // Dark identity bars must never become the background of their values.
+      const x=left+(i+.5)*(right-left)/items.length,height=num(item.height??item.value),rsi=num(item.rsi),width=Math.min(48,(right-left)/items.length*.42);
+      // Reserve space above each column for the height and the secondary-axis marker.
       // On narrow plots the RSI label sits below its dot with a white halo;
       // wider plots place it beside the bar, clear of the separate right axis.
       const halo='stroke="white" stroke-width="3" paint-order="stroke" stroke-linejoin="round"';
       let heightLabelY=height===null?null:heightY(height)-11;
       if(rsi!==null&&height!==null&&heightLabelY+4>rsiY(rsi)-9&&heightLabelY-(small?12:15)<rsiY(rsi)+9)heightLabelY=Math.min(heightLabelY,rsiY(rsi)-16);
-      if(height!==null){const tip=`${item.label} · 垂直跳跃高度 ${fmt(height,2)} cm`;out+=`<g class="viz-point" data-jump-test="${esc(item.id||item.label)}" data-jump-series="height" data-tooltip="${esc(tip)}" tabindex="0"><rect x="${fmt(x-width/2)}" y="${fmt(heightY(height))}" width="${fmt(width)}" height="${fmt(bottom-heightY(height))}" rx="4" fill="${testColor(item)}"/>${text(x,heightLabelY,fmt(height,1),`data-jump-value="height" text-anchor="middle" font-size="${small?12:15}" font-weight="600" fill="${C.ink}" ${halo}`)}</g>`;}
+      if(height!==null){const tip=`${item.label} · 垂直跳跃高度 ${fmt(height,2)} cm`;out+=`<g class="viz-point" data-jump-test="${esc(item.id||item.label)}" data-jump-series="height" data-tooltip="${esc(tip)}" tabindex="0"><rect x="${fmt(x-width/2)}" y="${fmt(heightY(height))}" width="${fmt(width)}" height="${fmt(bottom-heightY(height))}" rx="${Math.min(4, width / 5)}" fill="${testColor(item)}"/>${text(x,heightLabelY,fmt(height,1),`data-jump-value="height" text-anchor="middle" font-size="${small?12:15}" font-weight="600" fill="${C.ink}" ${halo}`)}</g>`;}
       if(rsi!==null){
         const tip=`${item.label} · RSI ${fmt(rsi,2)} m/s`,labelWidth=fmt(rsi,2).length*(small?6.3:7),labelX=x+width/2+6;
         const beside=labelX+labelWidth<Math.min(right-1,x+(right-left)/items.length/2+4),ry=rsiY(rsi);
         let labelY=beside?ry+4:ry+21;
-        if(!beside&&height!==null&&Math.abs(labelY-heightLabelY)<18)labelY=ry-14;
-        out+=`<g class="viz-point" data-jump-test="${esc(item.id||item.label)}" data-jump-series="rsi" data-tooltip="${esc(tip)}" tabindex="0">${circle(x,ry,7,dotColor,'stroke="white" stroke-width="2.5"')}${text(beside?labelX:x,labelY,fmt(rsi,2),`data-jump-value="rsi" text-anchor="${beside?"start":"middle"}" font-size="${small?11:12}" font-weight="600" fill="${dotColor}" ${halo}`)}</g>`;
+        if(!beside && (height === null || ry < heightLabelY)) labelY=ry-14;
+        if(!beside && height!==null && Math.abs(labelY-heightLabelY)<18) labelY=ry-14;
+        out+=`<g class="viz-point" data-jump-test="${esc(item.id||item.label)}" data-jump-series="rsi" data-tooltip="${esc(tip)}" tabindex="0">${circle(x,ry,6,dotColor,'stroke="white" stroke-width="2"')}${text(beside?labelX:x,labelY,fmt(rsi,2),`data-jump-value="rsi" text-anchor="${beside?"start":"middle"}" font-size="${small?11:12}" font-weight="600" fill="${dotColor}" ${halo}`)}</g>`;
       }
       const label=labels[item.id]||item.label;
-      out+=`<g data-jump-label="${esc(item.id||item.label)}" aria-label="${esc(item.label)}">${text(x,bottom+31,label,`text-anchor="middle" font-size="${small?11:14}" font-weight="600" fill="${C.ink}"`)}</g>`;
+      out+=`<g data-jump-legend="${esc(item.id||item.label)}" data-jump-label="${esc(item.id||item.label)}" aria-label="${esc(item.label)}">${text(x,bottom+26,label,`text-anchor="middle" font-size="${small?11:14}" font-weight="600" fill="${C.ink}"`)}</g>`;
     });
-    // Shape identifies the measured variable; bar color identifies the test.
-    const legendSize=small?9:11,legendY=bottom+51,legendStep=(right-left)/items.length;
-    items.forEach((item,i)=>{const lx=left+i*legendStep;out+=`<g data-jump-legend="${esc(item.id||item.label)}"><rect x="${fmt(lx)}" y="${legendY-8}" width="9" height="9" rx="2" fill="${testColor(item)}"/>`+text(lx+12,legendY,labels[item.id]||item.label,`font-size="${legendSize}"`)+'</g>';});
-    out+=`<rect x="${left}" y="${h-28}" width="12" height="10" rx="2" fill="${C.muted}"/>`+text(left+18,h-19,small?"高度 · 左轴":"柱高：高度（左轴） · 柱色：测试项目",`font-size="${legendSize}"`);
-    if(hasRSI){const lx=small?right-65:Math.min(right-95,left+260);out+=circle(lx,h-24,4,dotColor)+text(lx+10,h-19,"RSI · 右轴",`font-size="${legendSize}"`);}
     return layoutSVG(w,h,"跳跃表现：垂直跳跃高度与反应力量指数",out,"柱高读取左侧垂直跳跃高度 cm 坐标，柱色区分测试项目；圆点读取右侧 RSI m/s 坐标。不同单位分别解读。",layout);
   }
   function asymInline(value, weakSide, rules = {}) {
@@ -1369,10 +1378,10 @@
             item.color ||
             lvpColors?.[item.id] ||
             {
-              bench: "#365b7a",
+              bench: "#484f5c",
               landmineR: "#956a43",
               landmineL: "#786aa8",
-              squat: "#365b7a",
+              squat: "#484f5c",
               deadlift: "#956a43",
             }[item.id] ||
             SERIES[index % SERIES.length],
@@ -1568,7 +1577,7 @@
               );
             }) ?? clamp(baseY, top + 17, bottom - 5);
         estimateLabels.push(boxAt(labelY));
-        out += `<g class="viz-point" data-tooltip="${esc(`${item.label || item.id} · ${label} ${fmt(estimateLoad)} kg · MVT ${fmt(mvt, 3)} m/s`)}" tabindex="0"><title>${esc(`${label} ${fmt(estimateLoad)} kg`)}</title>${marker(x(estimateLoad), y(mvt), 6.2, "white", item.shape, `stroke="${item.color}" stroke-width="2.3"`)}${text(labelX, labelY, label, `class="lvp-estimate-label" text-anchor="${placeRight ? "start" : "end"}" font-size="12" fill="${item.color}" pointer-events="none"`)}</g>`;
+        out += `<g class="viz-point" data-tooltip="${esc(`${item.label || item.id} · ${label} ${fmt(estimateLoad)} kg · MVT ${fmt(mvt, 3)} m/s`)}" tabindex="0"><title>${esc(`${label} ${fmt(estimateLoad)} kg`)}</title>${marker(x(estimateLoad), y(mvt), 6.2, "white", item.shape, `stroke="${item.color}" stroke-width="2.1"`)}${text(labelX, labelY, label, `class="lvp-estimate-label" text-anchor="${placeRight ? "start" : "end"}" font-size="12" fill="${item.color}" pointer-events="none"`)}</g>`;
       }
     });
     out += "</g>";
@@ -1956,7 +1965,7 @@
     // Keep scales stable while series are toggled so their response remains comparable.
     const xMin=Math.min(0,...all.map(p=>p.changePct)),xMax=Math.max(10,...all.map(p=>p.changePct)),yMin=Math.min(0,...all.map(p=>p.deltaPct))*1.13,yMax=Math.max(.5,...all.map(p=>p.deltaPct))*1.13;
     const {out:grid,x,y}=axisGrid({left,right,top,bottom,xMin,xMax,yMin,yMax,xLabel:"参数改变 · %",yLabel:outcome+" · %",solidGrid:true});
-    let out=grid+line(left,y(0),right,y(0),'stroke="#9aa4ae" stroke-dasharray="3 4"');
+    let out=grid+line(left,y(0),right,y(0),'stroke="#999ba1" stroke-dasharray="3 4"');
     visible.forEach(({key,points,curve,color,label,shape},index)=>{
       out+=`<g data-response-series="${key}"><polyline points="${polygonPoints(curve.map(p=>[x(p.changePct),y(p.deltaPct)]))}" fill="none" stroke="${color}" stroke-width="2.5"/>`;
       points.forEach(p=>{out+=point(x(p.changePct),y(p.deltaPct),4,color,`${label} ${fmt(p.changePct,1)}% · ${outcome} ${p.deltaPct>=0?'+':''}${fmt(p.deltaPct,2)}%`,"",shape);});
@@ -1989,7 +1998,7 @@
     ticks(0,erMax).forEach(value=>{out+=text(right+7,yER(value)+4,fmt(value,1),`font-size="11" fill="${erColor}"`);});
     const series=[{key:"Fe",label:"Fₑ · 左轴",color:role("force",C.blue)},{key:"ve",label:"vₑ · 左轴",color:role("power",C.green)},{key:"EN",label:"EN · 左轴",color:purple},{key:"ER",label:"ER · 右轴",color:erColor,dash:true}];
     series.forEach(({key,label,color,dash},i)=>{const scale=key==="ER"?yER:y;out+=`<polyline data-distance-series="${key}" data-distance-axis="${key==="ER"?"right":"left"}" points="${polygonPoints([...points].sort((a,b)=>a.distanceM-b.distanceM).map(p=>[x(p.distanceM),scale(p[key])]))}" fill="none" stroke="${color}" stroke-width="${dash?1.7:2.4}"${dash?' stroke-dasharray="5 4"':""}/>`;const ly=h-73+Math.floor(i/2)*20,lx=left+(i%2?Math.min(112,(right-left)*.54):0);out+=line(lx,ly,lx+18,ly,`stroke="${color}" stroke-width="${dash?1.7:2.4}"${dash?' stroke-dasharray="5 4"':""}`)+text(lx+24,ly+4,label,'font-size="10"');});
-    const current=data.current;if(num(current?.distanceM)!==null){out+=line(x(current.distanceM),top,x(current.distanceM),bottom,'stroke="#9aa4ae" stroke-dasharray="3 4"');for(const{key,color}of series)if(num(current[key])!==null)out+=point(x(current.distanceM),(key==="ER"?yER:y)(current[key]),4.3,color,`当前目标 ${fmt(current.distanceM,1)} m · ${key} ${fmt(current[key],3)}`,`data-distance-current="${key}"`);}
+    const current=data.current;if(num(current?.distanceM)!==null){out+=line(x(current.distanceM),top,x(current.distanceM),bottom,'stroke="#999ba1" stroke-dasharray="3 4"');for(const{key,color}of series)if(num(current[key])!==null)out+=point(x(current.distanceM),(key==="ER"?yER:y)(current[key]),4.3,color,`当前目标 ${fmt(current.distanceM,1)} m · ${key} ${fmt(current[key],3)}`,`data-distance-current="${key}"`);}
     for(const[key,label,color,shape]of[["valley","EN 最低点",purple,"diamond"],["balance","ER = 1",erColor,"triangle"]]){const p=data[key],metric=key==="valley"?"EN":"ER";if(p?.valid!==false&&num(p?.distanceM)!==null&&num(p?.[metric])!==null)out+=point(x(p.distanceM),(metric==="ER"?yER:y)(p[metric]),5,color,`${label} · ${fmt(p.distanceM,2)} m`, `data-elasticity-landmark="${key}"`,shape);}
     out+=text(left,h-17,"菱形：EN 最低点 · 三角：ER = 1",'font-size="10"');
     return layoutSVG(w,h,title,out,"Fₑ、vₑ、EN 读取左轴，ER 读取右轴；各指标均为无量纲。当前剖面保持不变，分别求解各目标距离的冲刺时间与弹性。竖虚线标记当前目标距离；EN 最低点与 ER = 1 的平衡点分别求解。",layout);

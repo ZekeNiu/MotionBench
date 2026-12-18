@@ -103,7 +103,7 @@ async function browser() {
     const page = await browser.newPage({viewport:{width:1280,height:960}});
     const errors = [];
     page.on("pageerror",error=>errors.push(error.message));
-    await page.setContent('<main id="reportView" class="wrap report-view" data-team="true" data-report-appearance="ink-teal-history-v1"><div id="detailContent"></div></main>');
+    await page.setContent('<main id="reportView" class="wrap report-view" data-team="true" data-report-appearance="graphite-v1"><div id="detailContent"></div></main>');
     for(const file of ["ringside.css","ringside-report-refinement.css","ringside-team.css","team-training.css"])
       await page.addStyleTag({path:path.join(__dirname,"../src",file)});
     page.setDefaultTimeout(5000);

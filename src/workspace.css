@@ -1,40 +1,82 @@
 /* The application frame is independent of report pages and the PDF stage. */
 @media screen {
+  :root {
+    --choice-line: color-mix(in srgb, var(--accent) 35%, var(--line));
+    --nav-shadow: 0 0 0 1px #16171a09, 0 1px 3px #16171a0d;
+    --tool-surface:var(--surface);
+    --tool-filter:none;
+    --tool-shadow:0 1px 2px #16171a08,0 4px 12px #16171a08;
+  }
+  @supports (backdrop-filter:blur(1px)) {
+    :root { --tool-surface:rgb(255 255 255 / 84%); --tool-filter:blur(16px) saturate(.8); }
+  }
   html { scroll-padding-block: calc(var(--topbar-height) + 16px) 24px; }
   html:has(:is(#entryView,#reportSetupView,#creationView):not([hidden])) { scroll-padding-bottom: 104px; }
   body { font-variant-numeric: tabular-nums; }
-  :where(.workspace-view,.modal,.sidebar) :is(button, input, select, textarea, summary):focus-visible {
-    outline: 2px solid var(--accent);
+  :where(.workspace-view,.modal,.sidebar,.topbar) :is(button, input[type=checkbox], input[type=radio], summary):focus-visible {
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+  :where(.workspace-view,.modal) input:is([type=checkbox],[type=radio]):focus:not(:focus-visible) { outline:none; }
+  .workflow-step:focus-visible { border-radius:var(--radius-control); }
   .workspace-view h1:focus { outline:none; }
   .workspace { transition:none; }
+  /* The header reserves space for the compact controls. Empty space stays
+     transparent and passes clicks through to the page below it. */
   .workspace .topbar {
-    height:var(--topbar-height); min-height:0; padding:0 22px 0 14px;
-    flex-wrap:nowrap; gap:14px; z-index:28;
-    background:rgb(252 253 254 / 94%); box-shadow:0 1px 6px #1c344208;
+    min-height:var(--topbar-height); height:auto; padding:8px 16px 2px;
+    flex-wrap:nowrap; gap:0; z-index:28; justify-content:flex-start;
+    pointer-events:none; border:0; background:none; backdrop-filter:none;
   }
+  .workspace:has(#reportView:not([hidden])) .topbar { position:static; }
+  html:has(#reportView:not([hidden])) { scroll-padding-top:16px; }
+  .workspace-tools,.workspace-home,.topbar .workspace-context {
+    display:flex; align-items:center; min-width:0; gap:8px;
+  }
+  .workspace-tools {
+    max-width:100%; padding:3px 5px;
+    background:var(--tool-surface); backdrop-filter:var(--tool-filter);
+    box-shadow:var(--tool-shadow); border:1px solid var(--line); border-radius:14px;
+    pointer-events:auto;
+  }
+  .workspace-home { flex:none; gap:3px; }
   .topbar .workspace-context {
-    width:auto; display:flex; gap:10px; flex-wrap:nowrap; color:var(--muted);
+    width:auto; flex-wrap:nowrap; color:var(--muted);
     font-size:14px; white-space:nowrap;
   }
-  .topbar #sidebarToggle { width:38px; height:40px; min-width:38px; padding:8px; color:var(--ink); }
-  .topbar #sidebarToggle .ui-icon { width:22px; height:22px; }
+  .topbar #sidebarToggle { width:40px; height:40px; min-width:40px; padding:8px; color:var(--ink); border:0; background:none; }
+  .topbar #sidebarToggle .ui-icon { width:21px; height:21px; }
   .top-brand {
-    flex:none; border:0; background:none; padding:0; color:var(--ink);
-    display:flex; align-items:center; gap:9px;
-    letter-spacing:-.5px; font-size:18px; font-weight:600;
+    flex:none; border:0; background:none; padding:0 4px; color:var(--ink);
+    display:flex; align-items:center; gap:8px; min-height:40px; border-radius:9px;
+    letter-spacing:-.35px; font-size:16px; font-weight:600;
   }
-  .brand-mark { background:#365b7a; }
-  .top-brand .brand-mark { width:30px; height:30px; border-radius:9px; }
-  .workspace-context #workspaceLabel { margin-left:14px; border-left:1px solid var(--line); padding-left:20px; align-self:center; }
-  .workspace:has(:is(#creationView,#settingsView):not([hidden])) .workspace-context :is(#workspaceLabel,.context-divider,.record-context) { display:none; }
-  .topbar .record-context { margin:0; max-width:38vw; }
-  .context-divider:has(+ :empty),.record-context:empty,
-  body:is(.management-mode,.project-mode) .workspace-context :is(#workspaceLabel,.record-context,.context-divider),
+  .brand-mark { background:var(--accent); }
+  .top-brand .brand-mark,.top-brand .brand-mark svg { width:28px; height:28px; border-radius:8px; }
+  .topbar .record-context {
+    margin:0; padding-inline:12px; max-width:52vw; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; line-height:var(--leading-control); border-left:1px solid var(--line);
+  }
+  .workspace:has(:is(#entryView,#creationView,#settingsView):not([hidden])) .record-context,
+  .topbar .record-context:empty,body.management-mode .topbar .record-context,
   body:not(.management-mode) #managementNewRecord { display:none; }
-  .topbar .toolbar { flex:none; gap:12px; margin:0; }
-  .topbar .toolbar:empty, .topbar .toolbar:not(:has(> :not([hidden]))) { display:none; }
+  .topbar .toolbar { flex:none; gap:4px; margin:0; }
+  .topbar .toolbar:has(#workspaceBack[hidden]) { display:none; }
+  .topbar .toolbar > .btn,.topbar #entryExcelActions>summary {
+    min-height:40px; padding:6px 12px; font-size:14px; gap:6px;
+  }
+  .topbar .toolbar > .btn:not(.primary),.topbar #entryExcelActions>summary {
+    color:var(--ink); background:transparent; border:0; box-shadow:none;
+  }
+  #workspaceBack::before {
+    content:""; width:16px; height:16px; background:currentColor;
+    clip-path:polygon(100% 45%,24% 45%,56% 14%,48% 6%,4% 50%,48% 94%,56% 86%,24% 55%,100% 55%);
+  }
+  .workspace:has(#creationView:not([hidden])) #workspaceBack::before { display:none; }
+  .topbar :is(.top-brand,#sidebarToggle):hover,
+  .topbar .toolbar > .btn:not(.primary,:disabled):hover,
+  .topbar #entryExcelActions:is(:hover,[open])>summary { background:var(--accent-soft); }
+  .topbar :is(button,summary):focus-visible { outline-offset:0; }
   .sidebar { border-right:0; transition:transform 160ms ease-out; }
   .sidebar .brand { padding:12px 16px; min-height:var(--topbar-height); }
   .sidebar .brand .sidebar-close { width:36px; height:40px; }
@@ -45,32 +87,36 @@
     margin:10px 8px 2px; padding:14px 6px 6px; border-color:var(--line);
   }
   .global-nav .nav-label:first-child { padding-top:0; }
-  .global-nav button, .sidebar-action { color:var(--ink); font-size:15px; min-height:40px; padding:7px 14px; border-radius:8px; }
+  .global-nav button, .sidebar-action { color:var(--ink); font-size:15px; line-height:var(--leading-control); min-height:40px; padding:7px 14px; border-radius:8px; }
   .sidebar .sidebar-bottom { padding:10px 12px 14px; }
   .sidebar-bottom .sidebar-action { font-size:14px; gap:10px; }
   .sidebar-bottom p { display:none; }
-  .global-nav button:hover,.sidebar-action:hover,#sidebarToggle:hover { background:#e6edf2; }
-  .global-nav button.active,.sidebar .sidebar-action[aria-current] { color:var(--accent); background:var(--accent-soft); font-weight:500; }
+  .global-nav button:hover,.sidebar-action:hover,#entryNav button:hover { background:var(--accent-soft); }
+  .global-nav button.active,.sidebar .sidebar-action[aria-current],#entryNav button.active {
+    color:var(--ink); background:var(--surface); font-weight:600; box-shadow:var(--nav-shadow);
+  }
   .sidebar .desktop-update-badge { font-size:13px; }
-  .sidebar-scrim { background:#13273545; }
+  .sidebar-scrim { background:rgb(22 23 26 / 24%); }
   .sidebar-open .sidebar { box-shadow:var(--shadow-menu); }
   .workspace-view.wrap { width:100%; max-width:1460px; padding:24px 24px 32px; }
   .workspace-view .btn, .modal .btn, .topbar .btn { font-weight:500; }
-  .topbar .btn,.entry-step-actions .btn,.modal-foot .btn,.report-workflow-actions .btn,#reportView #editButton {
-    background:linear-gradient(white,#f8fafb); border:1px solid #d6dfe5;
+  .entry-step-actions .btn,.modal-foot .btn,.report-workflow-actions .btn,#reportView #editButton {
+    background:linear-gradient(var(--surface),var(--surface-soft)); border:1px solid var(--control-edge);
     color:var(--ink); box-shadow:var(--shadow-action);
   }
   .btn,.icon-btn,.workflow-step { transition:background-color 140ms,color 140ms,border-color 140ms,box-shadow 140ms,transform 90ms; }
-  .btn.primary, #reportView #reportExportMenu>summary {
+  .btn.primary, #reportView #reportExportMenu>summary,
+  #managementContent .management-heading > .row > .btn:first-child:not([data-manager-action=classification-return]) {
     color:white; font-weight:500; border:1px solid var(--accent);
-    background:linear-gradient(#108376,var(--accent));
-    box-shadow:inset 0 1px #ffffff26,0 1px 2px #0a514122,0 2px 6px #0a51410d;
+    background:linear-gradient(#45464b,var(--accent));
+    box-shadow:inset 0 1px #ffffff24,0 1px 2px #16171a21,0 2px 5px #16171a0a;
   }
-  .btn.primary:hover:not(:disabled),#reportView #reportExportMenu:is([open],:hover)>summary {
-    color:white; background:linear-gradient(#08756b,var(--accent-hover)); border-color:var(--accent-hover);
+  .btn.primary:hover:not(:disabled),#reportView #reportExportMenu:is([open],:hover)>summary,
+  #managementContent .management-heading > .row > .btn:first-child:hover:not(:disabled,[data-manager-action=classification-return]) {
+    color:white; background:linear-gradient(var(--accent),var(--accent-hover)); border-color:var(--accent-hover);
   }
   #reportView #reportExportMenu>summary { font-size:14px; }
-  .btn:active:not(:disabled), .topbar .icon-btn:active, #reportView #reportExportMenu>summary:active { transform:translateY(1px); box-shadow:inset 0 1px 3px #1c40521c; }
+  .btn:active:not(:disabled), .topbar .icon-btn:active, #reportView #reportExportMenu>summary:active { transform:translateY(1px); box-shadow:inset 0 1px 3px #16171a24; }
   .btn:disabled { box-shadow:none; }
   #entryExcelActions .ui-icon { width:15px; height:15px; }
   #entryExcelActions .export-options { min-width:176px; gap:2px; border:1px solid var(--line); box-shadow:var(--shadow-menu); }
@@ -78,20 +124,28 @@
   #entryExcelActions .export-options .btn:hover:not(:disabled) { color:var(--accent); background:var(--accent-soft); }
   .export-menu[open] .export-options,.modal-backdrop.show>.modal,#entryNav:popover-open { animation:surface-in 160ms ease-out; }
   @keyframes surface-in { from { opacity:0; translate:0 -3px; } to { opacity:1; translate:0 0; } }
-  .modal-backdrop { background:rgb(20 35 48 / 30%); }
+  .modal-backdrop { background:rgb(22 23 26 / 30%); }
   .modal-backdrop .modal { border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow-menu); }
   .modal .modal-foot,.creation-page .modal-foot { background:white; border-color:var(--line); }
   .modal-head .close { border-radius:8px; min-width:36px; min-height:36px; }
   .modal .modal-head h2 { font-size:var(--ui-font-section); }
   .modal :is(.note,.intro,.muted), .workspace-view :is(.note,.intro) { font-size:var(--ui-font-note); }
   .operation-ui .field>span:first-child { font-size:14px; }
+  .operation-ui :is(button,.btn,summary,input,select,.check-tile,.check-line),
+  .topbar .btn { line-height:var(--leading-control); }
+  .operation-ui :is(textarea,.intro,.notice,.note,.catalog-selection-rules p) { line-height:var(--leading-body); }
+  .operation-ui :is(table,td,th) { line-height:var(--leading-table); }
   .operation-ui .field :is(input:not([type=radio],[type=checkbox]),textarea,select) { font-size:15px; }
   .operation-ui :is(input,select,textarea) { accent-color:var(--accent); }
-  .operation-ui :is(.check-tile,.check-line):has(input:checked) { border-color:#9dcfc4; }
-  .operation-ui .check-tile:has(input:checked) { background:#f1faf7; }
+  .operation-ui :is(.check-tile,.check-line):has(input:checked) { border-color:var(--choice-line); }
+  .operation-ui .check-tile:has(input:checked) { background:var(--surface-soft); }
 
   /* The project index scrolls independently. Save, validation and navigation stay in the form. */
-  #entrySteps { margin:0; justify-content:center; gap:clamp(8px,1.4vw,28px); }
+  #entrySteps { margin:0; justify-content:center; gap:clamp(8px,1.2vw,18px); padding:0 10px; }
+  #entrySteps .workflow-step { min-height:40px; font-size:14px; gap:7px; }
+  #entrySteps .workflow-step b { width:25px; height:25px; font-size:14px; }
+  #entrySteps .workflow-step+.workflow-step::before { width:18px; margin-right:6px; }
+  #entrySteps:not([hidden])+.toolbar { padding-left:8px; border-left:1px solid var(--line); }
   #entryNav {
     position:fixed; inset:var(--topbar-height) auto 0 0; width:var(--sidebar);
     max-height:none; padding:20px 12px 16px; border:0; margin:0;
@@ -100,26 +154,24 @@
   }
   #entryNav .project-heading { padding:0 12px; display:flex; gap:10px; align-items:center; font-weight:500; }
   .project-heading span { color:var(--muted); font-size:14px; }
-  .project-list { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#c4cfd7 transparent; }
+  .project-list { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#c9c9cd transparent; }
   .project-review { display:grid; border-top:1px solid var(--line); padding-top:10px; }
   #entryNav button {
     width:100%; min-height:42px; padding:8px 12px; margin:2px 0;
-    border:0; font-size:15px; line-height:1.5; background:none; color:var(--ink);
+    border:0; font-size:15px; line-height:var(--leading-control); background:none; color:var(--ink);
     border-radius:8px; justify-content:space-between; gap:6px;
   }
   #entryNav button:focus-visible { outline-offset:-2px; }
-  #entryNav button:hover { background:#e7edf2; }
-  #entryNav button.active { background:var(--accent-soft); color:var(--accent); font-weight:500; }
   #entryNav button>span { overflow-wrap:anywhere; }
   #entryNav .entry-status-pill {
     display:inline-flex; flex:none; background:transparent; border:0; padding:0;
     font-size:13px; font-weight:400; white-space:nowrap;
   }
-  #entryNav .entry-status-pill.green { color:var(--accent); }
+  #entryNav .entry-status-pill.green { color:var(--green); }
   #entryNav .entry-status-pill.amber { color:var(--amber); }
   #entryView>.form-card {
     padding:var(--sheet-padding) var(--sheet-padding) 0; display:flex; flex-direction:column;
-    min-height:calc(100dvh - var(--topbar-height) - 48px);
+    min-height:calc(100dvh - var(--topbar-height) - 38px);
   }
   .entry-heading,.entry-person { display:flex; align-items:center; justify-content:space-between; gap:8px 18px; flex-wrap:wrap; }
   .entry-heading { margin-bottom:12px; }
@@ -138,16 +190,16 @@
   }
   .entry-step-actions .btn { min-width:104px; min-height:42px; font-size:15px; }
   #entryNext::after { content:""; width:16px; height:16px; background:currentColor; clip-path:polygon(0 45%,76% 45%,45% 14%,52% 7%,96% 50%,52% 93%,45% 86%,76% 55%,0 55%); }
-  #entrySave[data-status="saved"]::before { content:""; display:inline-block; width:12px; height:6px; margin:0 12px 4px 3px; transform:rotate(-45deg); border-left:2px solid var(--accent); border-bottom:2px solid var(--accent); }
+  #entrySave[data-status="saved"]::before { content:""; display:inline-block; width:12px; height:6px; margin:0 12px 4px 3px; transform:rotate(-45deg); border-left:2px solid var(--green); border-bottom:2px solid var(--green); }
   #entrySave[data-status="warning"] { color:var(--red); }
   #narrativeEditorPanel .draft-options { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0; }
   #narrativeEditorPanel .draft-options>div { padding:0; border:0; }
   .editor-toolbar .btn { box-shadow:none; border-color:transparent; background:none; }
   .editor-toolbar .btn:hover { background:var(--field-bg); }
-  .editor,.ai-preview { font-size:15px; line-height:1.85; }
+  .editor,.ai-preview { font-size:15px; line-height:var(--leading-prose); }
   #settingsView,#reportSetupView { max-width:1200px; }
   .workspace-view:is(#settingsView,#reportSetupView) {
-    margin:24px auto; width:calc(100% - 48px); background:var(--surface);
+    margin:14px auto 24px; width:calc(100% - 48px); background:var(--surface);
     border-radius:var(--radius); padding:var(--sheet-padding);
     border:1px solid var(--line); box-shadow:var(--shadow); min-width:0;
   }
@@ -165,7 +217,6 @@
   #settingsView .profile-tabs .btn[aria-current] { color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
   .report-workflow-actions { padding:16px 0; background:white; border-top:1px solid var(--line); margin:20px 0 -16px; }
   .report-step-content h2 { font-size:18px; }
-  #reportFamilyStep .check-tile:has(input:checked) { border-color:#96c8bd; background:#edf9f5; }
   #reportSetupView :is(.selection-analysis,.selection-search,.selection-panel) :is(input:not([type=checkbox],[type=radio]),select),
   #reportSetupView :is(.selection-athletes,.selection-records)>label { font-size:15px; min-height:44px; }
   #reportSetupView :is(.selection-athletes,.selection-records) small { font-size:13px; color:var(--muted); }
@@ -186,48 +237,91 @@
 @media screen and (min-width:1101px) {
   body:not(.project-mode) #sidebar { top:var(--topbar-height); }
   body:not(.project-mode) #sidebar .brand { display:none; }
-  body:not(.sidebar-collapsed) .workspace .topbar,body.project-mode .workspace .topbar { margin-left:calc(-1 * var(--sidebar)); }
+  /* Keep the home and navigation controls in the rail while it is visible.
+     Only the controls for the current task float above the work surface. */
+  body:is(:not(.sidebar-collapsed),.project-mode) .workspace-tools { display:contents; }
+  body:is(:not(.sidebar-collapsed),.project-mode) .workspace-home {
+    position:fixed; top:9px; left:12px; width:calc(var(--sidebar) - 24px);
+    min-height:48px; z-index:28; pointer-events:auto;
+  }
+  body:is(:not(.sidebar-collapsed),.project-mode) .workspace .topbar {
+    justify-content:flex-end; padding-inline:10px 24px; max-width:1460px; margin-inline:auto;
+  }
+  body:is(:not(.sidebar-collapsed),.project-mode) .topbar .workspace-context {
+    background:var(--tool-surface); backdrop-filter:var(--tool-filter); box-shadow:var(--tool-shadow);
+    border:1px solid var(--line); border-radius:14px; padding:3px 5px;
+    min-width:0; max-width:100%; pointer-events:auto;
+  }
+  body:not(.sidebar-collapsed) .workspace .topbar:has(#workspaceBack[hidden]) {
+    justify-content:flex-start; max-width:1240px; margin-bottom:-12px; padding:20px 32px 0;
+  }
+  body:not(.sidebar-collapsed) .topbar:has(#workspaceBack[hidden]) .workspace-context {
+    background:none; backdrop-filter:none; box-shadow:none; border:0; padding:0;
+  }
+  body:not(.sidebar-collapsed) .topbar .record-context { padding:0; border:0; }
+  body:not(.sidebar-collapsed) .topbar:has(#workspaceBack[hidden]) .workspace-home {
+    background:var(--tool-surface); backdrop-filter:var(--tool-filter); box-shadow:var(--tool-shadow);
+    border:1px solid var(--line); border-radius:14px; padding-inline:3px;
+  }
+  body.project-mode .workspace .topbar { justify-content:center; }
+  body:not(.sidebar-collapsed) .workspace:has(#reportSetupView:not([hidden])) .topbar {
+    max-width:1248px; padding-inline:24px; position:static;
+  }
   body.project-mode .workspace { margin-left:var(--sidebar); }
   body.project-mode .sidebar { width:266px; transform:translateX(-100%); }
   body.project-mode.sidebar-open .sidebar { transform:none; }
   #entryNav { display:flex; }
+  .workspace-view.wrap { padding-top:14px; }
   .workspace-view:is(#managementView,#entryView) { padding-left:10px; padding-bottom:24px; }
 }
 @media screen and (max-width:1100px) {
   #entryNav:not(:popover-open) { display:none; }
   #entryNav:popover-open {
-    display:flex; inset:calc(var(--topbar-height) + 4px) 12px auto auto;
+    display:flex; inset:calc(var(--topbar-height) + 4px) auto auto 12px;
     width:min(320px,calc(100vw - 24px)); height:min(680px,calc(100dvh - var(--topbar-height) - 20px));
-    background:white; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-menu);
+    background:var(--bg); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-menu);
   }
-  #entryNav:popover-open::backdrop { background:#13273524; }
+  #entryNav:popover-open::backdrop { background:rgb(22 23 26 / 14%); }
   .workspace-view.wrap { padding:16px; }
   .project-mode .top-brand span+span { display:none; }
   #entrySteps { gap:8px; }
   #entrySteps .workflow-step { gap:6px; }
   #entrySteps .workflow-step::before { display:none; }
 }
+@media screen and (pointer:coarse) {
+  .topbar .toolbar > .btn,.topbar #entryExcelActions>summary,#entrySteps .workflow-step,
+  .top-brand,.topbar #sidebarToggle,.sidebar .global-nav button,.sidebar-action,#entryNav button { min-height:44px; }
+  .topbar #sidebarToggle,.top-brand { min-width:44px; }
+  .topbar #sidebarToggle { width:44px; }
+}
+@media screen and (min-width:1101px) and (max-width:1220px) {
+  #entrySteps .workflow-step::before { display:none; }
+}
 @media screen and (max-width:950px) {
-  .project-mode .workspace .topbar { height:auto; flex-wrap:wrap; padding-block:8px; gap:4px 10px; }
-  .project-mode #entrySteps { order:3; width:100%; justify-content:space-evenly; }
+  .project-mode .workspace-tools { flex-wrap:wrap; gap:2px 4px; }
+  .project-mode .topbar .workspace-context { display:contents; }
+  .project-mode .topbar .toolbar { margin-left:auto; }
+  .project-mode #entrySteps { order:3; width:100%; justify-content:space-evenly; padding:0 4px; }
+  .project-mode #entrySteps:not([hidden])+.toolbar { padding-left:0; border-left:0; }
   .project-mode .top-brand span+span { display:inline; }
-  html:has(.project-mode) { scroll-padding-top:122px; }
+  html:has(.project-mode) { scroll-padding-top:130px; }
   .workflow-step::before { display:none; }
 }
 @media screen and (max-width:700px) {
   :root { --sheet-padding:16px; --ui-font-page:22px; --ui-font-section:18px; }
-  .workspace .topbar { padding:6px 10px; gap:6px; }
-  .topbar .workspace-context { gap:4px; }
-  .topbar .toolbar { gap:6px; }
+  .workspace .topbar { padding:6px 8px 2px; }
+  .workspace-tools { padding:2px 3px; gap:4px; }
+  .topbar .workspace-context,.workspace-home,.topbar .toolbar { gap:2px; }
   .topbar #sidebarToggle,.sidebar .brand .sidebar-close { width:44px; min-width:44px; height:44px; }
-  .topbar .btn { min-height:44px; padding:6px 10px; font-size:14px; }
-  .topbar .workspace-context :is(#workspaceLabel,.record-context,.context-divider) { display:none; }
+  .topbar .toolbar > .btn,.topbar #entryExcelActions>summary { min-height:44px; min-width:44px; padding:6px 9px; font-size:14px; }
+  .topbar .record-context { max-width:none; padding-inline:10px; }
+  .top-brand { min-width:44px; justify-content:center; }
   .top-brand,.sidebar .global-nav button,.sidebar-action,#entryNav button { min-height:44px; }
   .workspace-view.wrap { padding:12px 8px; }
   .workspace-view:is(#settingsView,#reportSetupView) { margin:12px auto; width:calc(100% - 16px); }
   .workflow-steps,#entrySteps { gap:4px; align-items:start; }
-  .workflow-step,#entrySteps .workflow-step { flex:1; flex-direction:column; gap:4px; min-height:48px; font-size:13px; }
-  .workflow-step b { width:23px; height:23px; font-size:13px; }
+  .workflow-step,#entrySteps .workflow-step { flex:1; flex-direction:column; gap:3px; min-height:48px; font-size:13px; }
+  .workflow-step b,#entrySteps .workflow-step b { width:23px; height:23px; font-size:13px; }
   .workflow-step [data-compact] { font-size:0; }
   .workflow-step [data-compact]::after { content:attr(data-compact); font-size:13px; }
   .workflow-step::before { display:none; }
@@ -252,13 +346,16 @@
   .modal-head,.modal-foot { padding:16px; }
 }
 @media screen and (max-width:530px) {
-  body:has(.topbar .toolbar>:not([hidden])) .top-brand span+span { display:none; }
-  #entryExcelActions .export-options { position:fixed; top:56px; right:12px; }
-  #projectToggle .ui-icon { display:none; }
+  .workspace .top-brand span+span { display:none; }
+  #entryExcelActions .export-options { right:-32px; }
+  #projectToggle .ui-icon,#workspaceBack::before { display:none; }
+  .project-mode .workspace-tools { width:100%; }
 }
 @media screen and (max-width:370px) {
-  body:has(.topbar .toolbar>:not([hidden])) .top-brand { display:none; }
-  .topbar .toolbar .btn { padding-inline:6px; font-size:13px; }
+  .topbar .toolbar > .btn,.topbar #entryExcelActions>summary { padding-inline:5px; font-size:13px; gap:3px; }
+}
+@media screen and (prefers-reduced-transparency:reduce), screen and (prefers-contrast:more), screen and (forced-colors:active) {
+  :root { --tool-surface:var(--surface); --tool-filter:none; --tool-shadow:none; }
 }
 @media screen and (max-height:520px) {
   #entryView .entry-footer,.workspace .topbar,.report-workflow-actions { position:static; }

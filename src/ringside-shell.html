@@ -61,48 +61,54 @@
       </div>
     </aside>
     <div id="workspace" class="workspace">
-      <header class="topbar no-print">
-        <div class="workspace-context">
-          <button
-            id="sidebarToggle"
-            class="icon-btn"
-            onclick="App.toggleSidebar()"
-            aria-label="展开或收起侧栏"
-            aria-controls="sidebar"
-            aria-expanded="true"
-          >
-            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button
-          ><button class="top-brand" onclick="App.showReport()" aria-label="MotionBench，返回报告首页">
-            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 28V13l9 12 7-17 8 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span>MotionBench</span>
-          </button><span id="workspaceLabel">测试报告</span
-          ><span class="context-divider">/</span
-          ><span id="recordContext" class="record-context"></span>
-        </div>
-        <div id="entrySteps" class="workflow-steps" aria-label="录入步骤" hidden></div>
-        <div class="toolbar">
-          <button id="projectToggle" type="button" class="btn" popovertarget="entryNav" aria-label="本次项目" hidden>
-            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>项目
-          </button>
-          <details id="entryExcelActions" class="export-menu" hidden>
-            <summary class="btn" aria-label="Excel 文件操作">Excel<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-            <div class="export-options">
-              <button type="button" class="btn" data-entry-excel-action="download" onclick="App.downloadExcelTemplate()">下载 Excel 模板</button>
-              <button type="button" class="btn" data-entry-excel-action="import" onclick="App.importExcelFile()">导入 Excel 文件</button>
+      <header class="topbar no-print" aria-label="工作台">
+        <div class="workspace-tools">
+          <div class="workspace-home">
+            <button
+              id="sidebarToggle"
+              class="icon-btn"
+              onclick="App.toggleSidebar()"
+              aria-label="展开或收起侧栏"
+              title="展开或收起侧栏"
+              aria-controls="sidebar"
+              aria-expanded="true"
+            >
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <button class="top-brand" onclick="App.showReport()" aria-label="MotionBench，返回报告首页" title="返回报告首页">
+              <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 28V13l9 12 7-17 8 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span>MotionBench</span>
+            </button>
+          </div>
+          <div class="workspace-context">
+            <span id="workspaceLabel" class="sr-only">测试报告</span>
+            <span id="recordContext" class="record-context"></span>
+            <div id="entrySteps" class="workflow-steps" role="group" aria-label="录入步骤" hidden></div>
+            <div class="toolbar">
+              <button id="projectToggle" type="button" class="btn" popovertarget="entryNav" aria-label="本次项目" hidden>
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>项目
+              </button>
+              <details id="entryExcelActions" class="export-menu" hidden>
+                <summary class="btn" aria-label="Excel 文件操作">Excel<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+                <div class="export-options">
+                  <button type="button" class="btn" data-entry-excel-action="download" onclick="App.downloadExcelTemplate()">下载 Excel 模板</button>
+                  <button type="button" class="btn" data-entry-excel-action="import" onclick="App.importExcelFile()">导入 Excel 文件</button>
+                </div>
+              </details>
+              <button id="workspaceBack" class="btn" onclick="App.back()" hidden>
+                返回报告</button>
+              <button id="managementNewRecord" type="button" class="btn primary" data-manager-action="choose-new-record" data-id="" hidden>
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建测试
+              </button>
             </div>
-          </details>
-          <button id="workspaceBack" class="btn" onclick="App.back()" hidden>
-            返回报告</button>
-          <button id="managementNewRecord" type="button" class="btn primary" data-manager-action="choose-new-record" data-id="" hidden>
-            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建测试
-          </button>
+          </div>
         </div>
       </header>
       <section id="reportSetupView" class="wrap workspace-view report-setup-view operation-ui" hidden aria-labelledby="reportSetupTitle">
         <header class="report-setup-heading"><h1 id="reportSetupTitle" tabindex="-1">测试报告</h1></header>
-        <div id="reportSetupSteps" class="workflow-steps" aria-label="报告生成步骤"></div>
+        <div id="reportSetupSteps" class="workflow-steps" role="group" aria-label="报告生成步骤"></div>
         <section id="reportFamilyStep" class="report-step-content" aria-label="选择报告类型">
-          <h2>选择报告类型</h2>
+          <h2 class="sr-only">选择报告类型</h2>
           <div class="report-family-choices">
             <label class="check-tile"><input type="radio" name="reportFamily" value="personal" onchange="App.chooseReportFamily(this.value)"><span>个人报告</span></label>
             <label class="check-tile"><input type="radio" name="reportFamily" value="team" onchange="App.chooseReportFamily(this.value)"><span>团队报告</span></label>
@@ -141,7 +147,7 @@
           <button id="aiSettingsButton" class="btn small" onclick="App.openSettings('ai')" hidden>检查 AI 设置</button>
         </div>
       </div>
-      <main id="reportView" class="wrap report-view" data-report-appearance="ink-teal-history-v1">
+      <main id="reportView" class="wrap report-view" data-report-appearance="graphite-v1">
         <div id="horizontalReportControls" class="no-print" hidden></div>
         <div class="hero">
           <div>

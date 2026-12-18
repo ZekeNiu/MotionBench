@@ -11,27 +11,27 @@
 .longitudinal-chart+.longitudinal-chart{margin-top:20px;}
 .longitudinal-chart svg{display:block;width:100%;height:auto;max-height:none!important;overflow:visible;}
 .longitudinal-chart-scroll{max-width:100%;overflow-x:auto;}
-.longitudinal-chart-title{font-size:12px;font-weight:600;margin:0 0 9px;color:var(--ink,#263747);}
-.longitudinal-chart-note{font-size:10px;line-height:1.6;color:var(--muted,#667684);margin:2px 0 12px;}
-.longitudinal-legend,.longitudinal-curve-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 12px;font-size:10px;line-height:1.5;}
+.longitudinal-chart-title{font-size:12px;font-weight:600;margin:0 0 9px;color:var(--ink,#232427);}
+.longitudinal-chart-note{font-size:10px;line-height:var(--leading-body,1.6);color:var(--muted,#63656b);margin:2px 0 12px;}
+.longitudinal-legend,.longitudinal-curve-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 12px;font-size:10px;line-height:var(--leading-table,1.5);}
 .longitudinal-legend span,.longitudinal-curve-key span{display:inline-flex;gap:6px;align-items:center;overflow-wrap:anywhere;}
 .longitudinal-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;flex-shrink:0;}
 .longitudinal-curve-key i{display:inline-block;width:18px;border-top:2px solid;flex-shrink:0;}
 .longitudinal-results{width:100%;table-layout:fixed;font-size:11px;}
-.longitudinal-results th,.longitudinal-results td{padding:9px 6px!important;line-height:1.5;overflow-wrap:anywhere;vertical-align:top;}
+.longitudinal-results th,.longitudinal-results td{padding:9px 6px!important;line-height:var(--leading-table,1.5);overflow-wrap:anywhere;vertical-align:top;}
 .longitudinal-results th:first-child,.longitudinal-results td:first-child{width:140px;}
 .longitudinal-results strong{display:block;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;}
-.longitudinal-results small{display:block;margin-top:3px;font-size:10px;line-height:1.5;color:var(--muted,#667684);font-weight:400;}
-.longitudinal-unavailable,.longitudinal-empty{color:var(--muted,#667684);font-size:10px;line-height:1.6;}
-.longitudinal-table-caption{font-size:10px;color:var(--muted,#667684);margin:16px 0 6px;}
+.longitudinal-results small{display:block;margin-top:3px;font-size:10px;line-height:var(--leading-table,1.5);color:var(--muted,#63656b);font-weight:400;}
+.longitudinal-unavailable,.longitudinal-empty{color:var(--muted,#63656b);font-size:10px;line-height:var(--leading-body,1.6);}
+.longitudinal-table-caption{font-size:10px;color:var(--muted,#63656b);margin:16px 0 6px;}
 .longitudinal-table-caption:first-child{margin-top:0;}
 .longitudinal-raw{margin-top:16px;}
 .longitudinal-raw-period{margin:0;}
 .longitudinal-raw-period+.longitudinal-raw-period{margin-top:20px;}
 .longitudinal-capability .longitudinal-results th:first-child{width:24%;}
-.longitudinal-direction-period{min-width:0;margin:0;padding:12px;background:var(--soft,#f7f9fb);border:1px solid var(--line,#dbe2e8);border-radius:8px;}
+.longitudinal-direction-period{min-width:0;margin:0;padding:12px;background:var(--surface-soft,#f7f7f8);border:1px solid var(--line,#e7e7ea);border-radius:8px;}
 
-.longitudinal-direction-date{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted,#667684);margin:0 0 7px;}
+.longitudinal-direction-date{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted,#63656b);margin:0 0 7px;}
 .longitudinal-direction-date i{display:block;width:8px;height:8px;border-radius:50%;}
 .longitudinal-capability .capability-direction-value{font-size:20px;}
 .longitudinal-table>.table-wrap{overflow-x:auto;}
@@ -44,12 +44,12 @@
 [data-longitudinal="true"] .card-foot:has(#radarLegend){display:none!important;}
 .longitudinal-summary-athlete dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:12px 0 0;font-size:11px;}
 .longitudinal-summary-athlete dl>div:first-child{grid-column:1/-1;}
-.longitudinal-summary-athlete dt{font-size:10px;color:var(--muted,#667684);}
+.longitudinal-summary-athlete dt{font-size:10px;color:var(--muted,#63656b);}
 .longitudinal-summary-athlete dd{margin:2px 0 0;overflow-wrap:anywhere;}
-.longitudinal-summary-count{font-size:10px;color:var(--muted,#667684);white-space:nowrap;}
-.longitudinal-summary-changes .longitudinal-summary-names{margin:9px 0 0;font-size:11px;line-height:1.7;color:var(--muted,#667684);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;text-overflow:ellipsis;}
+.longitudinal-summary-count{font-size:10px;color:var(--muted,#63656b);white-space:nowrap;}
+.longitudinal-summary-changes .longitudinal-summary-names{margin:9px 0 0;font-size:11px;line-height:var(--leading-body,1.6);color:var(--muted,#63656b);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;text-overflow:ellipsis;}
 .longitudinal-summary-dates ul{list-style:none;margin:10px 0 0;padding:0 4px 0 0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;max-height:180px;overflow-y:auto;}
-.longitudinal-summary-dates li{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.5;overflow-wrap:anywhere;}
+.longitudinal-summary-dates li{display:flex;align-items:center;gap:6px;font-size:14px;line-height:var(--leading-table,1.5);overflow-wrap:anywhere;}
 .longitudinal-summary-dates i{width:6px;height:6px;flex-shrink:0;border-radius:50%;}
 .ringside-pdf-document .longitudinal-summary-dates ul{max-height:none;overflow:visible;}
 @media print{.longitudinal-summary-dates ul{max-height:none;overflow:visible;}}
@@ -57,27 +57,33 @@
 .longitudinal-risk-key span{display:inline-flex;align-items:center;gap:5px;}
 .longitudinal-risk-key i{width:14px;height:8px;border-radius:2px;}
 .longitudinal-overview-table{max-width:100%;overflow-x:auto;}
-.longitudinal-overview-table th,.longitudinal-overview-table td{min-width:100px;}
+.longitudinal-overview-table .overview-metric{width:92px;}
+.longitudinal-overview-table :is(th,td){min-width:0;white-space:normal;overflow-wrap:anywhere;}
+.longitudinal-overview-table thead th{vertical-align:bottom;}
+.longitudinal-overview-table tbody th{background:white;}
+.longitudinal-overview-table small{line-height:var(--leading-table,1.5);}
+@media print{.longitudinal-overview-table table{min-width:0!important;}}
 
-.longitudinal-speed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;align-items:start;}
+
+.longitudinal-speed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:20px;align-items:start;}
 .longitudinal-speed-grid>.longitudinal-chart{margin:0;}
 .longitudinal-direction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
 .longitudinal-direction-grid[data-period-count="1"]{grid-template-columns:minmax(0,1fr);}
 .longitudinal-direction-grid[data-period-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr));}
 .longitudinal-capability{min-width:0;container-type:inline-size;}
 .longitudinal-direction-period .capability-direction-value{font-size:19px;overflow-wrap:anywhere;}
-.longitudinal-direction-period .capability-direction-judgment{font-size:12px;line-height:1.6;}
-.longitudinal-direction-period .capability-direction-basis,.longitudinal-direction-period .capability-direction-context{font-size:10px;line-height:1.6;}
-.longitudinal-period-heading{margin:14px 0 9px;font-size:12px;font-weight:600;color:var(--ink,#263747);}
+.longitudinal-direction-period .capability-direction-judgment{font-size:12px;line-height:var(--leading-body,1.6);}
+.longitudinal-direction-period .capability-direction-basis,.longitudinal-direction-period .capability-direction-context{font-size:10px;line-height:var(--leading-body,1.6);}
+.longitudinal-period-heading{margin:14px 0 9px;font-size:12px;font-weight:600;color:var(--ink,#232427);}
 .longitudinal-analysis-period{min-width:0;margin:0;padding:4px 0 16px;}
-.longitudinal-analysis-period+.longitudinal-analysis-period{border-top:1px solid var(--line,#dbe2e8);}
+.longitudinal-analysis-period+.longitudinal-analysis-period{border-top:1px solid var(--line,#e7e7ea);}
 .longitudinal-analysis-period .fvp-analysis-heading h4{font-size:12px;}
-.longitudinal-analysis-notes{margin:10px 0;font-size:11px;line-height:1.65;}
+.longitudinal-analysis-notes{margin:10px 0;font-size:11px;line-height:var(--leading-prose,1.8);}
 .longitudinal-analysis-notes>div{display:grid;grid-template-columns:minmax(110px,.3fr) minmax(0,1fr);gap:12px;padding:5px 0;}
 .longitudinal-analysis-notes dd{margin:0;}
 .longitudinal-iso-section+.longitudinal-iso-section{margin-top:22px;}
-.longitudinal-iso-section>.longitudinal-table-caption{font-size:13px;color:var(--ink,#263747);}
-.longitudinal-results .longitudinal-assessment{display:inline-flex;width:fit-content;max-width:100%;margin:4px 0 0;padding:2px 6px;font-size:10px;line-height:1.45;font-weight:500;white-space:normal;}
+.longitudinal-iso-section>.longitudinal-table-caption{font-size:13px;color:var(--ink,#232427);}
+.longitudinal-results .longitudinal-assessment{display:inline-flex;width:fit-content;max-width:100%;margin:4px 0 0;padding:2px 6px;font-size:10px;line-height:var(--leading-table,1.5);font-weight:500;white-space:normal;}
 .longitudinal-results .longitudinal-result-value{display:flex;align-items:center;flex-wrap:nowrap;gap:4px 6px;}
 .longitudinal-results .longitudinal-result-value>strong{flex-shrink:0;white-space:nowrap;}
 .longitudinal-results .longitudinal-result-value .longitudinal-assessment{margin:0;}
@@ -97,7 +103,7 @@
 #detail-fms .longitudinal-results th:first-child{width:140px;}
 #detail-fms .longitudinal-results th:not(:first-child){width:auto;}
 .longitudinal-analysis-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;margin:16px 0;}
-.longitudinal-analysis-grid>.longitudinal-analysis-period{min-width:0;margin:0;padding:14px;border:1px solid var(--line,#dbe2e8);border-radius:8px;}
+.longitudinal-analysis-grid>.longitudinal-analysis-period{min-width:0;margin:0;padding:14px;border:1px solid var(--line,#e7e7ea);border-radius:8px;}
 .longitudinal-analysis-grid>.longitudinal-analysis-period>.longitudinal-period-heading{margin:0 0 10px;}
 .longitudinal-analysis-grid .detail-data,.longitudinal-analysis-grid .table-wrap{min-width:0;max-width:100%;}
 .longitudinal-analysis-grid .table-wrap{overflow-x:auto;}
@@ -109,12 +115,12 @@
 .longitudinal-chart-panel{min-width:0;}
 .longitudinal-chart-panel+.longitudinal-chart-panel{margin-top:20px;}
 .longitudinal-speed-grid>.longitudinal-chart-panel{margin:0;}
-.longitudinal-chart-controls{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;margin:0 0 10px;color:var(--muted,#667684);font-size:11px;line-height:1.6;}
+.longitudinal-chart-controls{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;margin:0 0 10px;color:var(--muted,#63656b);font-size:11px;line-height:var(--leading-control,1.4);}
 .longitudinal-chart-controls details,.longitudinal-metric-options{min-width:0;max-width:100%;}
-.longitudinal-chart-dates>summary,.longitudinal-metric-options>summary{cursor:pointer;padding:3px 0;font-size:11px;line-height:1.6;color:var(--muted,#667684);}
+.longitudinal-chart-dates>summary,.longitudinal-metric-options>summary{cursor:pointer;padding:3px 0;font-size:11px;line-height:var(--leading-control,1.4);color:var(--muted,#63656b);}
 .longitudinal-chart-dates[open],.longitudinal-metric-options[open]{width:100%;}
-.longitudinal-chart-dates label,.longitudinal-plot-options label,.longitudinal-metric-options label{display:inline-flex;align-items:center;gap:5px;margin:4px 12px 4px 0;max-width:100%;font-size:11px;line-height:1.6;overflow-wrap:anywhere;}
-.longitudinal-chart-controls input[type=checkbox],.longitudinal-metric-options input[type=checkbox]{width:14px;height:14px;min-height:0;flex-shrink:0;margin:0;accent-color:var(--green,#176b68);}
+.longitudinal-chart-dates label,.longitudinal-plot-options label,.longitudinal-metric-options label{display:inline-flex;align-items:center;gap:5px;margin:4px 12px 4px 0;max-width:100%;font-size:11px;line-height:var(--leading-control,1.4);overflow-wrap:anywhere;}
+.longitudinal-chart-controls input[type=checkbox],.longitudinal-metric-options input[type=checkbox]{width:14px;height:14px;min-height:0;flex-shrink:0;margin:0;accent-color:var(--accent,#303238);}
 .longitudinal-plot-options{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;min-width:0;}
 .longitudinal-analysis-controls{flex-basis:100%;min-width:0;}
 .longitudinal-analysis-controls input[type=number]{width:110px;min-width:0;max-width:100%;}
@@ -122,7 +128,7 @@
 .longitudinal-metric-options{margin:10px 0;}
 
 /* The mini chart is shared; table sizing stays within comparison reports. */
-.longitudinal-results th,.longitudinal-results td{width:auto!important;}
+.longitudinal-results th,.longitudinal-results td{width:auto!important;white-space:normal;}
 .longitudinal-results td[data-label="变化趋势"]{padding-top:5px!important;padding-bottom:5px!important;vertical-align:middle;}
 .result-trend{width:var(--result-trend-width,160px);min-width:var(--result-trend-width,160px);max-width:var(--result-trend-width,160px);height:var(--result-trend-height,72px);min-height:var(--result-trend-height,72px);max-height:var(--result-trend-height,72px);margin-inline:0 auto;line-height:0;text-align:left;}
 .result-trend>svg,.result-trend>img{display:block;width:var(--result-trend-width,160px);min-width:var(--result-trend-width,160px);max-width:var(--result-trend-width,160px);height:var(--result-trend-height,72px);min-height:var(--result-trend-height,72px);max-height:var(--result-trend-height,72px);}
@@ -131,8 +137,83 @@
 .result-trend:empty{height:0;min-height:0;max-height:0;}
 .result-trend [data-trend-point]{cursor:crosshair;outline:none;}
 .result-trend [data-trend-point]:focus circle{stroke-width:3;}
-.result-trend [data-trend-point]:focus rect{fill:#355e86;fill-opacity:.08;}
-.result-trend-tooltip{position:fixed;z-index:10000;max-width:min(320px,calc(100vw - 32px));padding:10px 13px;border:1px solid #d6e0e7;border-radius:7px;background:#fff;box-shadow:0 5px 20px #26374726;font-size:12px;line-height:1.7;color:#263747;pointer-events:none;overflow-wrap:anywhere;}
+.result-trend [data-trend-point]:focus rect{fill:#484f5c;fill-opacity:.08;}
+.result-trend-tooltip{position:fixed;z-index:10000;max-width:min(320px,calc(100vw - 32px));padding:10px 13px;border:1px solid #d6e0e7;border-radius:7px;background:#fff;box-shadow:0 5px 20px #23242726;font-size:12px;line-height:var(--leading-body,1.6);color:#232427;pointer-events:none;overflow-wrap:anywhere;}
 .result-trend-tooltip[hidden]{display:none;}
 .ringside-pdf-document .result-trend-tooltip{display:none!important;}
 @media print{.result-trend-tooltip{display:none!important;}}
+
+/* Keep the numeric heading and its values aligned when a flex row is used. */
+:is(.longitudinal-results,.team-results) .mb-value { text-align:right; }
+.longitudinal-results .mb-value .longitudinal-result-value { justify-content:flex-end; }
+.longitudinal-raw-period > .longitudinal-period-heading { overflow-wrap:anywhere; break-after:avoid; }
+
+/* Comparison matrices keep the same first baseline across all date columns. */
+@media screen {
+  #reportView :is(.horizontal-test,.team-test) + .quality-heading {
+    margin-top:var(--section-gap,28px); padding-top:var(--section-gap,28px); border-top:1px solid var(--line);
+  }
+  #reportView :is(.longitudinal-chart-title,.longitudinal-period-heading) {
+    margin-bottom:12px; font-size:14px; line-height:var(--leading-table,1.5); color:var(--ink);
+  }
+  #reportView :is(.longitudinal-chart-note,.longitudinal-legend,.longitudinal-curve-key,
+      .longitudinal-table-caption,.longitudinal-empty,.longitudinal-unavailable,
+      .longitudinal-summary-count,.longitudinal-summary-athlete dt,
+      .longitudinal-summary-changes .longitudinal-summary-names) {
+    font-size:12px; color:var(--muted); line-height:var(--leading-body,1.6);
+  }
+  #reportView .longitudinal-summary-athlete dd { font-size:14px; }
+  #reportView :is(.longitudinal-chart-dates,.longitudinal-metric-options)>summary {
+    padding-block:6px; font-size:13px;
+  }
+  #reportView :is(.longitudinal-curve-key,.longitudinal-legend) span {
+    min-width:0; max-width:100%; gap:8px;
+  }
+  #reportView :is(.longitudinal-results,.team-results) {
+    color:var(--ink); font-size:13px; line-height:var(--leading-table,1.5); font-variant-numeric:tabular-nums;
+  }
+  #reportView :is(.longitudinal-results,.team-results) :is(th,td) {
+    text-align:left; border:0; border-bottom:1px solid var(--line);
+    padding:12px 10px!important; overflow-wrap:anywhere; white-space:normal;
+    font-size:13px; line-height:var(--leading-table,1.5);
+  }
+  #reportView :is(.longitudinal-results,.team-results) :is(th,td).mb-value { text-align:right; }
+  #reportView :is(.longitudinal-results,.team-results) thead th {
+    vertical-align:middle; background:var(--surface); color:var(--muted); border-bottom-color:var(--rule,var(--line));
+    font-weight:500; padding-block:9px!important;
+  }
+  #reportView :is(.longitudinal-results,.team-results) tbody :is(th,[data-label="指标"]) {
+    background:white; color:var(--ink); font-weight:500; vertical-align:top;
+  }
+  #reportView :is(.longitudinal-results,.team-results) small {
+    font-size:12px; line-height:var(--leading-table,1.5); margin-top:3px; color:var(--muted);
+  }
+  #reportView :is(.longitudinal-results,.team-results) strong { font-size:14px; line-height:var(--leading-table,1.5); }
+  #reportView .longitudinal-results .longitudinal-result-value { flex-wrap:wrap; }
+  #reportView .longitudinal-results .longitudinal-assessment { font-size:12px; line-height:var(--leading-table,1.5); }
+  #reportView .longitudinal-results .longitudinal-result-value .longitudinal-assessment { flex-shrink:1; white-space:normal; overflow-wrap:anywhere; }
+  #reportView .longitudinal-results td[data-label="变化趋势"],
+  #reportView .team-trend-results td[data-label="均值趋势"] {
+    padding-block:6px!important; vertical-align:middle;
+  }
+  #reportView .longitudinal-overview-table { overscroll-behavior-inline:contain; }
+  #reportView .longitudinal-overview-table tbody :is(th,td) { vertical-align:middle; }
+  #reportView .longitudinal-overview-table thead th small { font-weight:400; }
+  #reportView :is(.longitudinal-results,.team-results) tbody tr:last-child > * { border-bottom:0; }
+  #reportView :is(.longitudinal-results,.team-results) tr>:first-child { padding-left:0!important; }
+  #reportView[data-longitudinal="true"] .quality-group>.quality-group { padding-inline:0; }
+  #reportView[data-longitudinal="true"] .quality-group>.quality-group:first-child { padding-top:0; }
+  #reportView[data-longitudinal="true"] .quality-group>.quality-group:last-child { padding-bottom:0; }
+  #reportView .longitudinal-results td[data-label="变化趋势"] { padding-inline:6px!important; }
+}
+@media screen and (max-width:650px) {
+  #reportView :is(.longitudinal-results,.team-results) :is(th,td) { padding-inline:8px!important; }
+}
+
+@media screen and (min-width:900px) {
+  /* A lone collapsed selector belongs beside its own chart title. */
+  #reportView :is(.horizontal-curve-panel,.longitudinal-chart-panel):has(> :is(.horizontal-curve,.longitudinal-chart) > .longitudinal-chart-title:first-child)
+    > :is(.horizontal-curve-controls,.longitudinal-chart-controls):has(> details:only-child:not([open])) {
+    float:right; margin:-5px 0 2px 14px;
+  }
+}

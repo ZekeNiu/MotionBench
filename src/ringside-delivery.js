@@ -69,6 +69,8 @@
 
   function staticHTML(item, host) {
     const {view, snapshot} = render(item, host);
+    // Keep reference notes accessible without opening every info disclosure.
+    view.querySelectorAll("details.test-context").forEach(d => d.open = false);
     view.querySelectorAll(".no-print,script,form,textarea,select,button,input,[contenteditable],iframe,object,embed").forEach(el => el.remove());
     for (const node of view.querySelectorAll("*")) {
       for (const attr of [...node.attributes]) if (/^on/i.test(attr.name) || /^(?:srcdoc|formaction)$/i.test(attr.name)) node.removeAttribute(attr.name);

@@ -28,7 +28,7 @@ test("Hop appendix has one result per complete test while raw hops stay in saved
 test("three independent Hop sets enable statistics while preserving every set",()=>{
  const r=fixture(),set=JSON.parse(JSON.stringify(r.data.hop));r.data.hop.trials=[0,1,2].map(i=>({...JSON.parse(JSON.stringify(set)),id:"set"+i}));
  const report=R.build(r),html=R.render(report),group=report.stats.repetitions.find(g=>g.testId==="hop");
- assert.equal(group.statistics.find(metric=>metric.id==="hop_rsi").n,3);assert.match(html,/均值 ± SD/);assert.match(html,/完整测试结果 · 共 3 次/);assert.equal((html.match(/data-metric-id="hop-set-/g)||[]).length,3);
+ assert.equal(group.statistics.find(metric=>metric.id==="hop_rsi").n,3);assert.match(html,/均值 ± SD/);assert.match(html,/原始试次 · (?:[^<]+ · )?3 次<\/summary>/);assert.equal((html.match(/data-metric-id="hop-set-/g)||[]).length,3);
 });
 test("direction cards lead with judgment while in-card parameter tables retain components and hide invalid rows",()=>{
  const report=R.build(fixture());report.record.views.capabilitySelections={strength:"fdsi",reactive:"dj_rsi",speed:"srr"};

@@ -13,28 +13,163 @@
   overflow-wrap: anywhere;
 }
 #reportView .section-title h2 { letter-spacing: normal; }
-#reportView .section-number {
-  background: #e8eef5;
-  color: #34495e;
-  font-size: 14px;
-  line-height: 1;
-  align-self: center;
+/* Keep the same hierarchy when a browser print clone drops its id. */
+.report-view .section-number {
+  width:auto; height:auto; align-self:center; background:none; color:var(--muted);
+  font:500 15px/1 var(--font-sans); font-variant-numeric:tabular-nums;
 }
-#reportView :is(.details-group > summary, .quality-heading h3) {
-  color: var(--ink);
+.report-view .section-title { gap:12px; align-items:baseline; }
+.report-view .details-group > summary { background:var(--surface); color:var(--ink); }
+.report-view .details-group > summary::after {
+  content:""; width:8px; height:8px; border-right:1.6px solid;
+  border-bottom:1.6px solid; flex:none; transform:rotate(45deg); margin:-4px 3px 0 auto;
 }
-#reportView :is(.details-group > summary, .quality-heading) {
-  background: #f7f9fc;
+.report-view .details-group:not([open]) > summary::after { transform:rotate(-45deg); margin-top:0; }
+.report-view :is(.card-foot, .quality-heading) { background:none; border:0; }
+.report-view .narrative, .report-view .narrative strong { color:var(--ink); }
+.report-view .speed-reference-table th { white-space:normal; }
+.report-view .aux-metrics { padding-top:0; border:0; }
+.report-view :is(.test-block, .lvp-card, .capability-direction-card,
+    .capability-analysis-region .fvp-analysis-card) { box-shadow:none; }
+.report-view th, .report-view td {
+  font-variant-numeric:tabular-nums;
+  line-height:var(--leading-table);
 }
-#reportView :is(.test-block, .lvp-card, .capability-direction-card,
-    .capability-analysis-region .fvp-analysis-card) { box-shadow: none; }
-#reportView .aux-metrics { border-top: 0; padding-top: 0; }
-#reportView .narrative, #reportView .narrative strong { color: var(--ink); }
-#reportView thead th { color: #394958; background: #f1f4f7; }
-#reportView .speed-reference-table th { white-space: normal; }
-#reportView td:where(:not(.red,.green,.amber,.gray)) { color: var(--ink); }
-
+.report-view td :is(button, select) { vertical-align:middle; }
+.report-view thead th {
+  background:var(--surface); color:var(--muted); font-weight:500;
+  vertical-align:bottom; border-bottom:1px solid var(--rule);
+}
+.report-view td:where(:not(.red,.green,.amber,.gray)) { color:var(--ink); }
+.report-view :is(td,th).mb-value { text-align:right; }
+.report-view :is(td,th).mb-status { text-align:center; }
+.report-view :is(.detail-data,.attempt-details,.test-block) :is(th,td) {
+  vertical-align:middle; line-height:var(--leading-table);
+}
+.report-view tbody tr:last-child > :is(th,td) { border-bottom:0; }
+.report-view :is(td,.screen-item) .pill {
+  background:none; padding:1px 0; gap:6px; font-weight:500;
+}
+.report-view td .pill .dot { width:5px; height:5px; flex:none; }
+.report-view .metric-meta { font-size:12px; line-height:var(--leading-table); margin:2px 0 0; }
+.report-view .attempt-details > summary { color:var(--muted); font-weight:500; }
 @media screen {
+  #reportView {
+    --report-inset:clamp(20px,2vw,30px);
+    --section-gap:28px;
+  }
+  #reportView .radar svg { max-height:320px; }
+  #reportView .hero { border-bottom:0; padding-bottom:0; }
+  #reportView .hero-status { padding-top:0; }
+  #reportView .section-heading { margin-bottom:18px; }
+  #reportView .details-group { margin-block:20px; }
+  #reportView .details-group > summary {
+    padding:20px var(--report-inset); min-height:54px; line-height:var(--leading-table);
+  }
+  #reportView .details-group[open] > summary { padding-bottom:8px; }
+  #reportView .details-group > .quality-group {
+    margin:0 var(--report-inset); padding:14px 0 var(--section-gap);
+  }
+  #reportView :is(.quality-group + .quality-group, .test-block + .test-block) {
+    border-top:1px solid var(--line); padding-top:var(--section-gap);
+  }
+  #reportView .quality-group > .test-block { margin:0; padding-inline:0; }
+  #reportView .test-block + .test-block { margin-top:var(--section-gap); }
+  #reportView .quality-heading h3 {
+    color:var(--ink); font-size:18px; font-weight:600;
+    line-height:var(--leading-control); overflow-wrap:anywhere;
+  }
+  #reportView .quality-heading { margin:0 0 16px; padding:0; }
+  #reportView .test-title {
+    margin-bottom:12px; justify-content:flex-start;
+    flex-wrap:wrap; gap:6px 10px; align-items:center;
+  }
+  #reportView .test-title h4 {
+    font-size:16px; font-weight:600; line-height:var(--leading-table);
+    overflow-wrap:anywhere; min-width:0;
+  }
+  #reportView .test-title > .test-notice { color:var(--ink); font-size:14px; }
+  #reportView .test-title > .test-context { max-width:100%; }
+  #reportView .test-title > div { display:flex; gap:6px 12px; flex-wrap:wrap; align-items:center; }
+  #reportView .test-title p { margin:0; color:var(--muted); }
+  #reportView .test-title p:empty { display:none; }
+  #reportView .narrative :is(p,li) { text-wrap:pretty; }
+  #reportView .test-block .chart-controls { margin-bottom:10px; }
+  #reportView .iso-results .measure-side { line-height:var(--leading-table); }
+  #reportView .details-group > .quality-group > .empty:only-child {
+    padding:0; background:none; border:0; text-align:left;
+  }
+  #reportView .detail-pair:not(.wide-results) { column-gap:clamp(24px,2.4vw,40px); }
+  #reportView .detail-data table:last-child { margin-bottom:0; }
+  #reportView :is(.test-block,.lvp-card) :is(table,th,td) { font-size:14px; }
+  #reportView :is(.test-block, .lvp-card) thead th { font-size:13px; }
+  #reportView :is(.detail-data, .attempt-details) :is(td,th) { padding:12px 8px; }
+  #reportView :is(.detail-data, .attempt-details) th { padding-block:8px; }
+  #reportView .detail-data .mb-value { font-variant-numeric:tabular-nums; }
+  #reportView .test-block > .repeat-panel { margin:12px 0 0; min-width:0; }
+  #reportView .test-block > .repeat-panel > .attempt-details { margin:0; }
+  #reportView .test-block > .repeat-panel > .attempt-details > summary {
+    display:flex; align-items:center; gap:10px; min-height:44px;
+    line-height:var(--leading-control); list-style:none; color:var(--ink);
+  }
+  #reportView .repeat-panel > .attempt-details > summary::-webkit-details-marker { display:none; }
+  #reportView .repeat-panel > .attempt-details > summary::before {
+    content:""; width:7px; height:7px; border-right:1.5px solid;
+    border-bottom:1.5px solid; color:var(--muted); transform:rotate(-45deg);
+    flex:none; margin-inline:3px;
+  }
+  #reportView .repeat-panel > .attempt-details[open] > summary::before { transform:rotate(45deg); }
+  #reportView .repeat-panel .attempt-details > summary:focus-visible {
+    outline:2px solid var(--focus); outline-offset:-2px; border-radius:4px;
+  }
+  #reportView :is(.detail-data, .attempt-details) :is(td,th):first-child { padding-left:0; }
+  #reportView :is(.detail-data, .attempt-details) :is(td,th):last-child { padding-right:0; }
+  #reportView .detail-data td .pill { font-size:13px; }
+  #reportView .detail-data td .pill.gray { color:var(--muted); }
+  #reportView .detail-data td .pill.gray .dot { display:none; }
+  #reportView .detail-data td .metric-meta { color:var(--muted); }
+  #reportView .detail-data td .result-cell { min-width:0; }
+  #reportView .fms-detail th:first-child { width:28%; }
+  #reportView .fms-detail th:last-child { width:19%; }
+  #reportView .detail-data .iso-results:not(.with-repeat-columns) th:nth-child(2) { width:24%; }
+  #reportView .detail-data .iso-results:not(.with-repeat-columns) th:nth-child(3) { width:18%; }
+  #reportView .detail-data .iso-results:not(.with-repeat-columns) th { text-wrap:balance; }
+  #reportView .iso-results .measure-side + .measure-side { margin-top:4px; }
+  #reportView .iso-results .measure-side .metric-meta { margin:0; }
+  #reportView .iso-results .asym-side { display:block; }
+  #reportView .iso-results .asym-value { font-variant-numeric:tabular-nums; }
+  #reportView .iso-results .pill:has(.asym-value) .dot { display:none; }
+  #reportView .iso-results .iso-status .dot { display:none; }
+  #reportView .iso-results .pill:has(.asym-value) { line-height:1.62; }
+  #reportView .iso-results .measure-side .pill { padding-block:0; margin-block:0; }
+  #reportView .attempt-details { margin-top:8px; }
+  #reportView .attempt-details > summary { padding:8px 0; font-size:14px; width:fit-content; max-width:100%; }
+  #reportView .attempt-details > summary:hover { color:var(--ink); }
+  #reportView .card-foot { font-size:13px; }
+  #reportView .screen-item { display:grid; grid-template-columns:1fr auto; align-items:baseline; column-gap:10px; row-gap:4px; }
+  #reportView .screen-item > .pill { grid-column:2; grid-row:1; align-self:center; }
+  #reportView .screen-item > h4 { grid-column:1; grid-row:1; margin:0; }
+  #reportView .screen-item > p { grid-column:1 / -1; margin:0; }
+  #reportView .aux-metric { border:0; }
+  #reportView .micro-card p, #reportView .screen-item p { text-wrap:pretty; }
+  #reportView .micro-card .micro-head h3 { font-weight:500; }
+  #reportView .detail-data .metric-unit { display:inline-block; margin-left:6px; }
+  #reportView .detail-data .jump-results td:first-child { text-wrap:pretty; }
+  #reportView .capability-parameter-table { font-size:13px; }
+  #reportView .capability-parameter-table th { font-size:13px; }
+  #reportView .card-foot:empty { display:none; }
+  #reportView .narrative-card { padding:24px var(--report-inset); }
+  #reportView .narrative-card :is(h2,h3) { font-size:18px; font-weight:600; }
+  #reportView .narrative-card .narrative > h4 { margin:20px 0 6px; font-size:16px; font-weight:600; }
+  #reportView .narrative-card .narrative > h4:first-child { margin-top:0; }
+  #reportView .narrative-card :is(ul,ol) { padding-inline-start:1.35em; }
+  #reportView .narrative-card li::marker { color:var(--muted); }
+  #reportView .narrative-card li + li { margin-top:8px; }
+  #reportView :is(.micro-card,.card,.details-group) { box-shadow:var(--shadow-panel); }
+  #reportView .micro-value:not(.text) { font-weight:600; }
+  #reportView :is(.screen-items, .micro-card) .pill { font-size:13px; }
+  #reportView tbody tr:hover { background:var(--surface-soft); }
+
   #reportView #reportTitle { font-size: 26px; }
   #reportView .section-title h2 { font-size: 20px; }
   #reportView :is(.micro-head h3, .athlete-summary dd) { font-size: 14px; }
@@ -57,12 +192,12 @@
     font-size: 13px;
     text-underline-offset: 3px;
   }
-  #reportView .details-group > summary { font-size: 18px; gap: 16px; }
+  #reportView .details-group > summary { font-size: 19px; gap: 16px; }
   #reportView .details-group > summary:focus-visible { outline-offset: -3px; }
   #reportView .quality-group > .test-block:first-child { margin-top: 0; }
-  #reportView :is(.test-title h4, .capability-card-summary > h4) { font-size: 16px; }
+  #reportView .capability-card-summary > h4 { font-size:16px; }
   #reportView :is(.aggregation, .aggregation select) { font-size: 14px; }
-  #reportView :is(.narrative, .narrative li) { font-size: 15px; line-height: 1.85; }
+  #reportView :is(.narrative, .narrative li) { font-size: 15px; line-height: var(--leading-prose); }
   #reportView :is(.capability-parameter-table .capability-value small,
       .capability-parameter-judgment, .capability-parameter-target,
       .capability-parameter-notes, .capability-parameter-components dt,
@@ -86,4 +221,53 @@
   #reportView :is(.section-number, .pill, thead th, .quality-heading, .details-group > summary) {
     print-color-adjust: exact;
   }
+}
+
+@media screen and (min-width:601px) {
+  #reportView .jump-results .repeat-stat-value > span:last-child,
+  #reportView .jump-results .repeat-stat-cv > span:last-child { white-space:nowrap; }
+  #reportView .detail-data .jump-results { min-width:460px; table-layout:auto; }
+  #reportView .jump-results.with-repeat-columns th:first-child { width:34%; }
+  #reportView .jump-results.with-repeat-columns th:nth-child(2) { width:20%; }
+  #reportView .jump-results.with-repeat-columns th:nth-child(3) { width:20%; }
+  #reportView .jump-results.with-repeat-columns th:last-child { width:14%; }
+}
+@media screen and (max-width:760px) {
+  #reportView { --report-inset:16px; --section-gap:20px; }
+  #reportView .details-group > summary { padding-top:16px; padding-bottom:16px; }
+  #reportView .details-group[open] > summary { padding-bottom:2px; }
+  #reportView .test-title { margin-bottom:10px; }
+  #reportView .test-title h4 { font-size:16px; }
+  #reportView .quality-heading { margin-bottom:12px; }
+  #reportView .quality-heading h3 { font-size:17px; }
+  #reportView .test-title > div { column-gap:8px; }
+  #reportView .attempt-details > summary { min-height:44px; padding:11px 0; }
+  #reportView .card-foot { padding:12px 16px 16px; }
+  #reportView .narrative-card { padding-block:18px; }
+}
+@media screen and (max-width:600px) {
+  #reportView .iso-results .asym-side { display:inline; margin-left:5px; }
+  #reportView .iso-results td:last-child { text-align:left; }
+  #reportView .fms-detail :is(td,th) { padding:10px 3px; font-size:13px; line-height:1.45; text-wrap:balance; }
+  #reportView .fms-detail .pill { padding:0; white-space:nowrap; font-size:12px; }
+  #reportView .fms-detail th:first-child { width:26%; }
+  #reportView .fms-detail th:last-child { width:20%; }
+  #reportView .fms-detail th:nth-child(2) { width:23%; }
+  #reportView .fms-detail th:nth-child(3) { width:13%; }
+  #reportView .fms-detail th:nth-child(4) { width:18%; }
+  #reportView :is(.with-repeat-columns,.repeat-raw-table,.responsive-results) tr {
+    border:0; border-bottom:1px solid var(--line); border-radius:0; padding:12px 0; margin:0;
+  }
+  #reportView :is(.with-repeat-columns,.repeat-raw-table,.responsive-results) td {
+    text-align:left; padding:4px 0; align-items:baseline;
+  }
+  #reportView :is(.with-repeat-columns,.repeat-raw-table,.responsive-results) td::before {
+    color:var(--muted); font-weight:400; text-align:left;
+  }
+  #reportView :is(.with-repeat-columns,.repeat-raw-table,.responsive-results) td.mb-value,
+  #reportView :is(.with-repeat-columns,.repeat-raw-table,.responsive-results) td.mb-value .result-cell {
+    text-align:right;
+  }
+  #reportView .result-cell .metric-meta { display:inline; margin-left:6px; }
+  #reportView :is(.with-repeat-columns,.responsive-results) td:first-child .result-cell { font-weight:600; }
 }

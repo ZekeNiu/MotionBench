@@ -39,7 +39,7 @@ test("Hop retains partial summary values, whole-test stiffness, explicit counts 
     const record = M.defaults(); apply(record);
     const html = render(record);
     assert.match(html, /detail-hop/);
-    assert.match(appendix(html), /完整测试结果 · 共 1 次/);
+    assert.match(appendix(html), /原始试次 · (?:[^<]+ · )?1 次<\/summary>/);
   }
   const record = M.defaults(); record.data.hop.summary.activeStiffness = 31;
   assert.equal(R.build(record).stats.values.hop_active_stiffness, 31);
@@ -56,7 +56,7 @@ test("Hop retains incomplete process measurements and process notes without inve
     const record = M.defaults(); record.data.hop.inputMode = "jumps"; apply(record.data.hop.jumps[0]);
     const report = R.build(record), html = R.render(report);
     assert.equal(report.stats.values.hop_rsi, undefined);
-    assert.match(appendix(html), /完整测试结果 · 共 1 次/);
+    assert.match(appendix(html), /原始试次 · (?:[^<]+ · )?1 次<\/summary>/);
     assert.equal(report.record.data.hop.jumps.length, 1);
   }
 });
@@ -66,7 +66,7 @@ test("blank groups are excluded from whole-test counts without renumbering enter
   first.summary.rsi = 2; third.summary.rsi = 2.4;
   record.data.hop.trials = [first, blank, third];
   const before = JSON.stringify(record), report = R.build(record), html = R.render(report), raw = appendix(html);
-  assert.match(raw, /完整测试结果 · 共 2 次/);
+  assert.match(raw, /原始试次 · (?:[^<]+ · )?2 次<\/summary>/);
   assert.match(raw, /data-label="完整测试"><div class="result-cell">1<\/div>/);
   assert.match(raw, /data-label="完整测试"><div class="result-cell">3<\/div>/);
   assert.ok(raw.includes('data-metric-id="hop-set-' + first.id + '"'));
@@ -87,7 +87,7 @@ test("clearing final Hop measurements removes its report while leaving the entry
 test("performance test heading changes without changing stable anchors or category keys", () => {
   const record = M.defaults(); record.data.cmj[0].height = 30;
   const report = R.build(record), html = R.render(report);
-  assert.match(html, /id="performanceDetail" open><summary>运动表现测试<span>/);
+  assert.match(html, /id="performanceDetail" open><summary>运动表现测试<\/summary>/);
   assert.match(html, /id="screenDetail" open><summary>损伤风险筛查/);
   assert.equal(report.projects.find(test => test.id === "cmj").category, "performance");
 });

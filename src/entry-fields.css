@@ -2,7 +2,7 @@
    the original type scale, spacing and pagination. */
 @media screen {
   #entryContent {
-    --entry-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23546070' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+    --entry-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2363656b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
     --entry-rule: 1px solid var(--line);
     min-width: 0;
     padding: 0;
@@ -15,9 +15,10 @@
     color: var(--ink);
     border: 1px solid transparent;
     border-radius: 7px;
-    background-color: var(--field-bg, #f3f5f7);
+    background-color: var(--field-bg);
     min-height: 40px;
     font: inherit;
+    line-height: var(--leading-control);
     font-size: 15px;
     font-variant-numeric: tabular-nums;
     transition: background-color .14s, border-color .14s;
@@ -25,17 +26,17 @@
   #entryContent select {
     appearance: none;
     cursor: pointer;
-    background: var(--entry-chevron) no-repeat right 11px center / 15px;
+    background: var(--field-bg) var(--entry-chevron) no-repeat right 11px center / 15px;
     padding-right: 32px;
   }
   #entryContent input[type=number] { appearance: textfield; }
   #entryContent input[type=number]::-webkit-inner-spin-button { appearance: none; }
   #entryContent :is(input[type=checkbox], input[type=radio]) { accent-color: var(--accent); cursor: pointer; }
   #entryContent label.row:has(input[type=checkbox]) { cursor: pointer; min-height: 42px; }
-  #entryContent textarea { resize: vertical; }
-  #entryContent :is(.intro,.note,.force-help) { font-size: 14px; line-height: 1.65; }
+  #entryContent.operation-ui textarea { resize: vertical; line-height: var(--leading-body); }
+  #entryContent :is(.intro,.note,.force-help) { font-size: 14px; line-height: var(--leading-body); }
   #entryContent .field { font-size: 14px; }
-  #entryContent .entry-table { font-size: 15px; line-height: 1.45; }
+  #entryContent .entry-table { font-size: 15px; line-height: var(--leading-table); }
   #entryContent .entry-table :is(th,td) {
     padding: 8px;
     vertical-align: middle;
@@ -207,22 +208,22 @@
   #entryContent .entry-disclosure:has([aria-invalid=true]) .entry-disclosure-value { display: none; }
 
   @media (hover:hover) {
-    #entryContent .entry-table tr:hover { background: #f8fafb; }
+    #entryContent .entry-table tr:hover { background: var(--surface-soft); }
     #entryContent .entry-add-trial:hover { background: var(--accent-soft); }
     #entryContent .remove:hover { color: var(--red); background: #fff3f1; }
     #entryContent .entry-disclosure > summary:hover { color: var(--accent); }
-    #entryContent :is(input:not([type=checkbox],[type=radio]), select, textarea):hover:not(:disabled) {
-      border-color: #bac7cf;
+    #entryContent :is(input:not([type=checkbox],[type=radio]), select, textarea):hover:where(:not(:disabled,:focus,[aria-invalid=true])) {
+      border-color: var(--choice-line);
     }
   }
   #entryContent :is(input:not([type=checkbox],[type=radio]), select, textarea):focus {
-    border-color: var(--accent);
-    outline: 2px solid var(--accent-soft);
+    border-color: var(--focus);
+    outline: 3px solid var(--focus-ring);
     outline-offset: 0;
-    background-color: var(--accent-soft);
+    background-color: var(--surface);
   }
   #entryContent :is(summary,button,input[type=checkbox],input[type=radio]):focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 1px;
     border-radius: 5px;
   }
@@ -266,7 +267,7 @@
     #entryContent .fms-matrix thead {
       position: static; width: auto; height: auto; clip-path: none; white-space: normal; overflow: visible;
     }
-    #entryContent .fms-matrix th { padding: 8px 1px; font-size: 13px; line-height: 1.4; text-wrap: balance; }
+    #entryContent .fms-matrix th { padding: 8px 1px; font-size: 13px; line-height: var(--leading-table); text-wrap: balance; }
     #entryContent .fms-matrix th:first-child { width: auto; }
     #entryContent .fms-matrix th:nth-child(2),
     #entryContent .fms-matrix th:nth-child(3) { width: 15%; }

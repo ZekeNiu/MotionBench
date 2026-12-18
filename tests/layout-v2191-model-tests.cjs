@@ -32,7 +32,7 @@ test("an explicit unavailable FVP basis keeps a category with valid EUR paramete
 test("action titles use h4 while capability bands retain h3 and test IDs remain intact", () => {
   const record = M.sampleRecord(), html = R.render(R.build(record));
   assert.match(html, /class="quality-heading"><h3>/);
-  assert.match(html, /class="test-title"><div><h4>跳跃测试<\/h4>/);
+  assert.match(html, /class="test-title"><h4>跳跃测试<\/h4>/);
   assert.doesNotMatch(html, /class="test-title">(?:<div>)?<h3>/);
   assert.match(html, /data-test-ids="cmj sj dj hop cmrj"/);
 });

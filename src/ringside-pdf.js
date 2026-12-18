@@ -15,7 +15,7 @@
   let lastDiagnostics = null;
   const CSS = `
     .ringside-pdf-stage{position:fixed!important;left:-20000px!important;top:0!important;width:210mm!important;z-index:-100!important;pointer-events:none!important;background:#fff!important;}
-    .ringside-pdf-document{--ink:#20272e;--muted:#53616b;--line:#e1e7ec;font:13.333px/1.65 ${FONT}!important;font-variant-numeric:tabular-nums;color:var(--ink)!important;background:#fff!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;}
+    .ringside-pdf-document{--ink:#232427;--muted:#63656b;--line:#e7e7ea;--surface-soft:#f7f7f8;--accent:#303238;font:13.333px/1.65 ${FONT}!important;font-variant-numeric:tabular-nums;color:var(--ink)!important;background:#fff!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;}
     .ringside-pdf-document *{box-sizing:border-box;}
     .ringside-pdf-source{width:186mm!important;padding:0!important;margin:0!important;max-width:none!important;display:block!important;}
     .ringside-pdf-source .details-group,.ringside-pdf-source .quality-group,.ringside-pdf-source .test-block,.ringside-pdf-source .lvp-card{padding:0!important;margin:0!important;border:0!important;}
@@ -26,21 +26,23 @@
     .ringside-pdf-document p{margin:0 0 9px!important;}
     .ringside-pdf-document .hero{display:block!important;margin:0!important;padding:0 0 8px!important;}
     .ringside-pdf-document .hero-sub{display:flex!important;flex-wrap:wrap!important;gap:11px!important;font-size:12px!important;line-height:1.7!important;margin-top:7px!important;}
-    .ringside-pdf-document .hero-sub span+span:before{content:'·'!important;margin-right:11px!important;color:#bac2cf!important;}
+    .ringside-pdf-document .hero-sub span+span:before{content:'·'!important;margin-right:11px!important;color:var(--muted)!important;}
     .ringside-pdf-document .section-heading{padding:8px 0!important;margin:0!important;border-bottom:1px solid var(--line)!important;display:block!important;background:none!important;}
-    .ringside-pdf-document .section-title{display:flex!important;align-items:flex-start!important;gap:10px!important;}
+    .ringside-pdf-document .section-title{display:flex!important;align-items:center!important;gap:9px!important;}
     .ringside-pdf-document .section-title>div{min-width:0!important;}
-    .ringside-pdf-document .section-number{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;font-size:12px!important;line-height:1!important;color:#34495e!important;background:#e8eef5!important;border-radius:7px!important;margin-top:2px!important;}
-    .ringside-pdf-document .section-heading p,.ringside-pdf-document .test-title p{font-size:12px!important;line-height:1.65!important;margin:4px 0 0!important;color:var(--muted)!important;}
-    .ringside-pdf-document .quality-heading,.ringside-pdf-document .pdf-group-heading{display:block!important;padding:8px 10px!important;margin:0!important;border:0!important;background:#f7f9fc!important;color:var(--ink)!important;font-size:16px!important;font-weight:600!important;}
-    .ringside-pdf-document .quality-heading h3{margin:0!important;font-size:16px!important;font-weight:600!important;line-height:1.5!important;color:var(--ink)!important;}
+    .ringside-pdf-document .section-number{display:inline-block!important;flex:none!important;width:auto!important;height:auto!important;padding:0!important;margin:0!important;font-size:16px!important;font-weight:500!important;line-height:1!important;color:var(--muted)!important;background:none!important;border:0!important;}
+    .ringside-pdf-document .section-heading p,.ringside-pdf-document .test-title p{font-size:12px!important;line-height:var(--leading-body,1.6)!important;margin:4px 0 0!important;color:var(--muted)!important;}
+    .ringside-pdf-document .quality-heading,.ringside-pdf-document .pdf-group-heading{display:block!important;padding:6px 0 2px!important;margin:0!important;border:0!important;background:none!important;color:var(--ink)!important;font-size:18px!important;font-weight:650!important;line-height:var(--leading-control,1.4)!important;}
+    .ringside-pdf-document .quality-heading h3,.ringside-pdf-document .pdf-group-heading h3{margin:0!important;font-size:16px!important;font-weight:600!important;line-height:var(--leading-control,1.4)!important;color:var(--ink)!important;}
     .ringside-pdf-document .quality-heading p,.ringside-pdf-document .pdf-group-heading span{font-size:12px!important;color:var(--muted)!important;font-weight:400!important;}
-    .ringside-pdf-document .pdf-group-heading span{display:block!important;margin-top:4px!important;}
+    .ringside-pdf-document .pdf-group-heading>span{display:inline!important;margin-left:10px!important;}
     .ringside-pdf-document .test-title{display:block!important;padding:4px 0!important;margin:0!important;}
-    .ringside-pdf-document .test-title h4{font-size:15px!important;font-weight:600!important;margin:0!important;}
+    .ringside-pdf-document .test-title h4,.ringside-pdf-document .raw-action-title{font-size:14px!important;line-height:var(--leading-table,1.5)!important;font-weight:600!important;margin:0!important;color:var(--ink)!important;}
+    .ringside-pdf-document .test-title .test-notice{color:var(--ink)!important;}
+    .ringside-pdf-document .raw-condition-title{font-size:13px!important;line-height:var(--leading-table,1.5)!important;margin:0!important;}
     .ringside-pdf-document .card{background:#fff!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:8px!important;overflow:visible!important;}
     .ringside-pdf-document .micro-cards{display:flex!important;gap:9px!important;margin:0!important;}
-    .ringside-pdf-document .micro-card{border:1px solid var(--line)!important;flex:1!important;min-width:0!important;min-height:102px!important;padding:11px!important;border-radius:8px!important;background:#f8f9fb!important;box-shadow:none!important;}
+    .ringside-pdf-document .micro-card{border:1px solid var(--line)!important;flex:1!important;min-width:0!important;min-height:102px!important;padding:11px!important;border-radius:8px!important;background:#fff!important;box-shadow:none!important;}
     .ringside-pdf-document .micro-head{display:block!important;margin:0 0 6px!important;}
     .ringside-pdf-document .micro-head h3{font-size:12px!important;}
     .ringside-pdf-document .micro-value{font-size:26px!important;line-height:1.35!important;}
@@ -78,7 +80,7 @@
     .ringside-pdf-document .aux-metric strong{font-size:16px!important;}
     .ringside-pdf-document .aux-metric .aux-judgment{font-size:10px!important;line-height:1.65!important;}
     .ringside-pdf-document .aux-metric .aux-data{font-size:9px!important;line-height:1.5!important;margin-top:5px!important;}
-    .ringside-pdf-document .card-foot{padding:8px 9px!important;font-size:10px!important;line-height:1.6!important;}
+    .ringside-pdf-document .card-foot{padding:8px 9px!important;font-size:10px!important;line-height:1.6!important;background:#fff!important;}
     .ringside-pdf-document .legend{gap:6px!important;font-size:10px!important;}
     .ringside-pdf-document .pill{font-size:11px!important;line-height:1.5!important;padding:2px 5px!important;white-space:normal!important;}
     .ringside-pdf-document .iso-status{max-width:100%!important;white-space:nowrap!important;}
@@ -139,12 +141,18 @@
     .ringside-pdf-document .iso-results .pill{max-width:100%!important;font-size:9px!important;padding:2px 1px!important;}
     .ringside-pdf-document .iso-results .asym-value,.ringside-pdf-document .iso-results .asym-side{max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;}
     .ringside-pdf-document .iso-results .iso-status-value,.ringside-pdf-document .iso-results .iso-status-label{white-space:nowrap!important;overflow-wrap:normal!important;}
-    .ringside-pdf-document .iso-results .pill .dot{margin-right:2px!important;}
+    .ringside-pdf-document .iso-results .pill .dot{display:none!important;}
+    .ringside-pdf-document .iso-results .asym-side{display:block!important;}
+    .ringside-pdf-document .iso-results .measure-side + .measure-side{margin-top:4px!important;}
+    .ringside-pdf-document .iso-results .measure-side .metric-meta{margin:0!important;}
+    .ringside-pdf-document td .pill{background:none!important;}
+    .ringside-pdf-document .jump-results .metric-unit{display:inline-block!important;margin:0 0 0 4px!important;}
     .ringside-pdf-document .iso-results .repeat-stat-cv{font-size:9px!important;}
     .ringside-pdf-document .iso-results .repeat-stat-cv>span{white-space:normal!important;overflow-wrap:anywhere!important;}
     .ringside-pdf-document .imtp-results{table-layout:auto!important;min-width:0!important;}
     .ringside-pdf-document .imtp-results th{width:auto!important;}
-    .ringside-pdf-document .imtp-results th,.ringside-pdf-document .imtp-results td{padding-inline:3px!important;overflow-wrap:normal!important;word-break:normal!important;}
+    .ringside-pdf-document .imtp-results th,.ringside-pdf-document .imtp-results td{font-size:11px!important;padding-inline:4px!important;overflow-wrap:normal!important;word-break:normal!important;}
+    .ringside-pdf-document .imtp-results th:last-child{min-width:52px!important;}
     .ringside-pdf-document .imtp-results td[data-label="评价"]{min-width:48px!important;}
     .ringside-pdf-document .imtp-results td[data-label="评价"] .pill{white-space:nowrap!important;}
     .ringside-pdf-document [data-pdf-pair]>*{min-width:0!important;}
@@ -157,23 +165,32 @@
     .ringside-pdf-document .fms-detail table th:nth-child(4){width:24%!important;}
     .ringside-pdf-document .fms-detail table th:nth-child(5){width:18%!important;}
     .ringside-pdf-document .detail-data .subheading{margin:10px 0 5px!important;}
-    .ringside-pdf-document .metric-meta{display:block!important;font-size:11px!important;color:var(--muted)!important;}
+    .ringside-pdf-document .metric-meta{display:block!important;font-size:11px!important;line-height:var(--leading-table,1.5)!important;color:var(--muted)!important;margin:2px 0 0!important;}
+    .ringside-pdf-document .metric-action{font-weight:600!important;}
     .ringside-pdf-document .inline-asym{width:100%!important;min-width:0!important;max-width:100%!important;}
     .ringside-pdf-document .inline-asym img{width:100%!important;max-width:100%!important;height:auto!important;}
     .ringside-pdf-document .iso-charts>img+img{margin-top:10px!important;}
     .ringside-pdf-document table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:12px!important;text-align:left!important;margin:0!important;}
-    .ringside-pdf-document th,.ringside-pdf-document td{font-size:12px!important;line-height:1.55!important;padding:7px 6px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;vertical-align:top!important;border-bottom:1px solid var(--line)!important;}
+    .ringside-pdf-document th,.ringside-pdf-document td{font-size:12px!important;line-height:var(--leading-table,1.5)!important;padding:7px 6px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;vertical-align:top!important;border:0!important;border-bottom:1px solid var(--line)!important;}
+    .ringside-pdf-document :is(.detail-data,.repeat-raw-table) td{vertical-align:middle!important;}
+    .ringside-pdf-document :is(.repeat-stat-value,.repeat-stat-cv,.stat-condition,.result-cell,.metric-unit){line-height:var(--leading-table,1.5)!important;}
+    .ringside-pdf-document table.repeat-raw-table :is(th,td).mb-status:first-child{width:8%!important;}
+    .ringside-pdf-document table.repeat-raw-table:not(.hop-summary-table) .mb-value + :is(th,td):not(.mb-value,.mb-status){padding-left:14px!important;}
+    .ringside-pdf-document .raw-continuation{font-size:13px;font-weight:600;color:var(--ink);text-align:left;line-height:var(--leading-table,1.5);padding-bottom:8px;}
     .ringside-pdf-document th{font-weight:600!important;color:var(--muted)!important;}
-    .ringside-pdf-document thead th{background:#f1f4f7!important;color:#394958!important;}
+    .ringside-pdf-document thead th{background:#fff!important;vertical-align:bottom!important;}
+    .ringside-pdf-document :is(th,td).mb-value{text-align:right!important;font-variant-numeric:tabular-nums;}
+    .ringside-pdf-document :is(th,td).mb-status{text-align:center!important;}
     .ringside-pdf-document td:where(:not(.red,.green,.amber,.gray)),.ringside-pdf-document .narrative strong{color:var(--ink);}
     .ringside-pdf-document tbody th{background:#fff!important;}
     .ringside-pdf-document .table-wrap{overflow:visible!important;max-width:100%!important;}
     .ringside-pdf-document tbody tr,.ringside-pdf-document tbody td,.ringside-pdf-document .selected-result{background:#fff!important;}
     .ringside-pdf-document .stat-row{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin:0!important;}
-    .ringside-pdf-document .stat-chip{font-size:12px!important;padding:5px 8px!important;background:#f8f9fb!important;}
+    .ringside-pdf-document .stat-chip{font-size:12px!important;padding:5px 8px!important;background:var(--surface-soft)!important;}
     .ringside-pdf-document .note{font-size:11px!important;line-height:1.75!important;color:var(--muted)!important;margin:0!important;}
     .ringside-pdf-document .empty{font-size:12px!important;padding:16px!important;}
     .ringside-pdf-document .editor,.ringside-pdf-document .narrative-view,.ringside-pdf-document .narrative{font-size:13.333px!important;line-height:1.85!important;border:0!important;padding:0!important;min-height:0!important;background:#fff!important;}
+    .ringside-pdf-document .narrative>:is(h2,h3),.ringside-pdf-document :is(h2,h3)[data-pdf-narrative]{color:var(--ink)!important;background:none!important;border:0!important;padding:0!important;font-size:16px!important;line-height:1.5!important;font-weight:600!important;}
     .ringside-pdf-document ul,.ringside-pdf-document ol{padding-left:22px!important;margin:0!important;}
     .ringside-pdf-document li{margin:0!important;padding:0!important;line-height:1.8!important;}
     .ringside-pdf-page{width:210mm!important;height:297mm!important;padding:13mm 12mm!important;margin:0!important;position:relative!important;overflow:hidden!important;background:#fff!important;}
@@ -285,6 +302,12 @@
         card.prepend(summary);
       }
     });
+    // The on-screen disclosure is an icon. Keep its text with the test title
+    // in the frozen report and exclude the icon from chart rasterisation.
+    clone.querySelectorAll(".test-title > .test-context").forEach(node => {
+      node.querySelector(":scope > summary")?.remove();
+      node.replaceWith(...node.childNodes);
+    });
     const rawTrials = clone.dataset.horizontal === "true" ? [] : [...clone.querySelectorAll("[data-raw-trials]")];
     if (rawTrials.length) {
       const appendix = document.createElement("section");
@@ -295,6 +318,13 @@
       title.textContent = "附录 · 原始试次";
       heading.append(title); appendix.append(heading);
       rawTrials.forEach((node) => {
+        for (const table of node.querySelectorAll(".raw-action table")) {
+          const action = table.closest(".raw-action");
+          const condition = table.closest(".table-wrap")?.previousElementSibling;
+          const labels = [action.dataset.rawLabel];
+          if (condition?.matches(".raw-condition-title")) labels.push(condition.textContent);
+          table.dataset.pdfTrialTitle = labels.filter(Boolean).join(" · ");
+        }
         const group = document.createElement("div");
         group.className = "pdf-group-heading";
         const title = document.createElement("h3");
@@ -1079,6 +1109,8 @@
         copy.remove();
         newPage();
         fragment = tableFragment(table);
+        if (table.dataset.pdfTrialTitle)
+          fragment.prepend(element("caption", "raw-continuation", table.dataset.pdfTrialTitle + "（续）"));
         fragment.tBodies[0].append(copy);
         content.append(fragment);
         if (!fits())
@@ -1431,17 +1463,17 @@
     dialog.setAttribute("aria-label", "A4 分页预览");
     const style = element("style");
     style.textContent = CSS + `
-      dialog.mb-pdf-preview{width:min(1000px,96vw);height:94vh;max-width:96vw;max-height:96vh;padding:0;margin:auto;background:#f3f6f9;color:#20272e;border:0;border-radius:12px;box-shadow:0 12px 52px #13202f42;overflow:hidden}
+      dialog.mb-pdf-preview{width:min(1000px,96vw);height:94vh;max-width:96vw;max-height:96vh;padding:0;margin:auto;background:var(--bg,#f5f5f7);color:var(--ink,#232427);border:0;border-radius:12px;box-shadow:0 12px 52px #16171a42;overflow:hidden}
       dialog.mb-pdf-preview[open]{display:flex;flex-direction:column}
-      dialog.mb-pdf-preview::backdrop{background:#13202f66}
-      .mb-pdf-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;background:white;border-bottom:1px solid #e1e7ec;font:14px/1.5 ${FONT}}
+      dialog.mb-pdf-preview::backdrop{background:#16171a66}
+      .mb-pdf-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;background:white;border-bottom:1px solid var(--line,#e7e7ea);font:14px/1.5 ${FONT}}
       .mb-pdf-bar strong{font-size:15px;margin-right:auto}
-      .mb-pdf-bar button,.mb-pdf-bar select{min-height:36px;border:1px solid #c9d3db;border-radius:8px;padding:5px 10px;color:#20272e;background:white;font:inherit;cursor:pointer}
-      .mb-pdf-bar button:hover,.mb-pdf-bar select:hover{background:#f3f6f9}
-      .mb-pdf-bar :is(button,select):focus-visible{outline:2px solid #08675f;outline-offset:2px}
+      .mb-pdf-bar button,.mb-pdf-bar select{min-height:36px;border:1px solid #d5d5da;border-radius:8px;padding:5px 10px;color:inherit;background:white;font:inherit;cursor:pointer}
+      .mb-pdf-bar button:hover,.mb-pdf-bar select:hover{background:var(--surface-soft,#f7f7f8)}
+      .mb-pdf-bar :is(button,select):focus-visible{outline:2px solid var(--accent,#303238);outline-offset:2px}
       @media (max-width:760px){.mb-pdf-bar{gap:6px;padding:8px}.mb-pdf-bar :is(button,select){min-height:44px;font-size:16px}}
       .mb-pdf-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 0}
-      .mb-pdf-sheet{margin:0 auto 14px;overflow:hidden;background:white;box-shadow:0 1px 6px #13202f20}
+      .mb-pdf-sheet{margin:0 auto 14px;overflow:hidden;background:white;box-shadow:0 1px 6px #16171a20}
       .mb-pdf-sheet .ringside-pdf-page{transform-origin:top left}
       .mb-pdf-alert{flex-shrink:0;padding:8px 16px;background:#fff5e3;color:#774915;max-height:15vh;overflow:auto;font:13px/1.5 ${FONT}}
     `;
