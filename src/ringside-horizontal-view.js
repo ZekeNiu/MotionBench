@@ -147,7 +147,7 @@
       const codProject=(model.catalog?.definitions||model.displayRecord?.definitions||[]).some(d=>d.testId===project.id&&d.calculation?.kind==="cod-deficit");
       const content=!model.participants.length&&charts&&!codProject?`<div class="detail-pair" data-pdf-pair><div class="chart-wrap">${charts}</div><div class="detail-data">${tables}</div></div>`:`${charts?`<div class="horizontal-figures">${charts}</div>`:""}${tables}`;
       const heading=category==="performance"?root.RingsideResultDisplay?.abilityHeading(project,list[index-1],model.catalog||model.displayRecord)||"":"";
-      return `${heading}<article class="test-block horizontal-test" id="horizontal-${E(reference.id)}-${E(project.id)}"><div class="test-title"><h4>${E(project.name)}</h4></div>${content}${rawTrials(project,model.participants,periods,views)}</article>`;
+      return `${heading}<article class="test-block horizontal-test" id="horizontal-${E(reference.id)}-${E(project.id)}">${root.RingsideResultDisplay.projectTitle(project, model, !print)}${content}${rawTrials(project,model.participants,periods,views)}</article>`;
     }).join("");
     const screen=section("screen"),performance=section("performance"),capability=(reference.capability?.cards||[]).filter(card=>card.metrics?.length).map(card=>`<article class="test-block"><div class="test-title"><h4>${E(card.title)}</h4></div>${table(card.metrics,model.participants,participantOptions)}</article>`).join("")+section("capability");
     return `${screen?`<details class="details-group" id="horizontal-screen-${E(reference.id)}" open><summary>损伤风险筛查</summary><div class="quality-group">${screen}</div></details>`:""}${performance?`<details class="details-group" id="horizontal-performance-${E(reference.id)}" open><summary>运动表现测试</summary><div class="quality-group">${performance}</div></details>`:""}${capability?`<details class="details-group" id="horizontal-capability-${E(reference.id)}" open><summary>能力结构分析</summary><div class="quality-group">${capability}</div></details>`:""}`;
@@ -233,7 +233,7 @@
   function preparePrint(container,model,views={}){
     // The clone already contains the frozen screen state. Rebuilding it here
     // would change the active group, chart choices and disclosure state.
-    container.querySelectorAll("details:not([open])").forEach(node=>node.remove());
+    container.querySelectorAll("details:not([open]),details.test-context").forEach(node=>node.remove());
     container.querySelector("#directionMetrics")?.remove();container.querySelector("#radarLegend")?.closest(".card-foot")?.remove();
     if(model.participants?.length){container.querySelectorAll(".screen-layout").forEach(node=>node.classList.add("longitudinal-screen-layout"));container.querySelectorAll(".body-art").forEach(node=>node.classList.add("longitudinal-risk-chart"));}container.querySelectorAll(".horizontal-reference-heading").forEach(node=>node.classList.add("longitudinal-table-caption"));
     container.querySelectorAll(".no-print").forEach(node=>node.remove());layout(container,{print:true});

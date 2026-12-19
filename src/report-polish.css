@@ -59,7 +59,17 @@
     --section-gap:28px;
   }
   #reportView .radar svg { max-height:320px; }
-  #reportView .hero { border-bottom:0; padding-bottom:0; }
+  #reportView .hero { align-items:center; margin-bottom:24px; padding-bottom:22px; border-bottom:1px solid var(--line); }
+  #reportView .hero .record-context {
+    font-size:14px; line-height:var(--leading-table); color:var(--muted);
+    margin:6px 0 0; padding:0; border:0; overflow-wrap:anywhere;
+  }
+  #reportView .record-context:empty { display:none; }
+  #reportView .summary-grid .card-head { padding-bottom:12px; }
+  #reportView .summary-grid .card-head h3 { font-size:18px; font-weight:600; }
+  #reportView .summary-grid .aux-judgment { text-wrap:balance; }
+  #reportView .summary-grid .aux-metric { display:flex; flex-direction:column; }
+  #reportView .summary-grid .aux-data { margin-top:auto; padding-top:5px; }
   #reportView .hero-status { padding-top:0; }
   #reportView .section-heading { margin-bottom:18px; }
   #reportView .details-group { margin-block:20px; }
@@ -208,6 +218,7 @@
   #reportView #reportTitle { font-size: 23px; }
   #reportView .section-heading { flex-wrap: wrap; align-items: center; gap: 12px; }
   #reportView .section-title { flex-shrink: 0; }
+  #reportView .hero { align-items:flex-start; margin-bottom:18px; padding-bottom:16px; }
   #reportView .card-head { flex-wrap: wrap; gap: 8px; }
   #reportView .card-head .pill { white-space: normal; overflow-wrap: anywhere; }
   #reportView .details-group > summary { font-size: 16px; gap: 10px; }

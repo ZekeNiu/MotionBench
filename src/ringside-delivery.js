@@ -16,7 +16,7 @@
     });
   }
 
-  function render(item, host) {
+  function render(item, host, {showIntroductions = false} = {}) {
     const {doc, kind, text} = item, model = doc.snapshot;
     const view = template.cloneNode(true), find = id => view.querySelector("#" + id);
     root.RingsideReportAppearance.apply(view);
@@ -29,7 +29,7 @@
     if (kind === "team") {
       snapshot = {team:true, teamModel:model, teamViews:doc.views, teamTitle:titleOf(doc), narrative:doc.narrative};
       snapshot.reportTitle = snapshot.teamTitle;
-      const out = root.RingsideTeamView.render(model, {views:doc.views, print:true});
+      const out = root.RingsideTeamView.render(model, {views:doc.views, print:true, showIntroductions});
       view.dataset.team = "true";
       view.dataset.reportKind = "team";
       for (const [id,key] of Object.entries({microCards:"summary",bodyChart:"body",screenItems:"screenItems",
@@ -63,14 +63,13 @@
     find("narrativeView").innerHTML = parts.interpretation;
     find("trainingView").innerHTML = parts.training;
     find("aggMode").value = snapshot.mode || model.mode;
-    view.querySelectorAll("details").forEach(d => d.open = true);
+    // Expand data in a detached copy, but keep optional introductions on demand.
+    view.querySelectorAll("details").forEach(d => d.open = !d.classList.contains("test-context"));
     return {snapshot,view};
   }
 
   function staticHTML(item, host) {
-    const {view, snapshot} = render(item, host);
-    // Keep reference notes accessible without opening every info disclosure.
-    view.querySelectorAll("details.test-context").forEach(d => d.open = false);
+    const {view, snapshot} = render(item, host, {showIntroductions:true});
     view.querySelectorAll(".no-print,script,form,textarea,select,button,input,[contenteditable],iframe,object,embed").forEach(el => el.remove());
     for (const node of view.querySelectorAll("*")) {
       for (const attr of [...node.attributes]) if (/^on/i.test(attr.name) || /^(?:srcdoc|formaction)$/i.test(attr.name)) node.removeAttribute(attr.name);
@@ -83,7 +82,25 @@
     // Only include the bundled stylesheet, never styles in an editor or draft.
     doc.head.append(document.head.querySelector("style").cloneNode(true));
     const style = doc.createElement("style");
-    style.textContent = "body{margin:0;display:block!important;overflow:auto!important}#reportView{display:block!important;margin:auto;max-width:1300px;width:100%;padding:20px;box-sizing:border-box}#reportView .table-wrap{overflow-x:auto} @media print{#reportView{padding:0}}";
+    style.textContent = `
+      body { margin:0; display:block!important; overflow:auto!important; }
+      #reportView { display:block!important; box-sizing:border-box; }
+      #reportView .table-wrap { overflow-x:auto; }
+      @media screen {
+        body { background:var(--bg); }
+        #reportView {
+          width:calc(100% - 2 * var(--workspace-gap)); max-width:1300px;
+          margin:var(--workspace-gap) auto; min-height:calc(100dvh - 2 * var(--workspace-gap));
+          padding:clamp(24px,2.5vw,36px); background:var(--surface);
+          border-radius:var(--workspace-radius); box-shadow:var(--shadow-workspace);
+        }
+      }
+      @media screen and (max-width:700px) {
+        #reportView { padding:16px; box-shadow:none; }
+      }
+      @media print {
+        #reportView { padding:0; margin:0; width:100%; max-width:none; border-radius:0; box-shadow:none; }
+      }`;
     doc.head.append(style);
     doc.body.append(view);
     return "<!doctype html>\n" + doc.documentElement.outerHTML;

@@ -36,18 +36,18 @@
       <div class="sidebar-directory">
         <nav id="globalNav" class="global-nav" aria-label="功能导航">
           <span class="nav-label">日常使用</span>
-          <button data-workspace-nav="entry" onclick="App.startDataEntry()">数据录入</button>
-          <button data-workspace-nav="records" onclick="App.openManagement('records')">测试记录</button>
-          <button data-workspace-nav="reports" onclick="App.openReportWorkflow()">测试报告</button>
+          <button data-workspace-nav="entry" onclick="App.startDataEntry()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M4 10h5M4 15h4M12 20l-4 1 1-4L18.5 7.5a2.12 2.12 0 0 1 3 3L12 20ZM16.5 9.5l3 3"/></svg>数据录入</button>
+          <button data-workspace-nav="records" onclick="App.openManagement('records')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h-3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3 M9 2h6v4H9z M8 11h8M8 16h6"/></svg>测试记录</button>
+          <button data-workspace-nav="reports" onclick="App.openReportWorkflow()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 16v-4m4 4V7m4 9v-6"/></svg>测试报告</button>
           <span class="nav-label">人员管理</span>
-          <button data-workspace-nav="teams" onclick="App.openManagement('teams')">队伍管理</button>
-          <button data-workspace-nav="athletes" onclick="App.openManagement('athletes')">运动员管理</button>
-          <button data-workspace-nav="sports" onclick="App.openClassifications('sports')">专项分类</button>
-          <button data-workspace-nav="ageBands" onclick="App.openClassifications('ageBands')">年龄分组</button>
+          <button data-workspace-nav="teams" onclick="App.openManagement('teams')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M13 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM16 4a3.5 3.5 0 0 1 0 7m1 3a5 5 0 0 1 4 5v1"/></svg>队伍管理</button>
+          <button data-workspace-nav="athletes" onclick="App.openManagement('athletes')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4.5 20a7.5 6 0 0 1 15 0"/></svg>运动员管理</button>
+          <button data-workspace-nav="sports" onclick="App.openClassifications('sports')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7.5L21 13.5 13.5 21 4 11.5z M9 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>专项分类</button>
+          <button data-workspace-nav="ageBands" onclick="App.openClassifications('ageBands')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm-2 5h18M8 3v4m8-4v4M7 15h2m3 0h4"/></svg>年龄分组</button>
           <span class="nav-label">测试配置</span>
-          <button data-workspace-nav="plans" onclick="App.openManagement('plans')">测试方案</button>
-          <button data-workspace-nav="metrics" onclick="App.openManagement('metrics')">项目与指标库</button>
-          <button data-workspace-nav="profiles" onclick="App.openManagement('profiles')">评价方案</button>
+          <button data-workspace-nav="plans" onclick="App.openManagement('plans')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h14v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12M4 17h16M9 10h6"/></svg>测试方案</button>
+          <button data-workspace-nav="metrics" onclick="App.openManagement('metrics')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4h6.5v6H3.5zM14 4h6.5v6H14zM3.5 14h6.5v6H3.5zM14 14h6.5v6H14z"/></svg>项目与指标库</button>
+          <button data-workspace-nav="profiles" onclick="App.openManagement('profiles')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6"/></svg>评价方案</button>
         </nav>
       </div>
       <div class="sidebar-bottom">
@@ -73,7 +73,7 @@
               aria-controls="sidebar"
               aria-expanded="true"
             >
-              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><path d="M9 4v16"/></svg>
             </button>
             <button class="top-brand" onclick="App.showReport()" aria-label="MotionBench，返回报告首页" title="返回报告首页">
               <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 28V13l9 12 7-17 8 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -82,7 +82,7 @@
           </div>
           <div class="workspace-context">
             <span id="workspaceLabel" class="sr-only">测试报告</span>
-            <span id="recordContext" class="record-context"></span>
+            <span id="setupContext" class="record-context" hidden></span>
             <div id="entrySteps" class="workflow-steps" role="group" aria-label="录入步骤" hidden></div>
             <div class="toolbar">
               <button id="projectToggle" type="button" class="btn" popovertarget="entryNav" aria-label="本次项目" hidden>
@@ -152,6 +152,7 @@
         <div class="hero">
           <div>
             <h1 id="reportTitle">损伤风险筛查与运动表现测试报告</h1>
+            <p id="recordContext" class="record-context no-print"></p>
             <p id="migrationReviewNotice" class="notice" hidden></p>
           </div>
           <div class="hero-status no-print">
@@ -185,7 +186,6 @@
               <div class="card-head">
                 <div>
                   <h3>损伤风险筛查</h3>
-                  <p>动作质量 · 双侧差异 · 关节平衡</p>
                 </div>
                 <span id="screenPill" class="pill">待录入</span>
               </div>
@@ -205,7 +205,6 @@
               <div class="card-head">
                 <div>
                   <h3>运动表现概览</h3>
-                  <p>按评价方案给分，满分 100 分</p>
                 </div>
                 <span id="referenceLabel" class="pill">待评价</span>
               </div>

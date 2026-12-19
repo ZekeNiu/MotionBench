@@ -65,6 +65,51 @@ test("empty historical screen categories match their defaults while custom choic
     merge(local, incoming); assert.deepEqual(copy(local.conflicts.map(c => c.testId)), [id]);
   }
 });
+test("project descriptions resolve at display time without changing historical measurements", () => {
+  const T=ctx.RingsideTests, catalog=M.normalizeCatalog(), before=copy(catalog);
+  const source=M.recordFromCatalog(catalog, {}, {cmj:true});
+  for (const test of T.builtins) {
+    assert.ok(T.projectDescription(source, test.id).length>0, test.id);
+    assert.equal(catalog.tests.find(t => t.id===test.id).description,undefined);
+  }
+  assert.equal(T.projectDescription({ customTests:[{id:"dj",name:"Custom"}] }, "dj",catalog),"");
+  const previous=T.projectDescription(source,"cmj"), custom="Line 1\nSecond <line>";
+  const current=catalog.tests.find(t=>t.id==="cmj");
+  current.description="  Line 1\r\nSecond <line>  ";
+  const record=M.recordFromCatalog(catalog, {}, {cmj:true});
+  assert.equal(T.projectDescription(source,"cmj"),previous);
+  assert.equal(T.projectDescription(source,"cmj",catalog),custom);
+  assert.equal(T.projectDescription(M.normalizeRecord(copy(record)),"cmj"),custom);
+  assert.equal(T.projectDescription(record,"cmj",before),custom);
+  assert.equal(source.projectSnapshots.find(t=>t.id==="cmj").description,undefined);
+  const baseline=copy(record);
+  delete baseline.projectSnapshots.find(t=>t.id==="cmj").description;
+  assert.equal(M.fingerprint(record), M.fingerprint(baseline));
+  assert.deepEqual(copy(T.describe(record)),copy(T.describe(baseline)));
+  current.description="";
+  assert.equal(T.projectDescription(record,"cmj",catalog),"");
+  assert.equal(T.projectDescription(M.normalizeCatalog(catalog),"cmj"),"");
+  assert.equal(T.projectDescription(record,"cmj"),custom);
+  current.description={invalid:true};
+  assert.throws(()=>M.validateCatalog(catalog),/项目介绍/);
+  current.description="a".repeat(T.projectDescriptionLimit+1);
+  assert.throws(()=>M.normalizeCatalog(catalog),/项目介绍/);
+});
+test("catalog merge honors explicit local descriptions and never creates measurement conflicts for copy changes", () => {
+  const local=M.normalizeCatalog(), incoming=M.normalizeCatalog();
+  const project=(c,id)=>c.tests.find(t=>t.id===id);
+  project(local,"cmj").description="local";
+  project(local,"iso").description="";
+  for(const id of ["cmj","iso","fms"])project(incoming,id).description="incoming";
+  const before=copy(incoming);
+  merge(local,incoming);
+  assert.equal(local.conflicts.length,0);
+  assert.deepEqual(copy(incoming),before);
+  assert.equal(project(local,"cmj").description,"local");
+  assert.equal(project(local,"iso").description,"");
+  assert.equal(project(local,"fms").description,"incoming");
+});
+
 const S = ctx.RingsideStore, E = ctx.RingsideEvaluation;
 const buildVersion = JSON.parse(fs.readFileSync(path.join(__dirname, "../package.json"), "utf8")).version;
 
@@ -105,7 +150,10 @@ async function libraryBackup(lib) {
 }
 async function backupTests() {
   ctx.RingsideBuild = Object.freeze({version:buildVersion});
-  const lib = syntheticLibrary(), before = copy(lib), record = copy(lib.athletes[0].records[0]);
+  const lib = syntheticLibrary();
+  lib.catalog.tests.find(t=>t.id==="cmj").description="Custom explanation\n第二行";
+  lib.catalog.tests.find(t=>t.id==="fms").description="";
+  const before = copy(lib), record = copy(lib.athletes[0].records[0]);
   const repo = memoryRepository(); await repo.importRows(S.fileRows(await libraryBackup(lib)));
   const rows = await decodedRows(await repo.backupBlob());
   const config = rows.find(row=>row.type==="config").value;

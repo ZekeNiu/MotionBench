@@ -29,7 +29,7 @@
   --primary: var(--accent);
   --primary-soft: var(--accent-soft);
   --line: #e7e7ea;
-  --bg: #f5f5f7;
+  --bg: #eeeff2;
   --surface: #fff;
   --surface-soft: #f7f7f8;
   --field-bg: #f4f4f6;
@@ -47,7 +47,8 @@
   --radius-panel: var(--radius);
   --radius-control: 8px;
   --shadow: 0 4px 18px #14151b08, 0 1px 3px #14151b06;
-  --shadow-panel: var(--shadow);
+  --shadow-panel: 0 1px 3px #191b2308, 0 5px 16px #191b2309;
+  --shadow-workspace: 0 0 0 1px #2020300b, 0 2px 6px #1e203006, 0 7px 22px #1e203005;
   --shadow-action: inset 0 1px #ffffffb3, 0 1px 2px #14151b12, 0 2px 5px #14151b05;
   --shadow-menu: 0 10px 36px #14151b1a, 0 2px 6px #14151b0b;
   --leading-control: 1.4;
@@ -3353,9 +3354,14 @@ body.sidebar-collapsed .workspace {
 .test-title { margin:0 0 16px; }
 .test-title h4,.capability-card-summary > h4 { margin:0; font-size:16px; font-weight:600; line-height:var(--leading-table,1.5); color:var(--ink); }
 .test-title p { margin:4px 0 0; font-size:13px; line-height:var(--leading-body,1.6); overflow-wrap:anywhere; }
-.report-view .test-title:has(> .test-context) { display:block; }
-.report-view .test-title:has(> .test-context) > h4 { display:inline; vertical-align:middle; }
+#reportView .test-title:has(> .test-context) { column-gap:0; }
+.report-view .test-title:has(> .test-context) > h4 { max-width:calc(100% - 50px); }
 .test-context { display:contents; }
+/* Keep a live score or measurement target beside the test name when the
+   introduction expands. Only its body occupies the next line. */
+.test-context::details-content { order:3; flex:1 0 100%; min-width:0; }
+.test-context:not([open])::details-content { display:none; }
+#reportView .test-context + .test-notice { margin-inline-start:5px; }
 .test-context > summary {
   display:inline-flex; align-items:center; justify-content:center; vertical-align:middle;
   width:30px; height:30px; margin-block:-3px; margin-left:5px; border-radius:50%;
@@ -3366,7 +3372,32 @@ body.sidebar-collapsed .workspace {
   background:var(--accent-soft); color:var(--ink);
 }
 .test-context > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.test-context > p { padding-top:8px; }
+.report-view .test-introduction {
+  order:3; flex:1 0 100%; min-width:0;
+  padding:14px 16px; margin:6px 0 4px; border-radius:10px;
+  background:var(--surface-soft); color:var(--ink);
+  font-size:14px; line-height:var(--leading-body,1.6); overflow-wrap:anywhere;
+}
+#reportView .test-context .test-introduction p,
+.report-view .test-introduction :is(dl,dt,dd) {
+  margin:0; font:inherit; color:inherit;
+}
+.report-view .test-introduction :is(dd,p) { white-space:pre-wrap; }
+.report-view .test-introduction dl > div {
+  display:grid; grid-template-columns:minmax(100px,24%) 1fr; gap:16px;
+}
+.report-view .test-introduction dl > div + div {
+  margin-top:10px; padding-top:10px; border-top:1px solid var(--line);
+}
+.report-view .test-introduction dl dt { font-weight:600; }
+.report-view .test-observation {
+  margin:12px 0 0; color:var(--muted); font-size:14px; line-height:var(--leading-body,1.6);
+  white-space:pre-wrap; overflow-wrap:anywhere;
+}
+.report-view .test-observation > span { margin-right:12px; color:var(--ink); font-weight:500; }
+@media screen and (max-width:600px) {
+  .report-view .test-introduction dl > div { grid-template-columns:1fr; gap:3px; }
+}
 .report-view .raw-action + .raw-action { margin-top:20px; }
 .report-view .raw-action .raw-action-title {
   font-size:15px; line-height:var(--leading-control,1.4); font-weight:600;
@@ -3394,8 +3425,7 @@ body.sidebar-collapsed .workspace {
   .test-context > summary { width:44px; height:44px; margin-block:0; }
 }
 @media print {
-  .test-context > summary { display:none; }
-  .test-context::details-content { display:block; content-visibility:visible; }
+  .report-view details.test-context { display:none!important; }
 }
 .capability-direction-card,.capability-analysis-region .fvp-analysis-card {
   padding:20px; border:1px solid var(--line); border-radius:12px; background:var(--surface);
@@ -4665,7 +4695,27 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   :where(.workspace-view,.modal) input:is([type=checkbox],[type=radio]):focus:not(:focus-visible) { outline:none; }
   .workflow-step:focus-visible { border-radius:var(--radius-control); }
   .workspace-view h1:focus { outline:none; }
-  .workspace { transition:none; }
+  /* Use the document scroller for every screen, including long reports.
+     There is only one outer white surface and one inset around it. */
+  :root { --workspace-gap:14px; --workspace-radius:22px; }
+  body:has(> #workspace) { padding-block:var(--workspace-gap); }
+  #workspace {
+    margin-right:var(--workspace-gap); min-height:calc(100dvh - 2 * var(--workspace-gap));
+    background:var(--surface); border-radius:var(--workspace-radius);
+    box-shadow:var(--shadow-workspace); display:flow-root; transition:none;
+  }
+  body.sidebar-collapsed:not(.project-mode) #workspace { margin-left:var(--workspace-gap); }
+  #workspace .workspace-view > :is(.form-card,#managementContent),
+  #workspace .creation-page, #workspace .report-step-content {
+    border:0; box-shadow:none; border-radius:0;
+  }
+  #workspace .workspace-view > :is(.form-card,#managementContent) { padding:0; }
+  #workspace .report-step-content { padding-inline:0; }
+  #workspace :is(#reportSetupView,#settingsView) { box-shadow:var(--shadow-panel); }
+  #workspace .workspace-view .card { box-shadow:var(--shadow-panel); }
+  #workspace .profile-editor-header { background:var(--surface); }
+  .global-nav button .ui-icon { color:var(--muted); width:18px; height:18px; flex:0 0 18px; stroke-width:1.65; }
+  .global-nav button.active .ui-icon { color:var(--ink); stroke-width:1.9; }
   /* The header reserves space for the compact controls. Empty space stays
      transparent and passes clicks through to the page below it. */
   .workspace .topbar {
@@ -4725,15 +4775,16 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   .sidebar { border-right:0; transition:transform 160ms ease-out; }
   .sidebar .brand { padding:12px 16px; min-height:var(--topbar-height); }
   .sidebar .brand .sidebar-close { width:36px; height:40px; }
-  .sidebar .sidebar-directory { padding:14px 12px 6px; }
-  .sidebar .global-nav { padding:0; gap:2px; }
+  .sidebar .sidebar-directory { padding:12px 14px 6px; }
+  .sidebar .global-nav { padding:0; gap:3px; }
   .global-nav .nav-label, .global-nav .nav-label:first-child {
     color:var(--muted); font-size:13px; font-weight:500; letter-spacing:0;
-    margin:10px 8px 2px; padding:14px 6px 6px; border-color:var(--line);
+    margin:10px 11px 2px; padding:16px 0 6px; border-color:#dfe0e4;
   }
   .global-nav .nav-label:first-child { padding-top:0; }
   .global-nav button, .sidebar-action { color:var(--ink); font-size:15px; line-height:var(--leading-control); min-height:40px; padding:7px 14px; border-radius:8px; }
-  .sidebar .sidebar-bottom { padding:10px 12px 14px; }
+  .global-nav button { display:flex; align-items:center; gap:12px; min-height:42px; padding-inline:13px; border-radius:10px; }
+  .sidebar .sidebar-bottom { padding:12px 14px 14px; }
   .sidebar-bottom .sidebar-action { font-size:14px; gap:10px; }
   .sidebar-bottom p { display:none; }
   .global-nav button:hover,.sidebar-action:hover,#entryNav button:hover { background:var(--accent-soft); }
@@ -4816,7 +4867,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   #entryNav .entry-status-pill.amber { color:var(--amber); }
   #entryView>.form-card {
     padding:var(--sheet-padding) var(--sheet-padding) 0; display:flex; flex-direction:column;
-    min-height:calc(100dvh - var(--topbar-height) - 38px);
+    min-height:calc(100dvh - var(--topbar-height) - 2 * var(--workspace-gap) - 20px);
   }
   .entry-heading,.entry-person { display:flex; align-items:center; justify-content:space-between; gap:8px 18px; flex-wrap:wrap; }
   .entry-heading { margin-bottom:12px; }
@@ -4881,16 +4932,20 @@ body:has(#batchDialog[open]) { overflow: hidden; }
 }
 @media screen and (min-width:1101px) {
   body:not(.project-mode) #sidebar { top:var(--topbar-height); }
+  body:is(:not(.sidebar-collapsed),.project-mode) .workspace-home #sidebarToggle {
+    min-width:34px; width:34px; padding:6px;
+  }
   body:not(.project-mode) #sidebar .brand { display:none; }
   /* Keep the home and navigation controls in the rail while it is visible.
      Only the controls for the current task float above the work surface. */
   body:is(:not(.sidebar-collapsed),.project-mode) .workspace-tools { display:contents; }
   body:is(:not(.sidebar-collapsed),.project-mode) .workspace-home {
-    position:fixed; top:9px; left:12px; width:calc(var(--sidebar) - 24px);
+    position:fixed; top:12px; left:16px; width:calc(var(--sidebar) - 28px);
+    justify-content:space-between; flex-direction:row-reverse;
     min-height:48px; z-index:28; pointer-events:auto;
   }
   body:is(:not(.sidebar-collapsed),.project-mode) .workspace .topbar {
-    justify-content:flex-end; padding-inline:10px 24px; max-width:1460px; margin-inline:auto;
+    justify-content:flex-end; padding-inline:var(--sheet-padding); max-width:1460px; margin-inline:auto;
   }
   body:is(:not(.sidebar-collapsed),.project-mode) .topbar .workspace-context {
     background:var(--tool-surface); backdrop-filter:var(--tool-filter); box-shadow:var(--tool-shadow);
@@ -4898,16 +4953,18 @@ body:has(#batchDialog[open]) { overflow: hidden; }
     min-width:0; max-width:100%; pointer-events:auto;
   }
   body:not(.sidebar-collapsed) .workspace .topbar:has(#workspaceBack[hidden]) {
-    justify-content:flex-start; max-width:1240px; margin-bottom:-12px; padding:20px 32px 0;
+    justify-content:flex-start; max-width:1264px;
+  }
+  body:not(.sidebar-collapsed) .workspace:has(#reportView:not([hidden])) .topbar {
+    min-height:0; padding:0;
+  }
+  body:not(.sidebar-collapsed) .workspace:has(#reportView:not([hidden])) .workspace-context {
+    display:none;
   }
   body:not(.sidebar-collapsed) .topbar:has(#workspaceBack[hidden]) .workspace-context {
     background:none; backdrop-filter:none; box-shadow:none; border:0; padding:0;
   }
   body:not(.sidebar-collapsed) .topbar .record-context { padding:0; border:0; }
-  body:not(.sidebar-collapsed) .topbar:has(#workspaceBack[hidden]) .workspace-home {
-    background:var(--tool-surface); backdrop-filter:var(--tool-filter); box-shadow:var(--tool-shadow);
-    border:1px solid var(--line); border-radius:14px; padding-inline:3px;
-  }
   body.project-mode .workspace .topbar { justify-content:center; }
   body:not(.sidebar-collapsed) .workspace:has(#reportSetupView:not([hidden])) .topbar {
     max-width:1248px; padding-inline:24px; position:static;
@@ -4917,9 +4974,16 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   body.project-mode.sidebar-open .sidebar { transform:none; }
   #entryNav { display:flex; }
   .workspace-view.wrap { padding-top:14px; }
-  .workspace-view:is(#managementView,#entryView) { padding-left:10px; padding-bottom:24px; }
+  .workspace-view:is(#managementView,#entryView) { padding-inline:var(--sheet-padding); }
+  .workspace-view#entryView { padding-top:20px; padding-bottom:0; }
+  #workspace .report-view { max-width:1264px; }
+  body:not(.sidebar-collapsed) #workspace .report-view {
+    padding:30px clamp(26px,2.5vw,38px) 36px;
+  }
 }
 @media screen and (max-width:1100px) {
+  :root { --workspace-gap:10px; --workspace-radius:18px; }
+  #workspace { margin-left:var(--workspace-gap); }
   #entryNav:not(:popover-open) { display:none; }
   #entryNav:popover-open {
     display:flex; inset:calc(var(--topbar-height) + 4px) auto auto 12px;
@@ -4953,7 +5017,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   .workflow-step::before { display:none; }
 }
 @media screen and (max-width:700px) {
-  :root { --sheet-padding:16px; --ui-font-page:22px; --ui-font-section:18px; }
+  :root { --workspace-gap:0px; --workspace-radius:0; --sheet-padding:16px; --ui-font-page:22px; --ui-font-section:18px; }
   .workspace .topbar { padding:6px 8px 2px; }
   .workspace-tools { padding:2px 3px; gap:4px; }
   .topbar .workspace-context,.workspace-home,.topbar .toolbar { gap:2px; }
@@ -4962,8 +5026,9 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   .topbar .record-context { max-width:none; padding-inline:10px; }
   .top-brand { min-width:44px; justify-content:center; }
   .top-brand,.sidebar .global-nav button,.sidebar-action,#entryNav button { min-height:44px; }
-  .workspace-view.wrap { padding:12px 8px; }
-  .workspace-view:is(#settingsView,#reportSetupView) { margin:12px auto; width:calc(100% - 16px); }
+  .workspace-view.wrap { padding:14px 16px; }
+  .workspace-view:is(#settingsView,#reportSetupView) { margin:0 auto; width:100%; }
+  #workspace :is(#settingsView,#reportSetupView) { border:0; box-shadow:none; border-radius:0; }
   .workflow-steps,#entrySteps { gap:4px; align-items:start; }
   .workflow-step,#entrySteps .workflow-step { flex:1; flex-direction:column; gap:3px; min-height:48px; font-size:13px; }
   .workflow-step b,#entrySteps .workflow-step b { width:23px; height:23px; font-size:13px; }
@@ -5815,7 +5880,17 @@ body:has(#batchDialog[open]) { overflow: hidden; }
     --section-gap:28px;
   }
   #reportView .radar svg { max-height:320px; }
-  #reportView .hero { border-bottom:0; padding-bottom:0; }
+  #reportView .hero { align-items:center; margin-bottom:24px; padding-bottom:22px; border-bottom:1px solid var(--line); }
+  #reportView .hero .record-context {
+    font-size:14px; line-height:var(--leading-table); color:var(--muted);
+    margin:6px 0 0; padding:0; border:0; overflow-wrap:anywhere;
+  }
+  #reportView .record-context:empty { display:none; }
+  #reportView .summary-grid .card-head { padding-bottom:12px; }
+  #reportView .summary-grid .card-head h3 { font-size:18px; font-weight:600; }
+  #reportView .summary-grid .aux-judgment { text-wrap:balance; }
+  #reportView .summary-grid .aux-metric { display:flex; flex-direction:column; }
+  #reportView .summary-grid .aux-data { margin-top:auto; padding-top:5px; }
   #reportView .hero-status { padding-top:0; }
   #reportView .section-heading { margin-bottom:18px; }
   #reportView .details-group { margin-block:20px; }
@@ -5964,6 +6039,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
   #reportView #reportTitle { font-size: 23px; }
   #reportView .section-heading { flex-wrap: wrap; align-items: center; gap: 12px; }
   #reportView .section-title { flex-shrink: 0; }
+  #reportView .hero { align-items:flex-start; margin-bottom:18px; padding-bottom:16px; }
   #reportView .card-head { flex-wrap: wrap; gap: 8px; }
   #reportView .card-head .pill { white-space: normal; overflow-wrap: anywhere; }
   #reportView .details-group > summary { font-size: 16px; gap: 10px; }
@@ -6052,18 +6128,18 @@ body:has(#batchDialog[open]) { overflow: hidden; }
       <div class="sidebar-directory">
         <nav id="globalNav" class="global-nav" aria-label="功能导航">
           <span class="nav-label">日常使用</span>
-          <button data-workspace-nav="entry" onclick="App.startDataEntry()">数据录入</button>
-          <button data-workspace-nav="records" onclick="App.openManagement('records')">测试记录</button>
-          <button data-workspace-nav="reports" onclick="App.openReportWorkflow()">测试报告</button>
+          <button data-workspace-nav="entry" onclick="App.startDataEntry()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M4 10h5M4 15h4M12 20l-4 1 1-4L18.5 7.5a2.12 2.12 0 0 1 3 3L12 20ZM16.5 9.5l3 3"/></svg>数据录入</button>
+          <button data-workspace-nav="records" onclick="App.openManagement('records')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h-3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3 M9 2h6v4H9z M8 11h8M8 16h6"/></svg>测试记录</button>
+          <button data-workspace-nav="reports" onclick="App.openReportWorkflow()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 16v-4m4 4V7m4 9v-6"/></svg>测试报告</button>
           <span class="nav-label">人员管理</span>
-          <button data-workspace-nav="teams" onclick="App.openManagement('teams')">队伍管理</button>
-          <button data-workspace-nav="athletes" onclick="App.openManagement('athletes')">运动员管理</button>
-          <button data-workspace-nav="sports" onclick="App.openClassifications('sports')">专项分类</button>
-          <button data-workspace-nav="ageBands" onclick="App.openClassifications('ageBands')">年龄分组</button>
+          <button data-workspace-nav="teams" onclick="App.openManagement('teams')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M13 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM16 4a3.5 3.5 0 0 1 0 7m1 3a5 5 0 0 1 4 5v1"/></svg>队伍管理</button>
+          <button data-workspace-nav="athletes" onclick="App.openManagement('athletes')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4.5 20a7.5 6 0 0 1 15 0"/></svg>运动员管理</button>
+          <button data-workspace-nav="sports" onclick="App.openClassifications('sports')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7.5L21 13.5 13.5 21 4 11.5z M9 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>专项分类</button>
+          <button data-workspace-nav="ageBands" onclick="App.openClassifications('ageBands')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm-2 5h18M8 3v4m8-4v4M7 15h2m3 0h4"/></svg>年龄分组</button>
           <span class="nav-label">测试配置</span>
-          <button data-workspace-nav="plans" onclick="App.openManagement('plans')">测试方案</button>
-          <button data-workspace-nav="metrics" onclick="App.openManagement('metrics')">项目与指标库</button>
-          <button data-workspace-nav="profiles" onclick="App.openManagement('profiles')">评价方案</button>
+          <button data-workspace-nav="plans" onclick="App.openManagement('plans')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h14v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12M4 17h16M9 10h6"/></svg>测试方案</button>
+          <button data-workspace-nav="metrics" onclick="App.openManagement('metrics')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4h6.5v6H3.5zM14 4h6.5v6H14zM3.5 14h6.5v6H3.5zM14 14h6.5v6H14z"/></svg>项目与指标库</button>
+          <button data-workspace-nav="profiles" onclick="App.openManagement('profiles')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6"/></svg>评价方案</button>
         </nav>
       </div>
       <div class="sidebar-bottom">
@@ -6089,7 +6165,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
               aria-controls="sidebar"
               aria-expanded="true"
             >
-              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><path d="M9 4v16"/></svg>
             </button>
             <button class="top-brand" onclick="App.showReport()" aria-label="MotionBench，返回报告首页" title="返回报告首页">
               <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 28V13l9 12 7-17 8 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -6098,7 +6174,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
           </div>
           <div class="workspace-context">
             <span id="workspaceLabel" class="sr-only">测试报告</span>
-            <span id="recordContext" class="record-context"></span>
+            <span id="setupContext" class="record-context" hidden></span>
             <div id="entrySteps" class="workflow-steps" role="group" aria-label="录入步骤" hidden></div>
             <div class="toolbar">
               <button id="projectToggle" type="button" class="btn" popovertarget="entryNav" aria-label="本次项目" hidden>
@@ -6168,6 +6244,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
         <div class="hero">
           <div>
             <h1 id="reportTitle">损伤风险筛查与运动表现测试报告</h1>
+            <p id="recordContext" class="record-context no-print"></p>
             <p id="migrationReviewNotice" class="notice" hidden></p>
           </div>
           <div class="hero-status no-print">
@@ -6201,7 +6278,6 @@ body:has(#batchDialog[open]) { overflow: hidden; }
               <div class="card-head">
                 <div>
                   <h3>损伤风险筛查</h3>
-                  <p>动作质量 · 双侧差异 · 关节平衡</p>
                 </div>
                 <span id="screenPill" class="pill">待录入</span>
               </div>
@@ -6221,7 +6297,6 @@ body:has(#batchDialog[open]) { overflow: hidden; }
               <div class="card-head">
                 <div>
                   <h3>运动表现概览</h3>
-                  <p>按评价方案给分，满分 100 分</p>
                 </div>
                 <span id="referenceLabel" class="pill">待评价</span>
               </div>
@@ -6587,7 +6662,7 @@ body:has(#batchDialog[open]) { overflow: hidden; }
       null
     </script>
     <script>
-window.RingsideBuild=Object.freeze({"version": "2.32.0"});
+window.RingsideBuild=Object.freeze({"version": "2.33.0"});
 </script>
 <script>
 (function (root) {
@@ -9016,6 +9091,54 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   );
   const registry = new Map(builtins.map((test) => [test.id, test]));
   const reactiveIds = ["dj","hop","cmrj"];
+  // Keep explanatory copy outside the acquisition registry and report facts.
+  // Only explicit edits travel with the project; an empty edit hides the icon.
+  const projectDescriptions = new Map([
+    ["fms", "通过七个基本动作观察活动度、稳定性和动作控制，记录左右差异及动作中是否出现疼痛。"],
+    ["iso", "在固定姿势下向不同方向用力，测量各关节的等长力量，比较左右侧及不同动作方向的力量。"],
+    ["cmj", "反向纵跳。站立后快速下蹲并立即向上跳，观察下肢爆发力和起跳时的发力表现。"],
+    ["sj", "静蹲跳。从静止的半蹲姿势直接向上跳，观察下肢在没有预先下蹲动作时的发力表现。"],
+    ["fvp_sj", "比较不同负荷下的静蹲跳，估算起跳时力量、速度和功率之间的关系。"],
+    ["fvp_cmj", "比较不同负荷下的反向纵跳，估算起跳时力量、速度和功率之间的关系。"],
+    ["sprint_fvp", "根据冲刺各段的距离和用时，估算加速过程中水平推进力、速度和功率之间的关系。"],
+    ["dj", "从一定高度落下，着地后立即起跳。结合触地时间和反弹高度观察下肢快速反应能力。"],
+    ["hop", "连续完成多次反弹跳，结合跳跃高度和触地时间观察反复快速起跳的能力。"],
+    ["cmrj", "先完成一次反向纵跳，落地后立即反弹起跳，分别观察首跳和第二跳的表现。"],
+    ["imtp", "大腿中部等长拉。保持固定姿势，向上用力拉固定杠杆，观察最大拉力和快速发力能力。"],
+    ["landmine", "以单臂出拳动作推动地雷杠，比较左右侧在不同负荷下的峰值速度。"],
+    ["squat", "测量不同负荷下深蹲起身时的杠铃速度，观察下肢在负荷增加时的发力表现。"],
+    ["bench", "测量不同负荷下卧推时的杠铃速度，观察上肢在负荷增加时的推举表现。"],
+    ["deadlift", "测量不同负荷下硬拉时的杠铃速度，观察负荷与提拉速度之间的关系。"],
+    ["pushup", "记录 60 秒内完成的有效俯卧撑次数，观察上肢连续推撑的力量耐力。"],
+    ["mb", "用单臂模拟后手出拳投出药球，测量至首次落点的距离，比较两侧的投掷表现。"],
+    ["lactate", "逐级提高运动负荷，记录各级的血乳酸和心率，观察它们随运动强度的变化。"],
+    ["cpet", "心肺运动测试。运动中测量摄氧量、通气量和心率等指标，了解有氧运动能力及心肺反应。"],
+    ["ift", "在跑动和短暂恢复之间交替，逐级提高速度，以最后完整完成一级的速度反映间歇跑表现。"],
+    ["mas", "最大有氧速度，指达到最大摄氧量时的最低跑速。"],
+    ["mss", "最大冲刺速度，指全力冲刺过程中达到的最高跑速。"],
+  ]);
+  const projectDescriptionLimit = 600;
+  function normalizeProjectDescription(text) {
+    if (typeof text !== "string") throw Error("项目介绍须为纯文本");
+    const value = text.replace(/\r\n?/g, "\n").trim();
+    if (value.length > projectDescriptionLimit) throw Error("项目介绍最多 " + projectDescriptionLimit + " 个字符");
+    return value;
+  }
+  function savedProjectDescription(source, id) {
+    return (source.tests || source.projectSnapshots || []).find(test => test.id === id)?.description
+      ?? source.customTests?.find(test => test.id === id)?.description;
+  }
+  function projectDescription(source, id, catalogOverride) {
+    const record = source || {}, native = isNative(record, id);
+    const current = catalogOverride && isNative(catalogOverride, id) === native &&
+      !catalogOverride.conflicts?.some(c => c.testId === id && !c.resolved)
+      ? savedProjectDescription(catalogOverride, id) : undefined;
+    const value = current ?? savedProjectDescription(record, id);
+    // Report projections can also come from older, detached snapshots.
+    if (typeof value === "string" && value.length <= projectDescriptionLimit)
+      return normalizeProjectDescription(value);
+    return native ? projectDescriptions.get(id) || "" : "";
+  }
   function isNative(source, id) {
     return registry.has(id) && !(source.customTests || []).some((t) => t.id === id) &&
       !(source.tests || source.projectSnapshots || []).some((t) => t.id === id && t.legacyCustom === true);
@@ -9373,9 +9496,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function snapshots(source) {
     return describe(source).map(({ id, name, category, primaryAbility, primaryMetricId, selectionDirection }) => {
       const prior = !source.tests && source.projectSnapshots?.find(test => test.id === id);
+      const description = savedProjectDescription(source, id);
       // Display aliases must not rewrite measurement snapshots or catalog names.
       const rawFvpName=["fvp_sj","fvp_cmj","sprint_fvp"].includes(id)&&isNative(source,id)?(source.tests||source.projectSnapshots||builtins).find(test=>test.id===id)?.name:undefined;
       return { id, name: prior?.name ?? rawFvpName ?? name, category,
+        ...(description !== undefined ? { description: normalizeProjectDescription(description) } : {}),
         primaryAbility: prior?.primaryAbility ?? primaryAbility,
         selectionDirection: prior?.selectionDirection ?? selectionDirection,
         ...([...reactiveIds, "cpet", "fvp_sj", "fvp_cmj", "sprint_fvp"].includes(id) ? isNative(source,id) ? { measurementVersion: 1 } : { legacyCustom: true } : {}),
@@ -9431,6 +9556,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     builtins,
     isNative,
     displayName,
+    projectDescription,
+    projectDescriptionLimit,
+    normalizeProjectDescription,
     registry,
     extraDefinitions,
     isManualMetric,
@@ -13559,6 +13687,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const priorDirection = T.isNative(record,test.id) ? "higher" : primary?.direction || "higher";
       if (test.selectionDirection === priorDirection) delete result.selectionDirection;
       delete result.selectionNeedsReview;
+      delete result.description;
       return result;
     });
     const derivedEnabled = Object.fromEntries(Object.entries(record.derivedEnabled || {}).filter(([,enabled]) => enabled === false));
@@ -13789,7 +13918,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     };
   }
   function sameVariant(a, b) {
-    const comparable = value => measurementCompatibility({ test: value.test, definitions: value.definitions }, { protocolText: true });
+    const comparable = ({ test: { description, ...test }, definitions }) =>
+      measurementCompatibility({ test, definitions }, { protocolText: true });
     return canonicalJSON(comparable(a)) === canonicalJSON(comparable(b));
   }
   function mergeCatalog(input, record, source = record.recordId) {
@@ -14390,6 +14520,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         !["screen", "performance"].includes(test.category)
       )
         throw new Error("目录项目 ID 或类型无效");
+      if (test.description !== undefined) T.normalizeProjectDescription(test.description);
       testIds.add(test.id);
     });
     const validateDefinitions = (definitions, knownTests) =>
@@ -14609,6 +14740,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ))
     )
       throw new Error("项目快照结构无效");
+    for (const test of input.projectSnapshots || [])
+      if (test.description !== undefined) T.normalizeProjectDescription(test.description);
     if (input.definitions.length > 300 || (input.customTests || []).length > 60)
       throw new Error("定义数量超出限制");
     if (input.customTests !== undefined && !Array.isArray(input.customTests))
@@ -14624,6 +14757,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         !["screen", "performance"].includes(test.category)
       )
         throw new Error("自定义测试 ID 或类型无效");
+      if (test.description !== undefined) T.normalizeProjectDescription(test.description);
       customIds.add(test.id);
     });
     const ids = new Set();
@@ -16631,13 +16765,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       result.definitions=result.definitions.map(d=>({...d,name:root.RingsideTests.metricName(d),protocol:root.Def.viftProtocol(d.id,d.protocol)}));
       if(id==="ift"&&result.test.name==="30–15 IFT")result.test.name="30-15VIFT";
       if(["fms","iso"].includes(id)&&!result.test.primaryAbility)result.test.primaryAbility=id==="fms"?"动作筛查":"等长力量";
+      delete result.test.description;
       return M.measurementCompatibility(result, { protocolText: true });
     };
     const same=(a,b)=>E.canonical(comparable(a))===E.canonical(comparable(b));
     for(const t of incoming.tests){
       if(!local.tests.some(x=>x.id===t.id)){local.tests.push(clone(t));local.definitions.push(...clone(incoming.definitions.filter(d=>d.testId===t.id)));local.protocol[t.id]=incoming.protocol[t.id]||"";local.protocolIdentities||={};if(incoming.protocolIdentities?.[t.id])local.protocolIdentities[t.id]=clone(incoming.protocolIdentities[t.id]);continue;}
       const candidate=variant(incoming,t.id,"导入项目库"),current=variant(local,t.id,"本机项目库");
-      if(!same(current,candidate)){
+      if(same(current,candidate)){
+        // A local edit, including clearing the description, wins during merge.
+        if(current.test.description === undefined && t.description !== undefined)
+          local.tests.find(item => item.id === t.id).description = t.description;
+      } else {
         let conflict=local.conflicts.find(c=>c.testId===t.id&&!c.resolved);
         if(!conflict){conflict={id:t.id,testId:t.id,name:t.name,resolved:false,variants:[current]};local.conflicts.push(conflict);}
         if(!conflict.variants.some(v=>same(v,candidate)))conflict.variants.push(candidate);
@@ -20535,11 +20674,28 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const columns = widths.length === headers.length ? `<colgroup>${widths.map(width => `<col style="width:${width}%">`).join("")}</colgroup>` : "";
     return `<div class="table-wrap"><table${className ? ` class="${E(className)}"` : ""}>${columns}<thead><tr>${headers.map((h, col) => `<th scope="col"${classes[col]}>${E(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row, i) => `<tr${typeof keys[i] === "object" ? ` data-row-id="${E(keys[i].id)}" data-iso-region="${E(keys[i].region || "")}"` : keys[i] ? ` data-metric-id="${E(keys[i])}"` : ""}>${row.map((value, col) => `<td${classes[col]} data-label="${E(headers[col])}">${cell(value)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   };
-  function testTitle(title, context = "", { notice = "", patch = "", headingClass = "" } = {}) {
-    const info = context && context !== title
-      ? `<details class="test-context"><summary aria-label="${E(title)}的测试说明" title="测试说明"><svg class="ui-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v1" stroke-linecap="round"/></svg></summary><p${patch === "sprint-target-summary" ? ' class="sprint-target-summary"' : ""}${patch ? ` data-report-patch="${E(patch)}"` : ""}>${E(context)}</p></details>`
-      : "";
-    return `<div class="test-title${headingClass ? " " + headingClass : ""}"><h4>${E(title)}</h4>${info}${notice ? `<p class="test-notice">${E(notice)}</p>` : ""}</div>`;
+  // Resolve editorial copy only at render time. Do not add it to the
+  // measurement model, statistical inputs, or the assessment projection.
+  function projectIntroductions(record, tests) {
+    const catalog = global.App?.getDescriptionCatalog?.();
+    return tests.map(({ id, name }) => ({ id, name, description: T.projectDescription(record, id, catalog) }));
+  }
+  function testTitle(title, tests = [], { grouped = tests.length > 1, notice = "", patch = "", headingClass = "" } = {}) {
+    const entries = [];
+    for (const { name, description } of tests) {
+      const text = typeof description === "string" ? description.trim() : "";
+      if (text && !entries.some(entry => entry.name === name && entry.text === text))
+        entries.push({ name, text });
+    }
+    let info = "";
+    if (entries.length) {
+      const content = grouped
+        ? `<dl>${entries.map(entry => `<div><dt>${E(entry.name)}</dt><dd>${E(entry.text)}</dd></div>`).join("")}</dl>`
+        : `<p>${E(entries[0].text)}</p>`;
+      info = `<details class="test-context" data-pdf-ignore data-intro-ids="${E(tests.map(test => test.id).join(" "))}"><summary aria-label="${E(title)}的项目介绍" title="项目介绍"><svg class="ui-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v1" stroke-linecap="round"/></svg></summary><div class="test-introduction">${content}</div></details>`;
+    }
+    const status = notice ? `<p class="test-notice${patch === "sprint-target-summary" ? " sprint-target-summary" : ""}"${patch ? ` data-report-patch="${E(patch)}"` : ""}>${E(notice)}</p>` : "";
+    return `<div class="test-title${headingClass ? " " + headingClass : ""}"><h4>${E(title)}</h4>${info}${status}</div>`;
   }
   // The disclosure belongs to the rendered block. Each constituent action
   // keeps its own identity for comparison reports and the raw-data appendix.
@@ -20822,19 +20978,21 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         .join("");
       return (metrics.length ? metricTable(metrics, true) : "") + notes;
     };
-    function block(tests, title, meta, content, { includeRepeats = true, notice = "", fallbackRaw = false } = {}) {
+    function block(tests, title, meta, content, { supplementalOnly = false, notice = "", fallbackRaw = false } = {}) {
       const [first, ...rest] = tests;
       const remainder = tests.flatMap((t) =>
         t.metrics.filter((d) => !consumedMetrics.has(d.id)),
       );
       if (remainder.length) content += metricTable(remainder, true);
-      if (includeRepeats) {
+      const notes = new Set();
+      let raw = "";
+      if (!supplementalOnly) {
         const actions = tests.map(test => repeatAction(test) ||
           (fallbackRaw && { id: test.id, label: test.name, html: rawTable(test) }));
-        content += rawDisclosure(title, actions);
+        raw = rawDisclosure(title, actions);
         // One measurement already appears in the results. Keep any independent
         // acquisition note with the protocol instead of repeating the table.
-        const notes = new Set();
+        // Paired isometric groups share the same source row and its one note.
         tests.forEach((test, index) => {
           if (actions[index]) return;
           for (const group of s.repetitions || []) {
@@ -20848,9 +21006,18 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
             }
           }
         });
-        if (notes.size) meta = [meta, ...notes].filter(Boolean).join("；");
       }
-      return `<article class="test-block" id="detail-${E(first.id)}" data-test-ids="${E(tests.map((t) => t.id).join(" "))}">${rest.map((t) => `<span class="test-anchor" id="detail-${E(t.id)}"></span>`).join("")}${testTitle(title, meta, {notice})}${content}</article>`;
+      const condition = String(meta || "").trim();
+      if (condition && condition !== title)
+        content += `<p class="test-observation"><span>测试条件</span>${E(condition)}</p>`;
+      if (notes.size)
+        content += `<p class="test-observation"><span>测试备注</span>${[...notes].map(E).join("；")}</p>`;
+      const introductions = supplementalOnly ? [] : projectIntroductions(state, tests);
+      if (first.renderer === "speed") {
+        const order = report.speedReference.metrics.map(metric => metric.testId);
+        introductions.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      }
+      return `<article class="test-block" id="detail-${E(first.id)}" data-test-ids="${E(tests.map((t) => t.id).join(" "))}">${rest.map((t) => `<span class="test-anchor" id="detail-${E(t.id)}"></span>`).join("")}${testTitle(title, introductions, { notice, grouped: tests.length > 1 || first.renderer === "jumps" })}${content}${raw}</article>`;
     }
     const chart = (html, spec) => `<div class="chart-wrap${spec ? " adaptive-chart" : ""}${spec?.kind === "generic" ? " generic-charts" : ""}"${spec ? ` data-chart-kind="${E(spec.kind)}" data-chart-input="${E(JSON.stringify(spec.args))}"` : ""}>${html}</div>`;
     const pair = (figure, data, className = "", spec) =>
@@ -21195,7 +21362,8 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
           }
           return { ...metric, name };
         });
-        const meta = [measured?.modality === "treadmill" ? "跑台" : measured?.modality === "cycle" ? "功率车" : "", measured?.protocol, N(measured?.peak.rer) !== null ? "RER " + F(measured.peak.rer, 2) : ""].filter(Boolean).join(" · ");
+        const protocol = String(measured?.protocol || "").replace(/^CPET 实测；保留原报告阈值与摄氧量名称(?:[；;]\s*|$)/, "");
+        const meta = [measured?.modality === "treadmill" ? "跑台" : measured?.modality === "cycle" ? "功率车" : "", protocol, N(measured?.peak.rer) !== null ? "RER " + F(measured.peak.rer, 2) : ""].filter(Boolean).join(" · ");
         return block(tests, tests[0].name, meta, metricTable(metrics, true));
       },
       scalar: (tests) => {
@@ -21223,6 +21391,9 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       },
       imtp: (tests) => {
         const force = { ...r.forceTime, yAxis: state.views.imtp.yAxis };
+        const imtpProtocol = String(state.protocol.imtp || "")
+          .replace(/^(?:IMTP[；;：:]\s*)?姿势、固定方式、采样率与力起点待记录(?:[；;]\s*|$)/, "")
+          .replace(/^IMTP[；;：:]\s*/, "");
         const metrics = consume(tests[0].metrics);
         const resultRows = ["imtp_peak_force", "imtp_relative_force"]
           .map((id) => metrics.find((metric) => metric.id === id)).filter(Boolean);
@@ -21262,7 +21433,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         return block(
           tests,
           projectName("imtp", "IMTP"),
-          projectName("imtp", "IMTP") === "IMTP" ? state.protocol.imtp?.replace(/^IMTP[；;：:]\s*/, "") : state.protocol.imtp,
+          state.demo && imtpProtocol === "新增数据为模拟演示" ? "" : imtpProtocol,
           `<div class="chart-controls no-print"><label>纵轴 <select data-path="views.imtp.yAxis" aria-label="IMTP 纵轴"><option value="percent"${force.yAxis !== "force" ? " selected" : ""}>峰值百分比</option><option value="force"${force.yAxis === "force" ? " selected" : ""}>绝对力 N</option></select></label></div>` +
           pair(V.forceTime(force), data, "imtp-detail", { kind: "forceTime", args: [force] }) + notes,
         );
@@ -21413,7 +21584,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         for (const test of lvpTests) {
           const extras = supplemental([test]);
           performance += extras
-            ? block([test], test.name, "", extras, {includeRepeats:false})
+            ? block([test], test.name, "", extras, {supplementalOnly:true})
             : `<span class="test-anchor" id="detail-${E(test.id)}" data-test-ids="${E(test.id)}"></span>`;
         }
         performance += "</div>";
@@ -21466,8 +21637,9 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const seriesGroups = (series) => s.repetitions.filter((g) => g.testId === series.testId && (!g.side || series.id === g.testId + g.side));
       // The two Landmine series share one acquisition table. Keep the order of
       // actions in the chart, regardless of which series are currently checked.
-      const rawActions = [...new Set(all.map(series => series.testId))]
-        .map(id => report.projects.find(test => test.id === id)).filter(Boolean).map(repeatAction);
+      const actions = [...new Set(all.map(series => series.testId))]
+        .map(id => report.projects.find(test => test.id === id)).filter(Boolean);
+      const rawActions = actions.map(repeatAction);
       const repeated = all.some((series) => hasStatistics(seriesGroups(series).flatMap((g) => g.statistics)));
       const loadCells = (series) => [0, 1].map((col) => seriesGroups(series).filter((g) => g.statistics[0]?.n >= 3).map((g) =>
         `<div class="stat-load">${statisticCells(g.statistics[0], F(g.load, 0) + " kg")[col]}</div>`).join("") || "—");
@@ -21503,7 +21675,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
             z.extrapolated ? "含外推" : "实测范围",
           ]),
         );
-      return `<article class="lvp-card" id="lvp-${limb}"><div class="test-title"><h4>${upper ? "上肢" : "下肢"} LVP</h4></div><div class="lvp-controls no-print">${menu}${check("views." + key + ".showPoints", opts.showPoints, "实测点")}${check("views." + key + ".showBand", opts.showBand, "95%置信带")}${check("views." + key + ".showEstimate", opts.showEstimate, "估计点")}</div><div class="detail-pair${repeated ? " wide-results" : ""}" data-pdf-pair><div class="chart-wrap adaptive-chart" data-chart-kind="lvp" data-chart-input="${E(JSON.stringify([selected.map((x) => ({ ...x, estimate: x.est })), opts]))}">${
+      return `<article class="lvp-card" id="lvp-${limb}">${testTitle((upper ? "上肢" : "下肢") + " LVP", projectIntroductions(state, actions), {grouped:true})}<div class="lvp-controls no-print">${menu}${check("views." + key + ".showPoints", opts.showPoints, "实测点")}${check("views." + key + ".showBand", opts.showBand, "95%置信带")}${check("views." + key + ".showEstimate", opts.showEstimate, "估计点")}</div><div class="detail-pair${repeated ? " wide-results" : ""}" data-pdf-pair><div class="chart-wrap adaptive-chart" data-chart-kind="lvp" data-chart-input="${E(JSON.stringify([selected.map((x) => ({ ...x, estimate: x.est })), opts]))}">${
         selected.length
           ? V.lvp(
               selected.map((x) => ({ ...x, estimate: x.est })),
@@ -21631,7 +21803,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const config = solved.config || record.sprintFvpConfig || {}, conditions = [`${F(solved.mass ?? record.athlete.mass, 1)} kg`, `身高 ${F(solved.heightCm ?? config.heightCm ?? record.athlete.height, 1)} cm`, `${F(config.temperatureC, 1)} °C`, `${F(config.pressureHpa, 1)} hPa`, `风速 ${F(config.windMps, 2)} m/s`].join(" · ");
     const trials = (solved.trials || []).filter(trial => trial.present).flatMap(trial => (trial.inputSplits || trial.splits || []).filter(split => N(split.distanceM) !== null || N(split.timeS) !== null).map((split, index) => [String(trial.index + 1), F(split.distanceM, 1), F(split.timeS, 3), E(trial.excluded ? "已排除" : trial.selected ? "采用" : trial.eligible ? "保留" : trial.reason || "待复核"), index === 0 ? E([trial.notes, trial.exclusionReason].filter(Boolean).join("；")) : ""]));
     const method = `<details class="fvp-method sprint-fvp-method"><summary>拟合残差、测试条件与方法</summary><p>${E(conditions)}</p><p>${E(solved.selectionBasis || "采用同一完整冲刺试次的分段计时")}${selected ? ` · 第 ${selected.index + 1} 次` : ""}。${config.inputTimeMode === "interval" ? "分段耗时累加为累计时间" : "累计时间输入"}；固定时间修正 ${F(config.timeCorrectionS, 3)} s，起始位置修正 ${F(config.positionStartM, 2)} m。</p>${fitRows.length ? table(["距离 m", "累计时间 s", "拟合距离 m", "残差 m"], fitRows, [], "sprint-fvp-fit-table") : ""}<p>V(t) = Vmax(1 − exp(−t/τ))，x(t) = Vmax[t + τ(exp(−t/τ) − 1)]。τ ${F(solved.fit?.tau, 3)} s；距离残差 RMSE ${F(solved.fit?.rmseM, 4)} m；F–V 回归 R² ${F(model.r2, 4)}。</p><p>水平力由体重×加速度与空气阻力求得，以 0.1 s 采样至当前试次末段时间；RF = F水平/√(F水平² + (mg)²)，RF max 为 t &gt; 0.3 s 样本中的最大值，DRF 为同一窗口 RF–V 回归斜率，以百分点/(m/s)显示。</p><p>V₀ 为 F–V 外推的零力速度；Vmax 为分段速度模型的渐近值；终点速度为测试末段时间的模型值；Vopt = V₀/2 为峰值功率对应速度。</p><p>距离最优剖面由独立冲刺模型在固定 Pmax、体重与空气阻力下求最短目标距离时间。相对最优剖面 = 100·SFV/SFVopt；FVP 不平衡性 = 100·|1 − SFV/SFVopt|。${solved.optimum?.valid && solved.optimum.withinStudySimulation === false ? "当前目标距离或功率超出原研究的模拟范围。" : ""}</p><p><a href="https://doi.org/10.1111/sms.12490" target="_blank" rel="noopener noreferrer">Samozino 等 · 分段计时冲刺力–速度–功率方法（2016）</a> · <a href="https://doi.org/10.1111/sms.14097" target="_blank" rel="noopener noreferrer">Samozino 等 · 距离最优冲刺 F–V（2022）</a></p>${confidenceMethod}</details>`;
-    return `<article class="fvp-analysis-card sprint-fvp-analysis" id="detail-sprint_fvp" data-test-ids="sprint_fvp" data-sprint-fvp-panel>${testTitle(title, distanceText, { patch:"sprint-target-summary", headingClass:"fvp-analysis-heading" })}${controls}<div data-report-patch="sprint-confidence-status">${confidenceStatus}</div><div class="detail-pair sprint-fvp-profile-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="sprint-profile-chart" data-chart-kind="sprintFvp" data-chart-input="${E(JSON.stringify([graph, view]))}">${V.sprintFvp(graph, view)}</div><div class="detail-data" data-report-patch="sprint-profile-results">${result}</div></div>${method}${trials.length ? rawDisclosure(title, [{id:"sprint_fvp", label:title, appendixLabel:title + " · 原始录入分段", html:table(["试次", "录入距离 m", "录入时间 s", "采用情况", "备注"], trials, [], "repeat-raw-table")}], "fvp-raw-trials") : ""}</article>`;
+    return `<article class="fvp-analysis-card sprint-fvp-analysis" id="detail-sprint_fvp" data-test-ids="sprint_fvp" data-sprint-fvp-panel>${testTitle(title, print ? [] : projectIntroductions(record, [{id:"sprint_fvp", name:title}]), { notice:distanceText, patch:"sprint-target-summary", headingClass:"fvp-analysis-heading" })}${controls}<div data-report-patch="sprint-confidence-status">${confidenceStatus}</div><div class="detail-pair sprint-fvp-profile-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="sprint-profile-chart" data-chart-kind="sprintFvp" data-chart-input="${E(JSON.stringify([graph, view]))}">${V.sprintFvp(graph, view)}</div><div class="detail-data" data-report-patch="sprint-profile-results">${result}</div></div>${method}${trials.length ? rawDisclosure(title, [{id:"sprint_fvp", label:title, appendixLabel:title + " · 原始录入分段", html:table(["试次", "录入距离 m", "录入时间 s", "采用情况", "备注"], trials, [], "repeat-raw-table")}], "fvp-raw-trials") : ""}</article>`;
   }
   function sprintElasticityData(framework, view) {
     const compact = points => (points || []).map(point => ({ changePct: point.changePct, valid: point.valid, deltaPct: point.timeGainPct ?? -point.deltaPct }));
@@ -21661,7 +21833,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const input = (key, text) => `<label>${text}<input type="number" data-sprint-scenario="${key}" value="${E(analysis[key] ?? 0)}" step="any" aria-label="冲刺${text}"></label>`;
     const toggle = (key, text) => `<label><input type="checkbox" data-sprint-fvp-view="${key}"${view[key] !== false ? " checked" : ""}>${text}</label>`;
     const controls = print ? `<p class="fvp-table-note">情景参数改变：F₀ ${F(analysis.deltaForcePct ?? 0, 2)}% · V₀ ${F(analysis.deltaVelocityPct ?? 0, 2)}%。</p>` : `<form class="fvp-scenario-form no-print" data-sprint-scenario-form>${input("deltaForcePct", "F₀ 改变 · %")}${input("deltaVelocityPct", "V₀ 改变 · %")}</form><p class="fvp-draft-status no-print" data-elasticity-draft-status data-elasticity-id="sprint_fvp" role="status" hidden></p><div class="fvp-controls fvp-response-controls no-print"><label>图表视图 <select data-sprint-elasticity-view="elasticityView" aria-label="冲刺FVP弹性框架图表视图"><option value="response"${!distance ? " selected" : ""}>参数改变与表现响应</option><option value="distance"${distance ? " selected" : ""}>弹性随距离变化</option></select></label><span class="fvp-response-toggles"${distance ? " hidden" : ""}>${toggle("responseForce", "仅 F₀")}${toggle("responseVelocity", "仅 V₀")}${toggle("responseBoth", "F₀ 与 V₀ 同时")}</span></div>`;
-    return `<article class="fvp-analysis-card" data-sprint-elasticity-panel>${testTitle("冲刺FVP弹性框架", `目标距离 ${F(framework.targetDistanceM ?? stats.sprintFvp?.targetDistanceM, 1)} m · 模型预测冲刺时间`, { patch:"sprint-elasticity-heading", headingClass:"fvp-analysis-heading" })}${controls}<div class="detail-pair fvp-elasticity-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="sprint-elasticity-chart" data-chart-kind="${kind}" data-chart-input="${E(JSON.stringify([graph]))}">${V[kind](graph)}</div><div class="detail-data" data-report-patch="sprint-scenario-results">${sprintElasticityTable(framework)}</div></div><p class="fvp-table-note">正值表示预测冲刺时间缩短。弹性描述时间敏感性，情景结果用于比较训练方向。</p><details class="fvp-method"><summary>弹性计算与来源</summary><p>沿用当前冲刺 F₀、V₀ 与已记录的空气条件；参数改变后重新求解到达目标距离的冲刺时间。${framework.elasticity?.differenceMethod === "analytic-no-drag" ? "无空气阻力时，力量与速度弹性由解析式计算" : "含空气阻力时，力量与速度弹性分别以单端提高 1% 的冲刺时间变化估算"}；ER = Fₑ/vₑ，EN = √(Fₑ² + vₑ²)。</p><p>距离视图展示同一剖面在不同目标距离的弹性；EN 最低点与 ER = 1 的平衡点分别求解。</p><p>方法 ${E(framework.methodVersion || "待计算")} · bioRxiv 预印本</p><p><a href="https://doi.org/10.64898/2026.08.29.748040" target="_blank" rel="noopener noreferrer">Quantifying sprint force-velocity elasticity: implications for individualized training decisions</a></p></details></article>`;
+    return `<article class="fvp-analysis-card" data-sprint-elasticity-panel>${testTitle("冲刺FVP弹性框架", [], { notice:`目标距离 ${F(framework.targetDistanceM ?? stats.sprintFvp?.targetDistanceM, 1)} m · 模型预测冲刺时间`, patch:"sprint-elasticity-heading", headingClass:"fvp-analysis-heading" })}${controls}<div class="detail-pair fvp-elasticity-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="sprint-elasticity-chart" data-chart-kind="${kind}" data-chart-input="${E(JSON.stringify([graph]))}">${V[kind](graph)}</div><div class="detail-data" data-report-patch="sprint-scenario-results">${sprintElasticityTable(framework)}</div></div><p class="fvp-table-note">正值表示预测冲刺时间缩短。弹性描述时间敏感性，情景结果用于比较训练方向。</p><details class="fvp-method"><summary>弹性计算与来源</summary><p>沿用当前冲刺 F₀、V₀ 与已记录的空气条件；参数改变后重新求解到达目标距离的冲刺时间。${framework.elasticity?.differenceMethod === "analytic-no-drag" ? "无空气阻力时，力量与速度弹性由解析式计算" : "含空气阻力时，力量与速度弹性分别以单端提高 1% 的冲刺时间变化估算"}；ER = Fₑ/vₑ，EN = √(Fₑ² + vₑ²)。</p><p>距离视图展示同一剖面在不同目标距离的弹性；EN 最低点与 ER = 1 的平衡点分别求解。</p><p>方法 ${E(framework.methodVersion || "待计算")} · bioRxiv 预印本</p><p><a href="https://doi.org/10.64898/2026.08.29.748040" target="_blank" rel="noopener noreferrer">Quantifying sprint force-velocity elasticity: implications for individualized training decisions</a></p></details></article>`;
   }
   function fvpChartData(solved) {
     const current=solved.current||solved.model||{}, profiles=[];
@@ -21760,7 +21932,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const input=(key,text)=>`<label>${text}<input type="number" data-fvp-scenario="${key}" data-fvp-id="${id}" value="${E(analysis[key]??0)}" step="any" aria-label="${text}"></label>`;
       const scenario=print?`<p class="fvp-table-note">情景参数改变：F₀ ${F(analysis.deltaForcePct??0,2)}% · V₀ ${F(analysis.deltaVelocityPct??0,2)}%。</p>`:`<form class="fvp-scenario-form no-print" data-fvp-scenario-form data-fvp-id="${id}">${input("deltaForcePct","F₀ 改变 · %")}${input("deltaVelocityPct","V₀ 改变 · %")}</form><p class="fvp-draft-status no-print" data-elasticity-draft-status data-elasticity-id="${id}" role="status" hidden></p><div class="fvp-scenario-shortcuts no-print">${[["force","仅 F₀ +5%"],["velocity","仅 V₀ +5%"],["both","两者 +5%"]].map(([key,text])=>`<button type="button" class="btn small" data-fvp-shortcut="${key}" data-fvp-id="${id}">${text}</button>`).join("")}</div>`;
       const responseControls=print?"":`<div class="fvp-controls fvp-response-controls no-print"><label>图表视图 <select data-fvp-view="elasticityView" data-fvp-id="${id}" aria-label="跳跃FVP弹性框架图表视图"><option value="response"${view.elasticityView!=="constraint"?" selected":""}>参数改变与表现响应</option><option value="constraint"${view.elasticityView==="constraint"?" selected":""}>固定预测跳跃高度 · ER–EN</option></select></label><span class="fvp-response-toggles"${view.elasticityView==="constraint"?" hidden":""}>${toggle("responseForce","仅 F₀")}${toggle("responseVelocity","仅 V₀")}${toggle("responseBoth","F₀ 与 V₀ 同时")}</span></div>`;
-      return `<article class="fvp-analysis-card" data-fvp-panel="${id}" data-fvp-pinned-load="${view.pinnedLoad===null?"":E(view.pinnedLoad)}">${testTitle(profileTitle, `${angle===90?"90° 垂直":"30° 倾斜目标"} · ${solved.points?.length||0} 个负荷代表点`, {patch:`jump-heading-${id}`, headingClass:"fvp-analysis-heading"})}${common}${controls}<div class="detail-pair fvp-profile-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="jump-profile-chart-${id}" data-chart-kind="jumpFvp" data-chart-input="${E(JSON.stringify([graph,view]))}">${V.jumpFvp(graph,view)}</div><div class="detail-data" data-report-patch="jump-profile-results-${id}">${fvpResultTable(solved)}</div></div><p class="fvp-load-legend no-print" data-fvp-selection-summary hidden></p>${fvpLoadTable({...solved,id})}${showFvpMethod?fvpMethod(record,{...solved,id}):""}${fvpRawTrials(record,id,solved,displayName)}</article><article class="fvp-analysis-card" data-fvp-elasticity="${id}">${testTitle(`跳跃FVP弹性框架 · ${label}`, "90° 垂直 · 模型预测跳跃高度；与上方剖面的目标方向独立。弹性描述当前剖面附近的高度敏感性；情景为重新计算的模型预测。", {headingClass:"fvp-analysis-heading"})}${scenario}${responseControls}<div class="detail-pair fvp-elasticity-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="jump-elasticity-chart-${id}" data-chart-kind="${elasticityKind}" data-chart-input="${E(JSON.stringify([elasticity]))}">${V[elasticityKind](elasticity)}</div><div class="detail-data" data-report-patch="jump-scenario-results-${id}" data-fvp-scenario-results>${fvpScenarioTable({...solved,id})}</div></div></article>`;
+      return `<article class="fvp-analysis-card" data-fvp-panel="${id}" data-fvp-pinned-load="${view.pinnedLoad===null?"":E(view.pinnedLoad)}">${testTitle(profileTitle, print ? [] : projectIntroductions(record, [{id,name:profileTitle}]), {notice:`${angle===90?"90° 垂直":"30° 倾斜目标"} · ${solved.points?.length||0} 个负荷代表点`, patch:`jump-heading-${id}`, headingClass:"fvp-analysis-heading"})}${common}${controls}<div class="detail-pair fvp-profile-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="jump-profile-chart-${id}" data-chart-kind="jumpFvp" data-chart-input="${E(JSON.stringify([graph,view]))}">${V.jumpFvp(graph,view)}</div><div class="detail-data" data-report-patch="jump-profile-results-${id}">${fvpResultTable(solved)}</div></div><p class="fvp-load-legend no-print" data-fvp-selection-summary hidden></p>${fvpLoadTable({...solved,id})}${showFvpMethod?fvpMethod(record,{...solved,id}):""}${fvpRawTrials(record,id,solved,displayName)}</article><article class="fvp-analysis-card" data-fvp-elasticity="${id}">${testTitle(`跳跃FVP弹性框架 · ${label}`, "90° 垂直 · 模型预测跳跃高度；与上方剖面的目标方向独立。弹性描述当前剖面附近的高度敏感性；情景为重新计算的模型预测。", {headingClass:"fvp-analysis-heading"})}${scenario}${responseControls}<div class="detail-pair fvp-elasticity-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="jump-elasticity-chart-${id}" data-chart-kind="${elasticityKind}" data-chart-input="${E(JSON.stringify([elasticity]))}">${V[elasticityKind](elasticity)}</div><div class="detail-data" data-report-patch="jump-scenario-results-${id}" data-fvp-scenario-results>${fvpScenarioTable({...solved,id})}</div></div></article>`;
     }).join("")}</div>`;
   }
   function prepareFVPPrint(clone,snapshot) {
@@ -21940,7 +22112,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     layoutCharts(container);
     bindFVPInteractions(container);
   }
-  global.RingsideReport = { build, summary, overview, render, layoutCharts, observeCharts, renderFVPAnalysis, renderSprintFVPAnalysis, renderSprintElasticityAnalysis, renderCapabilityAnalysis, prepareFVPPrint, patchCapabilityAnalysis, previewFVP, bindFVPInteractions };
+  global.RingsideReport = { build, summary, overview, render, testTitle, layoutCharts, observeCharts, renderFVPAnalysis, renderSprintFVPAnalysis, renderSprintElasticityAnalysis, renderCapabilityAnalysis, prepareFVPPrint, patchCapabilityAnalysis, previewFVP, bindFVPInteractions };
 })(window);
 
 </script>
@@ -22331,6 +22503,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     .ringside-pdf-document .test-title{display:block!important;padding:4px 0!important;margin:0!important;}
     .ringside-pdf-document .test-title h4,.ringside-pdf-document .raw-action-title{font-size:14px!important;line-height:var(--leading-table,1.5)!important;font-weight:600!important;margin:0!important;color:var(--ink)!important;}
     .ringside-pdf-document .test-title .test-notice{color:var(--ink)!important;}
+    .ringside-pdf-document .test-observation{font-size:12px!important;line-height:var(--leading-body,1.6)!important;margin:4px 0 0!important;}
     .ringside-pdf-document .raw-condition-title{font-size:13px!important;line-height:var(--leading-table,1.5)!important;margin:0!important;}
     .ringside-pdf-document .card{background:#fff!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:8px!important;overflow:visible!important;}
     .ringside-pdf-document .micro-cards{display:flex!important;gap:9px!important;margin:0!important;}
@@ -22593,12 +22766,6 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         [...card.children].filter(child => !child.matches(".capability-parameters-static")).forEach(child => summary.append(child));
         card.prepend(summary);
       }
-    });
-    // The on-screen disclosure is an icon. Keep its text with the test title
-    // in the frozen report and exclude the icon from chart rasterisation.
-    clone.querySelectorAll(".test-title > .test-context").forEach(node => {
-      node.querySelector(":scope > summary")?.remove();
-      node.replaceWith(...node.childNodes);
     });
     const rawTrials = clone.dataset.horizontal === "true" ? [] : [...clone.querySelectorAll("[data-raw-trials]")];
     if (rawTrials.length) {
@@ -25523,10 +25690,11 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     if(project){
       const conflicted=lib().catalog.conflicts.some(c=>c.testId===project.id&&!c.resolved),definitions=project.definitions;
       const measurement=catalogMeasurement(project,lib().catalog);
+      const description=T.projectDescription(lib().catalog,project.id);
       const rows=definitions.map(d=>{const result=catalogMetricResult(project,d,lib().catalog);return `<tr data-library-metric="${esc(d.id)}" ${f.metricId===d.id?'class="catalog-metric-selected"':""}><td data-label="指标"><b>${esc(T.metricName(d))}</b><small>${esc(d.protocol||"")}</small></td><td data-label="单位">${esc(d.unit||"—")}</td><td data-label="数据与选值">${esc(result.source)}<small>${esc(result.detail)}</small></td><td data-label="操作"><div class="row">${button("编辑指标","metric-edit",d.id,conflicted?"disabled":"")}${button("评价标准","metric-standards",d.id,`data-project-id="${esc(project.id)}"`)}</div></td></tr>`;}).join("");
       const fixed=project.id==="fms"?'<p class="note">七项动作固定 0–3 分；疼痛计 0 分，双侧动作保留左右侧得分并取较低分，七项合计 0–21 分。动作、侧别、疼痛和备注属于原始记录。</p>':project.id==="iso"?'<p class="note">测量按部位、方向和侧别保存。目标、参考值和关节比值分级在评价方案中设置。</p>':"";
       const native=T.isNative(lib().catalog,project.id);
-      detail=`<article class="catalog-project-detail" data-metric-project="${esc(project.id)}"><div class="catalog-detail-back">${button("返回项目列表","catalog-back")}</div><div class="metric-project-header"><div><h2>${esc(project.name)}</h2><p class="note">${esc(T.abilityLabel(lib().catalog,project.primaryAbility))} · ${project.category==="screen"?"筛查":"运动表现"} · ${native?"内置测量方法":"自定义项目"}${project.disabled?" · 已停用":""}</p></div><div class="row">${button("编辑项目","catalog-edit",project.id,conflicted?"disabled":"")}${button("新增指标","new-metric",project.id,conflicted?"disabled":"")}${more(button(project.disabled?"启用":"停用","catalog-toggle",project.id))}</div></div><section class="catalog-definition-block"><h3>测量方法</h3><p class="metric-project-protocol">${esc(lib().catalog.protocol[project.id]||"尚未填写测量方法")}</p></section><section class="catalog-definition-block" data-catalog-measurement><h3>结果来源与试次选取</h3>${catalogMeasurementRules(measurement.selectionBlocks)}${measurement.parameters.length?`<div class="catalog-parameter-group"><h4>本次测量与计算参数</h4><div class="catalog-input-list">${measurement.parameters.map(label=>`<span>${esc(label)}</span>`).join("")}</div></div>`:""}</section><section class="catalog-definition-block"><h3>录入内容</h3>${fixed}<div class="catalog-input-list">${(project.dataContract?.fields||[]).map(([key,label])=>`<span>${esc(label)}</span>`).join("")}</div></section><section class="catalog-definition-block"><h3>结果指标</h3>${rows?`<div class="management-table-wrap"><table class="management-table catalog-results"><thead><tr><th>指标</th><th>单位</th><th>数据与选值</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">本项目使用固定测量结构。</p>'}</section><p class="note">修改用于后续测试，已有记录保留测量快照。</p>${button("配置评价标准","project-standards",project.id)}</article>`;
+      detail=`<article class="catalog-project-detail" data-metric-project="${esc(project.id)}"><div class="catalog-detail-back">${button("返回项目列表","catalog-back")}</div><div class="metric-project-header"><div><h2>${esc(project.name)}</h2><p class="note">${esc(T.abilityLabel(lib().catalog,project.primaryAbility))} · ${project.category==="screen"?"筛查":"运动表现"} · ${native?"内置测量方法":"自定义项目"}${project.disabled?" · 已停用":""}</p></div><div class="row">${button("编辑项目","catalog-edit",project.id,conflicted?"disabled":"")}${button("新增指标","new-metric",project.id,conflicted?"disabled":"")}${more(button(project.disabled?"启用":"停用","catalog-toggle",project.id))}</div></div>${description?`<section class="catalog-definition-block" data-catalog-description><h3>项目介绍</h3><p class="metric-project-protocol">${esc(description)}</p></section>`:""}<section class="catalog-definition-block"><h3>测量方法</h3><p class="metric-project-protocol">${esc(lib().catalog.protocol[project.id]||"尚未填写测量方法")}</p></section><section class="catalog-definition-block" data-catalog-measurement><h3>结果来源与试次选取</h3>${catalogMeasurementRules(measurement.selectionBlocks)}${measurement.parameters.length?`<div class="catalog-parameter-group"><h4>本次测量与计算参数</h4><div class="catalog-input-list">${measurement.parameters.map(label=>`<span>${esc(label)}</span>`).join("")}</div></div>`:""}</section><section class="catalog-definition-block"><h3>录入内容</h3>${fixed}<div class="catalog-input-list">${(project.dataContract?.fields||[]).map(([key,label])=>`<span>${esc(label)}</span>`).join("")}</div></section><section class="catalog-definition-block"><h3>结果指标</h3>${rows?`<div class="management-table-wrap"><table class="management-table catalog-results"><thead><tr><th>指标</th><th>单位</th><th>数据与选值</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">本项目使用固定测量结构。</p>'}</section><p class="note">项目介绍同步到报告，测量设置用于后续测试。</p>${button("配置评价标准","project-standards",project.id)}</article>`;
     }
     return catalogNotices()+search+`<div class="catalog-workspace ${project?"has-project":""}"><nav class="catalog-index" aria-label="测试项目">${index}</nav><div class="catalog-detail">${detail}</div></div>`;
   }
@@ -26721,6 +26889,31 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       }
     });
   }
+  // Descriptions belong to the shared project, not to a person or a chart.
+  // A saved report may predate the catalog field. In that case, prefer the
+  // latest measured record, independent of the selected athlete or sort order.
+  function projectTitle(project, model, showIntroductions = true) {
+    const report = root.RingsideReport;
+    if (!report?.testTitle) return `<div class="test-title"><h4>${escape(project.name)}</h4></div>`;
+    if (!showIntroductions || project.id.startsWith("capability:")) return report.testTitle(project.name);
+    const catalog = root.App?.getDescriptionCatalog?.();
+    const records = model.sourceRecords || (model.kind === "longitudinal" ? model.periods : model.participants || []).map(p => p.record);
+    const tests = (project.testIds || [project.id]).map(id => {
+      const action = project.peers?.find(peer => peer.id === id) || project;
+      const saved = model.catalog?.tests?.find(test => test.id === id);
+      let source = model.catalog;
+      if (saved?.description == null) {
+        let latest = "";
+        for (const record of records) {
+          if (!record?.enabled?.[id]) continue;
+          const key = (record.athlete?.date || "") + "/" + record.recordId;
+          if (key > latest) { latest = key; source = record; }
+        }
+      }
+      return { id, name: action.name, description: root.RingsideTests.projectDescription(source, id, catalog) };
+    });
+    return report.testTitle(project.name, tests, { grouped: !!project.peers || tests.length > 1 });
+  }
   function abilityHeading(project, prior, source) {
     const key = project.primaryAbility;
     if (!key || key === prior?.primaryAbility || key === "未分类") return "";
@@ -26767,7 +26960,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       if(next !== undefined){event.preventDefault();nodes[Math.max(0,Math.min(nodes.length-1,next))].focus();}
     });
   }
-  root.RingsideResultDisplay = { assessment, trend, geometry, draw, render, layout, mount, alignColumns, abilityHeading, number, changeLabel, trendSize, trafficLabel };
+  root.RingsideResultDisplay = { assessment, trend, geometry, draw, render, layout, mount, alignColumns, abilityHeading, projectTitle, number, changeLabel, trendSize, trafficLabel };
 })(typeof window !== "undefined" ? window : globalThis);
 
 </script>
@@ -28619,7 +28812,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       series = (overview.series || []).filter(series => series.id === "team" || allowed.has(series.id)), people = model.participants || [],
       controls = print ? "" : `<details class="team-overlay-control no-print"><summary>叠加个人${allowed.size ? `（${allowed.size}/3）` : ""}</summary><input type="search" data-team-overlay-search placeholder="搜索队员姓名" aria-label="搜索叠加队员"><div>${people.map(person => `<label><input type="checkbox" data-team-overlay="${E(personId(person))}"${allowed.has(personId(person)) ? " checked" : ""}${allowed.size >= 3 && !allowed.has(personId(person)) ? " disabled" : ""}><span>${E(personName(person))}</span></label>`).join("")}</div><p class="note">最多选择 3 人，与团队平均共同显示。</p></details>`;
     const valid = axes.filter(axis => axis.n > 0 && N(axis.value) !== null);
-    if (valid.length < 3) return controls + (valid.length ? `<div class="team-overview-values"><p class="note">有效维度不足 3 项，显示已有评分。</p>${valid.map(axis => `<div><strong>${E(axis.label)}</strong><span>${F(axis.value,1)} 分</span><small>${axis.n}/${axis.total ?? people.length} 人</small></div>`).join("")}</div>` : '<p class="team-empty">暂无可用于团队概览的评分。</p>');
+    if (valid.length < 3) return controls + (valid.length ? `<div class="team-overview-values">${valid.map(axis => `<div><strong>${E(axis.label)}</strong><span>${F(axis.value,1)} 分</span><small>${axis.n}/${axis.total ?? people.length} 人</small></div>`).join("")}</div>` : '<p class="team-empty">暂无可用于团队概览的评分。</p>');
     return controls + `<div class="team-radar">${radarHTML(axes, series, {total: people.length})}</div>`;
   }
   function cellHTML(cell, metric) {
@@ -28636,19 +28829,19 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const metrics = project.metrics || [], groups = print ? chunks(metrics, 4) : [metrics];
     return groups.map((group, index) => `<div class="team-table-wrap"><table class="team-results" aria-label="${E(project.name)} · 全部指标"${print ? "" : ` style="min-width:${210 + group.length * 135}px"}`}>${print ? `<caption>${E(project.name)} · 全部指标${groups.length > 1 ? `（${index + 1}/${groups.length}）` : ""}</caption>` : ""}<colgroup><col class="team-name-column"><col class="team-rank-column">${group.map(() => '<col class="team-metric-column">').join("")}</colgroup><thead><tr><th scope="col">运动员</th><th scope="col" class="mb-value">名次</th>${group.map(metric => `<th scope="col"${metric.id === data.metric?.id ? ' class="team-selected-metric"' : ""}>${E(metric.name)}${metric.unit ? `<small>${E(metric.unit)}</small>` : ""}${metric.contextLabel ? `<small>${E(metric.contextLabel)}</small>` : ""}</th>`).join("")}</tr></thead><tbody>${ordered.map(({person,index:personIndex,rank}) => `<tr data-team-row="${E(personId(person))}"><th scope="row"><span>${E(personName(person))}</span><small>${E(person.date || "未选择测试记录")}</small></th><td class="mb-value">${rank === null ? "—" : rank}</td>${group.map(metric => `<td${metric.id === data.metric?.id ? ' class="team-selected-metric"' : ""}>${cellHTML(metric.cells?.[personIndex], metric)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`).join("");
   }
-  function projectHTML(project, model, views, {print = false} = {}) {
+  function projectHTML(project, model, views, {print, showIntroductions}) {
     const saved = views.charts?.[project.id] || {}, data = root.RingsideTeam.chart(model, project.id, saved), metric = data.metric,
       kind = saved.kind || "column", metricOptions = (project.metrics || []).map(row => `<option value="${E(row.id)}"${row.id === metric?.id ? " selected" : ""}>${E(metricLabel(row))}${row.unit ? " · " + E(row.unit) : ""}</option>`).join(""),
       count = metric ? `${data.n}/${data.total} 人` : "",
       controls = print ? "" : `<div class="team-chart-controls no-print"><label>指标<select data-team-metric="${E(project.id)}" aria-label="${E(project.name)}图表指标">${metricOptions}</select></label><label>图形<select data-team-kind="${E(project.id)}" aria-label="${E(project.name)}图形"${data.kind === "distribution" ? " disabled" : ""}>${data.kind === "distribution" ? '<option value="distribution">人数分布</option>' : kinds.map(([value,label]) => `<option value="${value}"${value === (metricMeaning(metric || {}) === "ordinal" ? data.kind : kind) ? " selected" : ""}${metricMeaning(metric || {}) === "ordinal" && ["box","histogram"].includes(value) ? " disabled" : ""}>${label}</option>`).join("")}</select></label><span class="team-sample-count">${count}</span></div>`,
       caption = metric ? `${metricLabel(metric)}${metric.unit ? " · " + metric.unit : ""} · ${count}${data.kind === "distribution" ? " · 人数分布" : ""}` : "暂无指标";
-    return `<article class="test-block team-test" data-team-project="${E(project.id)}"><div class="test-title"><h4>${E(project.name)}</h4></div>${controls}${print ? `<p class="team-chart-caption longitudinal-chart-title">${E(caption)}</p>` : ""}<div class="team-chart-scroll" data-team-chart="${E(project.id)}">${chartHTML(data,{print})}</div>${print ? "" : '<section class="team-chart-inspector no-print" data-team-inspector hidden aria-live="polite"></section>'}${data.note ? `<p class="note team-chart-note">${E(data.note)}</p>` : ""}${tableHTML(project, model, data, {print})}</article>`;
+    return `<article class="test-block team-test" data-team-project="${E(project.id)}">${root.RingsideResultDisplay?.projectTitle(project, model, showIntroductions) || `<div class="test-title"><h4>${E(project.name)}</h4></div>`}${controls}${print ? `<p class="team-chart-caption longitudinal-chart-title">${E(caption)}</p>` : ""}<div class="team-chart-scroll" data-team-chart="${E(project.id)}">${chartHTML(data,{print})}</div>${print ? "" : '<section class="team-chart-inspector no-print" data-team-inspector hidden aria-live="polite"></section>'}${data.note ? `<p class="note team-chart-note">${E(data.note)}</p>` : ""}${tableHTML(project, model, data, {print})}</article>`;
   }
-  function detailsHTML(model, views, print = false) {
+  function detailsHTML(model, views, options) {
     const projects = model.projects || [], sections = [["screen", "损伤风险筛查"], ["performance", "运动表现测试"]];
-    let html = sections.map(([category, label]) => { const selected = projects.filter(project => category === "screen" ? project.category === "screen" : project.category !== "screen"); return selected.length ? `<details class="details-group team-details" id="team-${category}" open><summary>${label}</summary><div class="quality-group">${selected.map((project,index) => (category === "performance" ? root.RingsideResultDisplay?.abilityHeading(project,selected[index-1],model.catalog) || "" : "") + projectHTML(project,model,views,{print})).join("")}</div></details>` : ""; }).join("");
+    let html = sections.map(([category, label]) => { const selected = projects.filter(project => category === "screen" ? project.category === "screen" : project.category !== "screen"); return selected.length ? `<details class="details-group team-details" id="team-${category}" open><summary>${label}</summary><div class="quality-group">${selected.map((project,index) => (category === "performance" ? root.RingsideResultDisplay?.abilityHeading(project,selected[index-1],model.catalog) || "" : "") + projectHTML(project,model,views,options)).join("")}</div></details>` : ""; }).join("");
     const cards = model.capability?.cards || [];
-    if (cards.length) html += `<details class="details-group team-details" id="team-capability" open><summary>能力结构分析</summary><div class="quality-group">${cards.filter(card => card.metrics?.length).map(card => projectHTML({...card,id:card.projectId || card.id,name:card.title || card.name},model,views,{print})).join("")}</div></details>`;
+    if (cards.length) html += `<details class="details-group team-details" id="team-capability" open><summary>能力结构分析</summary><div class="quality-group">${cards.filter(card => card.metrics?.length).map(card => projectHTML({...card,id:card.projectId || card.id,name:card.title || card.name},model,views,options)).join("")}</div></details>`;
     return html || '<p class="team-empty">所选队员在本次范围内暂无测试结果。</p>';
   }
   function summaryCards(model, {label = ""} = {}) {
@@ -28674,12 +28867,12 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   function summaryHTML(model, options) {
     return summaryCards(model, options).map(card => `<article class="micro-card team-summary"><div class="micro-head"><h3>${E(card.title)}</h3></div><div class="micro-value${card.text ? " text" : ""}">${E(card.value)}</div><p>${E(card.note)}</p></article>`).join("");
   }
-  function render(model, {views = {}, print = false} = {}) {
-    if (["longitudinal", "horizontal"].includes(model.analysisMode)) return root.RingsideTeamComparisonView.render(model, {views, print});
+  function render(model, {views = {}, print = false, showIntroductions = !print} = {}) {
+    if (["longitudinal", "horizontal"].includes(model.analysisMode)) return root.RingsideTeamComparisonView.render(model, {views, print, showIntroductions});
     const people = model.participants || [], configuration = model.configuration || {}, risk = model.risk || {}, regions = risk.regions || [],
       summary = summaryHTML(model),
       riskRadar = radarHTML(regions, [{id:"risk",label:"需关注人数",values:regions.map(region => region.assessedCount ? region.flaggedCount : null)}], {risk:true,total:risk.total || people.length});
-    return {controls:"", summary, body:`<div class="team-radar">${riskRadar}</div><p class="team-risk-key"><span><i class="dot red"></i>预警</span><span><i class="dot amber"></i>关注</span></p>`, screenItems:print ? "" : riskLists(risk), screenPill:"各部位需关注人数", overview:overviewHTML(model,views,print), referenceLabel:model.profile?.name || configuration.profileName || "团队平均评分", legend:"", details:(print ? riskLists(risk,true) : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button><button type="button" class="btn small" data-team-batch>批量审核与导出</button></div>') + detailsHTML(model,views,print),
+    return {controls:"", summary, body:`<div class="team-radar">${riskRadar}</div><p class="team-risk-key"><span><i class="dot red"></i>预警</span><span><i class="dot amber"></i>关注</span></p>`, screenItems:print ? "" : riskLists(risk), screenPill:"各部位需关注人数", overview:overviewHTML(model,views,print), referenceLabel:model.profile?.name || configuration.profileName || "团队平均评分", legend:"", details:(print ? riskLists(risk,true) : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button><button type="button" class="btn small" data-team-batch>批量审核与导出</button></div>') + detailsHTML(model,views,{print,showIntroductions}),
       training:root.MBTeamTraining?.render(model, views, print) || ""};
   }
   // Keep named series readable on resize without scaling SVG type or
@@ -29297,7 +29490,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
         return pair(figures(specifications.filter(s=>s.section===section)),metricControls+table(metrics,periods))+`<div class="longitudinal-analysis-supplement longitudinal-analysis-grid" data-period-count="${periods.length}">${periods.map(period=>nativeAnalysisSupplement(period,project.id,section,nativeHTML.get(period.id),model.capability?.analyses.find(item=>item.id===project.id+":"+section)?.periods.find(item=>item.periodId===period.id))).join("")}</div>`;
       }).join(""):pair(figures(specifications),resultTables);
       const training=project.renderer==="speed"?periods.map(p=>{const section=sourceHTML.get(p.id).match(/<section class="speed-training">[\s\S]*?<\/section>/)?.[0];return section?`<details class="longitudinal-training"><summary>${E(periodLabel(p))} · 训练速度参考</summary>${section}</details>`:"";}).join(""):"";
-      return `<article class="test-block longitudinal-test${project.renderer==="fms"?" longitudinal-fms":""}" id="detail-${E(project.id)}" data-test-ids="${E((project.testIds||[project.id]).join(" "))}">${(project.testIds||[]).filter(id=>id!==project.id).map(id=>`<span class="test-anchor" id="detail-${E(id)}"></span>`).join("")}<div class="test-title"><h4>${E(project.name)}</h4></div>${content}${training}${rawDisclosure(raw,project)}</article>`;
+      return `<article class="test-block longitudinal-test${project.renderer==="fms"?" longitudinal-fms":""}" id="detail-${E(project.id)}" data-test-ids="${E((project.testIds||[project.id]).join(" "))}">${(project.testIds||[]).filter(id=>id!==project.id).map(id=>`<span class="test-anchor" id="detail-${E(id)}"></span>`).join("")}${root.RingsideResultDisplay.projectTitle(project, model)}${content}${training}${rawDisclosure(raw,project)}</article>`;
     };
     const screening=model.projects.filter(p=>p.category==="screen").map(projectHTML).join(""),isProfile=p=>["fvp","sprint-fvp"].includes(p.renderer),consumed=new Set(),performanceGroups=[];
     for(const group of model.groups.filter(g=>g.category!=="screen")){
@@ -29807,7 +30000,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       const codProject=(model.catalog?.definitions||model.displayRecord?.definitions||[]).some(d=>d.testId===project.id&&d.calculation?.kind==="cod-deficit");
       const content=!model.participants.length&&charts&&!codProject?`<div class="detail-pair" data-pdf-pair><div class="chart-wrap">${charts}</div><div class="detail-data">${tables}</div></div>`:`${charts?`<div class="horizontal-figures">${charts}</div>`:""}${tables}`;
       const heading=category==="performance"?root.RingsideResultDisplay?.abilityHeading(project,list[index-1],model.catalog||model.displayRecord)||"":"";
-      return `${heading}<article class="test-block horizontal-test" id="horizontal-${E(reference.id)}-${E(project.id)}"><div class="test-title"><h4>${E(project.name)}</h4></div>${content}${rawTrials(project,model.participants,periods,views)}</article>`;
+      return `${heading}<article class="test-block horizontal-test" id="horizontal-${E(reference.id)}-${E(project.id)}">${root.RingsideResultDisplay.projectTitle(project, model, !print)}${content}${rawTrials(project,model.participants,periods,views)}</article>`;
     }).join("");
     const screen=section("screen"),performance=section("performance"),capability=(reference.capability?.cards||[]).filter(card=>card.metrics?.length).map(card=>`<article class="test-block"><div class="test-title"><h4>${E(card.title)}</h4></div>${table(card.metrics,model.participants,participantOptions)}</article>`).join("")+section("capability");
     return `${screen?`<details class="details-group" id="horizontal-screen-${E(reference.id)}" open><summary>损伤风险筛查</summary><div class="quality-group">${screen}</div></details>`:""}${performance?`<details class="details-group" id="horizontal-performance-${E(reference.id)}" open><summary>运动表现测试</summary><div class="quality-group">${performance}</div></details>`:""}${capability?`<details class="details-group" id="horizontal-capability-${E(reference.id)}" open><summary>能力结构分析</summary><div class="quality-group">${capability}</div></details>`:""}`;
@@ -29893,7 +30086,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
   function preparePrint(container,model,views={}){
     // The clone already contains the frozen screen state. Rebuilding it here
     // would change the active group, chart choices and disclosure state.
-    container.querySelectorAll("details:not([open])").forEach(node=>node.remove());
+    container.querySelectorAll("details:not([open]),details.test-context").forEach(node=>node.remove());
     container.querySelector("#directionMetrics")?.remove();container.querySelector("#radarLegend")?.closest(".card-foot")?.remove();
     if(model.participants?.length){container.querySelectorAll(".screen-layout").forEach(node=>node.classList.add("longitudinal-screen-layout"));container.querySelectorAll(".body-art").forEach(node=>node.classList.add("longitudinal-risk-chart"));}container.querySelectorAll(".horizontal-reference-heading").forEach(node=>node.classList.add("longitudinal-table-caption"));
     container.querySelectorAll(".no-print").forEach(node=>node.remove());layout(container,{print:true});
@@ -29971,7 +30164,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const projection = root.RingsideTeam.memberSeries(model,row);
     return {metric,kind,ordering:projection.ordering,categories:projection.categories.map(category => ({...category,label:projection.ordering === "descending-value" ? "数值名次 " + category.id : category.label})),series:projection.series.map(item => ({id:item.id,label:item.label,n:item.n,statistics:item.statistics,color:periods.find(period => period.id === item.id)?.color,cells:item.cells.map(cell => cell ? {athleteId:cell.athleteId,name:cell.name,value:cell.value,assessment:cell.assessment || cell.evaluation?.grade,pain:cell.pain} : null)}))};
   }
-  function projectHTML(project, model, views, print) {
+  function projectHTML(project, model, views, {print, showIntroductions}) {
     const longitudinal = model.analysisMode === "longitudinal", rows = project.metrics || [], saved = views.charts?.[project.id] || {},
       row = rows.find(item => item.id === saved.metricId) || rows.find(item => item.id === project.defaultMetricId || item.metricId === project.defaultMetricId) || rows[0];
     if (!row) return "";
@@ -29984,19 +30177,19 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
       options = (items, selected) => items.map(([id,label]) => `<option value="${E(id)}"${id === selected ? " selected" : ""}>${E(label)}</option>`).join(""),
       controls = print ? "" : `<div class="team-chart-controls no-print">${rows.length > 1 ? `<label>图表指标<select data-team-metric="${E(project.id)}" aria-label="${E(project.name)}图表指标">${rows.map(item => `<option value="${E(item.id)}"${item.id === row.id ? " selected" : ""}>${E(metricName(item))}${item.unit ? " · " + E(item.unit) : ""}</option>`).join("")}</select></label>` : ""}<label>呈现数据<select data-team-data="${E(project.id)}" aria-label="${E(project.name)}呈现数据"${!meanAvailable ? " disabled" : ""}>${options([["members","成员结果"],...(meanAvailable ? [["mean","群体均值"]] : [])],dataKind)}</select></label><label>图表类型<select data-team-kind="${E(project.id)}" aria-label="${E(project.name)}图表类型"${category ? " disabled" : ""}>${options(kinds,kind)}</select></label></div>`,
       title = metricName(row) + " · " + (category ? "类别人数分布" : dataKind === "mean" ? longitudinal ? "各日期群体均值" : "群体均值" : longitudinal ? "成员结果 · 同一成员各日期并列" : "成员结果 · 各组按数值从高到低排列"),
-      caption = print || rows.length === 1 ? title : category || dataKind === "mean" ? "" : longitudinal ? "同一成员各日期并列" : "各组按数值从高到低排列",
+      caption = print ? title : rows.length === 1 && metricName(row) !== project.name ? metricName(row) : "",
       spec = {kind:"cod-trend",title,showTitle:false,subjectKind:"date",unit:row.unit || "无单位",periods,values:(row.cells || []).map(cell => ({value:cell?.n ? N(cell.value ?? cell.mean) : null}))},
       projection = chartProjection(row,model,periods,dataKind,kind),
       chart = kind === "trend" ? figures(spec,print) : `<div class="team-chart-scroll" data-team-comparison-chart="${E(JSON.stringify(projection))}">${root.RingsideTeamView.comparisonChartHTML(projection,{print,width:print ? 680 : 720})}</div>`,
       table = comparisonTable(rows,columns,{print,longitudinal,focus:views.focusObjectId,baseline:views.baselineObjectId,mini:true});
-    return `<article class="test-block team-test team-comparison-project" data-team-project="${E(project.id)}"><div class="test-title"><h4>${E(project.name)}</h4></div>${controls}${caption ? `<p class="team-chart-caption">${E(caption)}</p>` : ""}${chart}${table}${longitudinal ? pairedTable(rows,periods,print) : ""}</article>`;
+    return `<article class="test-block team-test team-comparison-project" data-team-project="${E(project.id)}">${root.RingsideResultDisplay.projectTitle(project, model, showIntroductions)}${controls}${caption ? `<p class="team-chart-caption">${E(caption)}</p>` : ""}${chart}${table}${longitudinal ? pairedTable(rows,periods,print) : ""}</article>`;
   }
-  function detailsHTML(model, views, print) {
+  function detailsHTML(model, views, options) {
     const projects = model.projects || [], section = (category, title) => {
       const list = projects.filter(project => category === "performance" ? !["screen", "capability"].includes(project.category) : project.category === category);
-      return list.length ? `<details class="details-group team-details" id="team-comparison-${category}" open><summary>${title}</summary><div class="quality-group">${list.map((project,index) => (category === "performance" ? root.RingsideResultDisplay?.abilityHeading(project,list[index-1],model.catalog) || "" : "") + projectHTML(project, model, views, print)).join("")}</div></details>` : "";
+      return list.length ? `<details class="details-group team-details" id="team-comparison-${category}" open><summary>${title}</summary><div class="quality-group">${list.map((project,index) => (category === "performance" ? root.RingsideResultDisplay?.abilityHeading(project,list[index-1],model.catalog) || "" : "") + projectHTML(project, model, views, options)).join("")}</div></details>` : "";
     };
-    const cards = (model.capability?.cards || []).filter(card => card.metrics?.length), capability = cards.length ? `<details class="details-group team-details" id="team-comparison-capability" open><summary>能力结构分析</summary><div class="quality-group">${cards.map(card => projectHTML({...card,id:card.projectId || card.id,name:card.title || card.name},model,views,print)).join("")}</div></details>` : "";
+    const cards = (model.capability?.cards || []).filter(card => card.metrics?.length), capability = cards.length ? `<details class="details-group team-details" id="team-comparison-capability" open><summary>能力结构分析</summary><div class="quality-group">${cards.map(card => projectHTML({...card,id:card.projectId || card.id,name:card.title || card.name},model,views,options)).join("")}</div></details>` : "";
     return section("screen", "损伤风险筛查") + section("performance", "运动表现测试") + section("capability", "能力结构分析") + capability || empty("所选范围内暂无可比较结果。");
   }
   // The complete comparison table also covers one or two ability axes.
@@ -30045,13 +30238,13 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const options = (items, selected) => items.map(([id,label]) => `<option value="${E(id)}"${id === (selected || "") ? " selected" : ""}>${E(label)}</option>`).join(""), objects = (model.objects || []).map(object => [object.id,object.label]);
     return `<div class="horizontal-controls team-comparison-controls no-print"><label><span>报告重点</span><select data-team-presentation="focusObjectId" aria-label="报告重点">${options([["","全部对象"],...objects],views.focusObjectId)}</select></label><label><span>比较基准</span><select data-team-presentation="baselineObjectId" aria-label="比较基准">${options([["","无"],...objects],views.baselineObjectId)}</select></label></div>`;
   }
-  function render(input, {views = {}, print = false} = {}) {
+  function render(input, {views = {}, print = false, showIntroductions = !print} = {}) {
     const model = root.RingsideTeam.present ? root.RingsideTeam.present(input,views) : input, longitudinal = model.analysisMode === "longitudinal", last = model.periods?.at(-1),
       summary = longitudinal ? root.RingsideTeamView.summaryHTML(last?.model || model,{label:last?.date ? "最新日期 · " + last.date : "已选报告成员"}) : horizontalSummary(model,views,print),
       tools = print ? "" : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button></div>';
     return {controls:longitudinal || print ? "" : presentationControls(model,views),summary,
       body:longitudinal ? longitudinalOverview(model,true,print) : referenceOverview(model,true,print),screenItems:"",screenPill:longitudinal ? "各日期筛查关注人数" : "群体代表筛查评价",
-      overview:longitudinal ? longitudinalOverview(model,false,print) : referenceOverview(model,false,print),referenceLabel:longitudinal ? "各日期有效个人评分的均值" : "统一口径的群体代表能力评分",legend:"",details:tools + detailsHTML(model,views,print)};
+      overview:longitudinal ? longitudinalOverview(model,false,print) : referenceOverview(model,false,print),referenceLabel:longitudinal ? "各日期有效个人评分的均值" : "统一口径的群体代表能力评分",legend:"",details:tools + detailsHTML(model,views,{print,showIntroductions})};
   }
   function layout(container, {print = false} = {}) {
     root.RingsideResultDisplay.alignColumns(container);
@@ -32672,7 +32865,7 @@ jumpFVP 是统一计算的跳跃剖面和表现响应结果。FVP的不平衡性
     const data = JSON.stringify({reports, fragments}).replace(/</g, "\\u003c");
     return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>运动表现测试报告</title><style>
-body{margin:0;height:100dvh;display:flex;flex-direction:column;color:#232427;background:#f5f5f7;font:14px/1.5 ${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;color:#232427;background:#eeeff2;font:14px/1.5 ${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}}
 header{display:flex;gap:12px;align-items:center;padding:12px 4vw;background:white;border-bottom:1px solid #e7e7ea}
 select,button{max-width:100%;min-width:0;font:inherit;padding:8px 12px;border:1px solid #d5d5da;border-radius:8px;color:inherit;background:white;cursor:pointer}
 button{margin-left:auto;flex:none;border-color:#303238;background:#303238;color:white}
@@ -33055,7 +33248,7 @@ iframe{width:100%;flex:auto;border:0}
     });
   }
 
-  function render(item, host) {
+  function render(item, host, {showIntroductions = false} = {}) {
     const {doc, kind, text} = item, model = doc.snapshot;
     const view = template.cloneNode(true), find = id => view.querySelector("#" + id);
     root.RingsideReportAppearance.apply(view);
@@ -33068,7 +33261,7 @@ iframe{width:100%;flex:auto;border:0}
     if (kind === "team") {
       snapshot = {team:true, teamModel:model, teamViews:doc.views, teamTitle:titleOf(doc), narrative:doc.narrative};
       snapshot.reportTitle = snapshot.teamTitle;
-      const out = root.RingsideTeamView.render(model, {views:doc.views, print:true});
+      const out = root.RingsideTeamView.render(model, {views:doc.views, print:true, showIntroductions});
       view.dataset.team = "true";
       view.dataset.reportKind = "team";
       for (const [id,key] of Object.entries({microCards:"summary",bodyChart:"body",screenItems:"screenItems",
@@ -33102,14 +33295,13 @@ iframe{width:100%;flex:auto;border:0}
     find("narrativeView").innerHTML = parts.interpretation;
     find("trainingView").innerHTML = parts.training;
     find("aggMode").value = snapshot.mode || model.mode;
-    view.querySelectorAll("details").forEach(d => d.open = true);
+    // Expand data in a detached copy, but keep optional introductions on demand.
+    view.querySelectorAll("details").forEach(d => d.open = !d.classList.contains("test-context"));
     return {snapshot,view};
   }
 
   function staticHTML(item, host) {
-    const {view, snapshot} = render(item, host);
-    // Keep reference notes accessible without opening every info disclosure.
-    view.querySelectorAll("details.test-context").forEach(d => d.open = false);
+    const {view, snapshot} = render(item, host, {showIntroductions:true});
     view.querySelectorAll(".no-print,script,form,textarea,select,button,input,[contenteditable],iframe,object,embed").forEach(el => el.remove());
     for (const node of view.querySelectorAll("*")) {
       for (const attr of [...node.attributes]) if (/^on/i.test(attr.name) || /^(?:srcdoc|formaction)$/i.test(attr.name)) node.removeAttribute(attr.name);
@@ -33122,7 +33314,25 @@ iframe{width:100%;flex:auto;border:0}
     // Only include the bundled stylesheet, never styles in an editor or draft.
     doc.head.append(document.head.querySelector("style").cloneNode(true));
     const style = doc.createElement("style");
-    style.textContent = "body{margin:0;display:block!important;overflow:auto!important}#reportView{display:block!important;margin:auto;max-width:1300px;width:100%;padding:20px;box-sizing:border-box}#reportView .table-wrap{overflow-x:auto} @media print{#reportView{padding:0}}";
+    style.textContent = `
+      body { margin:0; display:block!important; overflow:auto!important; }
+      #reportView { display:block!important; box-sizing:border-box; }
+      #reportView .table-wrap { overflow-x:auto; }
+      @media screen {
+        body { background:var(--bg); }
+        #reportView {
+          width:calc(100% - 2 * var(--workspace-gap)); max-width:1300px;
+          margin:var(--workspace-gap) auto; min-height:calc(100dvh - 2 * var(--workspace-gap));
+          padding:clamp(24px,2.5vw,36px); background:var(--surface);
+          border-radius:var(--workspace-radius); box-shadow:var(--shadow-workspace);
+        }
+      }
+      @media screen and (max-width:700px) {
+        #reportView { padding:16px; box-shadow:none; }
+      }
+      @media print {
+        #reportView { padding:0; margin:0; width:100%; max-width:none; border-radius:0; box-shadow:none; }
+      }`;
     doc.head.append(style);
     doc.body.append(view);
     return "<!doctype html>\n" + doc.documentElement.outerHTML;
@@ -34444,7 +34654,8 @@ iframe{width:100%;flex:auto;border:0}
     $("editButton").hidden = !reports.hasContent();
     $("workspaceLabel").textContent = management ? "资料管理" : ui.mode === "creation" || ui.mode === "entry" ? "数据录入" : ui.mode === "settings" ? window.RingsideSettings.scopes[window.RingsideSettings.scopeFor(settingsTab)].title : "测试报告";
     if (management || ui.mode === "creation" || ui.mode === "settings") $("recordContext").textContent = "";
-    if(selecting)$("recordContext").textContent=(reportSetup.family==="team"?"团队报告":"个人报告")+" · 选择数据";
+    $("setupContext").hidden = !selecting;
+    $("setupContext").textContent = selecting ? (reportSetup.family==="team"?"团队报告":"个人报告")+" · 选择数据" : "";
     $("workspaceBack").hidden = reading||selecting;
     $("workspaceBack").textContent = ui.mode === "creation" ? "取消本次创建" : ui.mode === "entry" && entryReturn?.mode === "management" ? "返回原列表" : ui.mode === "settings" && settingsReturn?.mode === "management" ? "返回原管理页面" : ui.mode === "settings" && settingsReturn?.mode === "creation" ? "返回测试设置" : (ui.mode === "settings" || management) && ui.returnMode === "entry" ? "返回数据录入" : "返回报告首页";
     renderNavigation(); renderAIStatus(); rememberUI();
@@ -35752,7 +35963,7 @@ iframe{width:100%;flex:auto;border:0}
     $("recordSelect").disabled = !a || !a.records.some(r=>!r.deletedAt&&!r.archived);
     updateSelectOptions($("athleteSelect"), [["","选择运动员"],...athletes.map(x=>[x.id,`${x.name} · ${library.groups.find(g=>g.id===x.groupId)?.name||currentSport(x.profile)||"未分组"} · ${x.id.slice(-6)}`])],a?.id);
     updateSelectOptions($("recordSelect"), [["","选择测试记录"],...[...(a?.records||[])].filter(r=>!r.deletedAt&&!r.archived).sort((x,y)=>(y.athlete.date||"").localeCompare(x.athlete.date||"")||y.recordId.localeCompare(x.recordId)).map(r=>[r.recordId,`${r.athlete.date||"未填日期"} · ${r.title||Object.values(r.enabled).filter(Boolean).length+"个项目 · "+r.recordId.slice(-4)}`])],state?.recordId);
-    $("sampleLabel").classList.toggle("hidden", !state?.demo);
+    $("sampleLabel").classList.toggle("hidden", !state?.demo || (a?.name || state.athlete.name) === "示例");
     $("recordContext").textContent = ui.mode === "settings" && settingsTab === "app" ? "" : state ? `${a?.name || state.athlete.name} · ${state.athlete.date}` : a ? a.name + " · 暂无测试" : "选择一条测试记录";
     longitudinal.renderPicker();
     reportSelection.render();
@@ -35764,13 +35975,27 @@ iframe{width:100%;flex:auto;border:0}
     const visible =
       preserveUI && ui.mode === "report" && !$("reportView").hidden;
     const previousScroll = visible ? window.scrollY : null;
+    // Preserve the reader's disclosures during redraws without writing them
+    // into a report snapshot or carrying them to a different athlete.
+    const introductions = visible && reportViewOwned()
+      ? [...$("detailContent").querySelectorAll("details[data-intro-ids][open]")].map(el => el.dataset.introIds)
+      : [];
+    function restoreIntroductions() {
+      if (!introductions.length) return;
+      for (const el of $("detailContent").querySelectorAll("details[data-intro-ids]")) {
+        const index = introductions.indexOf(el.dataset.introIds);
+        if (index < 0) continue;
+        el.open = true;
+        introductions.splice(index, 1);
+      }
+    }
     if (visible) captureReportUI();
     if (!team.active()) $("teamTrainingContent").replaceChildren();
     renderSelectors();
     if (reports.active()) {
       if(!horizontal.active())$("horizontalReportControls").hidden=true;
       if(!team.active()){delete $("reportView").dataset.team;delete $("reportView").dataset.teamOwner;}
-      reports.render();renderNarrativeStatus();reportDirty=false;refreshEntryChrome();renderNavigation();
+      reports.render();restoreIntroductions();renderNarrativeStatus();reportDirty=false;refreshEntryChrome();renderNavigation();
       if(previousScroll!==null)window.scrollTo({top:previousScroll,behavior:"instant"});
       return;
     }
@@ -35801,6 +36026,7 @@ iframe{width:100%;flex:auto;border:0}
     fillSummary(report, $);
     refreshEntryChrome();
     renderDetails(report);
+    restoreIntroductions();
     renderNarrativeStatus();
     reportDirty = false;
     refreshEntryChrome();
@@ -37233,6 +37459,12 @@ iframe{width:100%;flex:auto;border:0}
       projectOnly ? "项目分组" : "报告分类",
       `<select id="catalogCategory" aria-label="${projectOnly ? "项目分组" : "报告分类"}" required><option value="performance" ${category === "performance" ? "selected" : ""}>运动表现</option><option value="screen" ${category === "screen" ? "selected" : ""}>筛查</option></select>`,
     );
+    if (mode === "new-test" || projectOnly)
+      fields += label(
+        "项目介绍",
+        `<textarea id="catalogDescription" rows="3" maxlength="${T.projectDescriptionLimit}" aria-label="项目介绍" placeholder="简述测试内容和测量目的。留空时隐藏报告中的介绍。">${E(test ? T.projectDescription(catalog, test.id) : "")}</textarea>`,
+        true,
+      );
     if (!projectOnly && !builtIn) {
       fields += label("目标比例换算", `<label class="row"><input id="catalogRatioEligible" type="checkbox" ${definition?.ratioEligible===true?"checked":""}>该指标具有真实零点，可按目标比例换算</label>`);
     }
@@ -37363,7 +37595,7 @@ iframe{width:100%;flex:auto;border:0}
   function organizeCatalogFields() {
     const host = $("catalogFields");
     for (const [title, ids] of [
-      ["基础资料",["catalogTestId","catalogTestName","catalogMetricName","catalogUnit","catalogCategory","catalogAbility","catalogPrimaryAbility"]],
+      ["基础资料",["catalogTestId","catalogTestName","catalogMetricName","catalogUnit","catalogCategory","catalogAbility","catalogPrimaryAbility","catalogDescription"]],
       ["录入与选值",["catalogEntryScope","catalogPrimaryMetric","catalogSelectionDirection","catalogProtocol"]],
       ["统计与换算",["catalogRatioEligible","catalogCVEligible"]]
     ]) {
@@ -37396,7 +37628,7 @@ iframe{width:100%;flex:auto;border:0}
     }
     const chartChanged = current.__genericReportView !== prior.__genericReportView;
     if (chartChanged) changes.push("<li><b>报告图表</b>：更新图样或展示指标</li>");
-    $("catalogChangePreview").innerHTML=`<h3>本次修改</h3>${changes.length?`<ul>${changes.join("")}</ul>`:'<p class="note">尚未修改设置。</p>'}<p class="note">测量设置用于后续测试，已有记录保留测量快照。${catalogEdit.genericViewEditor ? "报告图样同步用于测量定义兼容的已有报告。" : ""}</p>`;
+    $("catalogChangePreview").innerHTML=`<h3>本次修改</h3>${changes.length?`<ul>${changes.join("")}</ul>`:'<p class="note">尚未修改设置。</p>'}<p class="note">${current.catalogDescription !== prior.catalogDescription ? "项目介绍同步到现有和新报告。" : ""}测量设置用于后续测试，已有记录保留测量快照。${catalogEdit.genericViewEditor ? "报告图样同步用于测量定义兼容的已有报告。" : ""}</p>`;
   }
   async function submitCatalogItem() {
     if (!catalogEdit || catalogEdit.submitting) return false;
@@ -37425,6 +37657,12 @@ iframe{width:100%;flex:auto;border:0}
           ))
       )
         throw Error("请选择已确认定义的测试项目");
+      // Editorial copy must not materialize a missing protocol, selection rule
+      // or default chart style when an existing project has no other edits.
+      const onlyDescription = edit.projectOnly &&
+        $("catalogDescription").value !== edit.initialForm.catalogDescription &&
+        Object.entries(catalogFormValues()).every(([key, val]) => key === "catalogDescription" || val === edit.initialForm[key]);
+      const updateProject = edit.mode !== "new-metric" && !edit.metricOnly && !onlyDescription;
       const displayedTestName = value("catalogTestName"),
         testName = edit.mode === "new-metric" || edit.metricOnly ? test.name : edit.mode === "edit" && displayedTestName === edit.initialDisplayName ? edit.initialTestName : displayedTestName;
       const category = edit.mode === "new-metric" || edit.metricOnly ? test.category : value("catalogCategory"),
@@ -37435,7 +37673,7 @@ iframe{width:100%;flex:auto;border:0}
       if (edit.mode === "new-test") {
         test = { id: testId, name: testName, category };
         catalog.tests.push(test);
-      } else if (edit.mode === "edit" && !edit.metricOnly) {
+      } else if (updateProject) {
         test.name = testName;
         test.category = category;
       }
@@ -37500,19 +37738,22 @@ iframe{width:100%;flex:auto;border:0}
         if (index < 0) catalog.definitions.push(definition);
         else catalog.definitions[index] = definition;
       }
-      if (edit.mode !== "new-metric" && !edit.metricOnly)
-        test.primaryAbility = value("catalogPrimaryAbility");
-      if (edit.mode !== "new-metric" && !edit.metricOnly && !T.isNative(catalog, testId)) test.primaryMetricId = value("catalogPrimaryMetric") || catalog.definitions.find((d) => d.testId === testId && T.isAttemptMetric(d))?.id || "";
-      if (edit.mode !== "new-metric" && !edit.metricOnly && !T.isNative(catalog,testId) && $("catalogSelectionDirection")) {
+      if (updateProject) test.primaryAbility = value("catalogPrimaryAbility");
+      if (updateProject && !T.isNative(catalog, testId)) test.primaryMetricId = value("catalogPrimaryMetric") || catalog.definitions.find((d) => d.testId === testId && T.isAttemptMetric(d))?.id || "";
+      if (updateProject && !T.isNative(catalog,testId) && $("catalogSelectionDirection")) {
         const direction=value("catalogSelectionDirection");
         if(!["higher","lower"].includes(direction))throw Error("请选择代表试次选择方式");
         test.selectionDirection=direction;
       }
       if (edit.mode === "new-test" || edit.projectOnly) {
-        catalog.definitions.filter(d => d.testId === testId).forEach(d => d.category = test.category);
-        catalog.protocol[testId] = protocol;
+        const description = T.normalizeProjectDescription(value("catalogDescription"));
+        if (description !== edit.initialForm.catalogDescription) test.description = description;
+        if (updateProject) {
+          catalog.definitions.filter(d => d.testId === testId).forEach(d => d.category = test.category);
+          catalog.protocol[testId] = protocol;
+        }
       }
-      if (edit.genericViewEditor) {
+      if (edit.genericViewEditor && updateProject) {
         const validation = window.RingsideGenericReportUI.validate();
         if (!validation.ok) throw Error(validation.error);
         const view = window.RingsideGenericReportUI.read(), pending = catalog.definitions.find(d => d.testId === testId)?.id;
@@ -38235,12 +38476,35 @@ iframe{width:100%;flex:auto;border:0}
       modal("previewModal");
     }
   }
+  // Only update presentation metadata on the disposable export copy.
+  // A frozen comparison document and its original assessments stay intact.
+  function exportProjectDescriptions(source, usedIds) {
+    const edited = new Set(library.catalog.tests.filter(t => t.description !== undefined).map(t => t.id));
+    for (const test of [...(source.tests || source.projectSnapshots || []), ...(source.customTests || [])]) {
+      if (!usedIds.has(test.id)) delete test.description;
+      else if (edited.has(test.id)) test.description = T.projectDescription(source, test.id, library.catalog);
+    }
+  }
   function reportPayload() {
     ensureExportable();
-    if(reports.active())return reports.payload();
+    if(reports.active()) {
+      const payload = reports.payload();
+      const catalog = payload.library.catalog;
+      if (catalog) {
+        const used = new Set();
+        for (const owner of payload.library.athletes) for (const record of owner.records)
+          for (const id of Object.keys(record.enabled || {})) if (record.enabled[id]) used.add(id);
+        const model = reports.controller().model();
+        for (const project of [...(model.projects || []), ...(model.references || []).flatMap(ref => ref.projects || [])])
+          for (const id of project.testIds || [project.id]) used.add(id);
+        exportProjectDescriptions(catalog, used);
+      }
+      return payload;
+    }
     const profile=library.evaluationProfiles.find(p=>p.id===state.evaluationProfileId);
     const record = window.RingsideEvaluation.materialize(effectiveRecord());
     window.RingsideGenericReport.freezeViews(record, library.catalog);
+    exportProjectDescriptions(record, new Set(Object.keys(record.enabled).filter(id => record.enabled[id])));
     return {
       schema: 2,
       kind: "report",
@@ -38279,7 +38543,7 @@ iframe{width:100%;flex:auto;border:0}
       "interpEditor", "trainingEditor",
       "narrativeView", "trainingView",
       "reportNav",
-      "recordContext",
+      "recordContext", "setupContext",
       "editorState",
       "interpUpdated",
       "entryIdentity",
@@ -38907,6 +39171,9 @@ iframe{width:100%;flex:auto;border:0}
     },
     getState() {
       return state;
+    },
+    getDescriptionCatalog() {
+      return library?.catalog;
     },
     getLibrary() {
       return library;

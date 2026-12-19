@@ -29,7 +29,14 @@ fs.mkdirSync(out,{recursive:true});
         const cells = Array.from(document.querySelectorAll("#entryContent .entry-table tbody tr"),r=>r.getBoundingClientRect());
         const header = [...document.querySelectorAll(".topbar>*,.topbar .workspace-home,.topbar .workspace-home>button,.topbar .workspace-context,.topbar .workspace-context>:not(.sr-only),.topbar .toolbar>*,#entrySteps>button,.topbar summary")].filter(e=>e.getClientRects().length);
         return {width:innerWidth,height:innerHeight,overflow:document.documentElement.scrollWidth-innerWidth,
-          headerFits:header.every(e=>{const b=e.getBoundingClientRect();return b.left>=-1&&b.right<=innerWidth+1&&b.bottom<=top+1;}),
+          headerFits:header.every(e=>{
+            const b=e.getBoundingClientRect(),home=e.closest(".workspace-home");
+            if(home && getComputedStyle(home).position==="fixed"){
+              const rail=box(document.body.classList.contains("project-mode")?"#entryNav":"#sidebar");
+              return b.left>=0 && b.right<=rail.right+1 && b.bottom<=rail.top+1;
+            }
+            return b.left>=-1 && b.right<=innerWidth+1 && b.bottom<=top+1;
+          }),
           rows:cells.filter(r=>r.height&&r.top>=top&&r.bottom<=bottom+1).length};
       });
       layout.push({label,...dims});
@@ -38,6 +45,18 @@ fs.mkdirSync(out,{recursive:true});
       return dims;
     }
     await snap("report");
+    assert.equal(await $("#reportView .hero #recordContext").count(),1);
+    assert.equal(await $("#summary .card-head p").count(),0);
+    const stage=await page.evaluate(()=>{
+      const frame=document.getElementById("workspace"),style=getComputedStyle(frame);
+      const cards=[...document.querySelectorAll("#microCards .micro-card")];
+      return {background:style.backgroundColor, rail:getComputedStyle(document.body).backgroundColor,
+        offset:frame.getBoundingClientRect().left, radius:parseFloat(style.borderRadius), count:cards.length,
+        cards:cards.every(n=>getComputedStyle(n).boxShadow!=="none" && getComputedStyle(n).backgroundColor==="rgb(255, 255, 255)")};
+    });
+    assert.equal(stage.background,"rgb(255, 255, 255)");
+    assert.notEqual(stage.rail,stage.background);
+    assert.ok(stage.radius>=16 && stage.offset>=200 && stage.cards && stage.count===4);
     // The report scrolls behind no controls, including after the rail folds away.
     const cdp = await page.context().newCDPSession(page);
     for(const width of [1440,390]) {
@@ -48,7 +67,7 @@ fs.mkdirSync(out,{recursive:true});
       assert.deepEqual(await group.evaluate(el=>{
         const style=getComputedStyle(el);
         return [style.backgroundColor,style.backdropFilter];
-      }),["rgb(255, 255, 255)","none"]);
+      }),[width>1100?"rgba(0, 0, 0, 0)":"rgb(255, 255, 255)","none"]);
       await cdp.send("Emulation.setEmulatedMedia",{features:[]});
       const overlaps = await page.evaluate(()=>{
         scrollTo({top:600,behavior:"instant"});

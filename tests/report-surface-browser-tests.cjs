@@ -14,7 +14,7 @@ fs.writeFileSync(baseline,git(revision,"MotionBench.html"));fs.copyFileSync(sour
 const cssFiles=["ringside.css","ringside-workflow.css","ringside-management-refinement.css","ringside-report-refinement.css","ringside-generic-report-ui.css","ringside-excel.css","ringside-fvp.css","ringside-longitudinal.css","ringside-horizontal.css","ringside-report-selection.css","report-controls.css","workspace.css","entry-fields.css","management-polish.css"];
 const palette={
   ink:"rgb(35, 36, 39)",muted:"rgb(99, 101, 107)",accent:"rgb(72, 79, 92)",
-  soft:"rgb(247, 247, 248)",paper:"rgb(245, 245, 247)",white:"rgb(255, 255, 255)",clear:"rgba(0, 0, 0, 0)",
+  soft:"rgb(247, 247, 248)",paper:"rgb(238, 239, 242)",white:"rgb(255, 255, 255)",clear:"rgba(0, 0, 0, 0)",
   green:"rgb(66, 105, 81)",amber:"rgb(137, 89, 20)",red:"rgb(173, 57, 61)",gray:"rgb(102, 104, 112)"
 };
 const protectedFiles=["src/ringside-report-appearance.js","src/ringside-viz.js"],sourceFiles=[...cssFiles.map(file=>"src/"+file),"src/report-polish.css","src/ringside-shell.html","src/ringside-pdf.js","src/ringside-longitudinal-view.js","src/ringside-horizontal-view.js","src/ringside-result-display.js",...protectedFiles];
@@ -93,7 +93,14 @@ async function graphite(kind,view){
         align:c.textAlign,line:Number((parseFloat(c.lineHeight)/parseFloat(c.fontSize)).toFixed(2)),
         text:e.textContent.trim().slice(0,32)};
     });
+    const workspace=document.querySelector("#workspace"),surface=getComputedStyle(workspace);
     return {theme:root.dataset.reportAppearance,canvas:getComputedStyle(document.body).backgroundColor,cells,
+      workspace:[workspace.offsetLeft,workspace.offsetTop,innerWidth-workspace.offsetLeft-workspace.offsetWidth,
+        surface.backgroundColor,surface.borderRadius,surface.boxShadow!=="none"],
+      shadows:[...root.querySelectorAll(".micro-card")].map(e=>getComputedStyle(e).boxShadow),
+      subtitles:[...root.querySelectorAll("#summary .card-head p")].map(e=>e.textContent),
+      introductions:[...root.querySelectorAll(".test-context")].map(e=>[
+        e.open,e.querySelector("summary").title,e.querySelector(".test-introduction").textContent.trim()]),
       comparison:[...root.querySelectorAll(".longitudinal-overview-table tr")].map(row=>
         [...row.cells].map(cell=>getComputedStyle(cell).textAlign)),
       surfaces:[...root.querySelectorAll(".micro-card")].map(e=>getComputedStyle(e).backgroundColor),
@@ -102,6 +109,14 @@ async function graphite(kind,view){
         svg.querySelectorAll("text").length,svg.querySelectorAll("circle,polygon,path,line,rect").length])};
   });
   assert.equal(audit.theme,"graphite-v1");assert.equal(audit.canvas,palette.paper);
+  assert.deepEqual(audit.workspace,[224,14,14,palette.white,"22px",true]);
+  assert.equal(audit.shadows.length,kind==="horizontal"?2:4);
+  assert.ok(audit.shadows.every(shadow=>shadow!=="none"&&shadow===audit.shadows[0]));
+  assert.doesNotMatch(audit.subtitles.join(" "),/动作质量 · 双侧差异 · 关节平衡|按评价方案给分，满分 100 分/);
+  assert.equal(audit.introductions.length,kind==="horizontal"?2:1);
+  assert.ok(audit.introductions.every(([open,title,description])=>!open&&title==="项目介绍"&&description));
+  const descriptions=audit.introductions.map(entry=>entry[2]).join(" ");
+  assert.match(descriptions,/反向纵跳/);assert.match(descriptions,/静蹲跳/);
   if(kind!=="personal"){
     // Two scored axes produce a table. Align the dates / names with their scores.
     const expected=["left",...Array(kind==="longitudinal"?3:2).fill("right")];
@@ -131,11 +146,29 @@ async function graphite(kind,view){
   // Freeze the desktop SVG attributes (coordinates, strokes, fills, opacity)
   // separately from the browser-dependent font metrics in the geometry test.
   const paint={
+    personal:"4a6f849d60b646ae17817dcf986d3f3fb94393d736ace35f8f1714cff0e8d402",
+    longitudinal:"7c47e5616a22aafba4b70d3d6b9a4a147ad19621c9ff88007996a7628f4d56fd",
+    horizontal:"fddf7b9c9a3b44e805207afe3bf5519f7650a7afed608e44a1d8394e1bb41d14"
+  };
+  assert.equal(createHash("sha256").update(JSON.stringify(view.drawing)).digest("hex"),paint[kind],kind+" workspace SVG paint");
+}
+async function checkPreviousPlotWidth(kind) {
+  // Compare the original graphite paint at its original 1152 px content width.
+  // Only the test page's horizontal inset changes. Revert before the PDF run.
+  const paint={
     personal:"f6c6095ca9c21b36e1d00e5660d9cad0970e182ce7ee1887a78f6edfbc01e4a5",
     longitudinal:"a8c9b5bfac4c014eeb0c09cf9fa28ba6b7b0eb01ec9606404551715253e5a8a7",
     horizontal:"2b98ec7fb8d76c3744430dc9ba3ea2ba70b5a2388c9537bc4f0fad2912044443"
   };
-  assert.equal(createHash("sha256").update(JSON.stringify(view.drawing)).digest("hex"),paint[kind],kind+" graphite SVG paint");
+  const inset=await page.addStyleTag({content:"#workspace #reportView{padding-inline:25px!important}"});
+  try {
+    await settle();await settle();
+    const view=await snapshot();
+    assert.equal(view.reportWidth-50,1152);
+    assert.equal(createHash("sha256").update(JSON.stringify(view.drawing)).digest("hex"),paint[kind],kind+" graphite SVG paint");
+  } finally {
+    await inset.evaluate(el=>el.remove());await settle();await settle();
+  }
 }
 async function screenshot(name,selector){await settle();const file=path.join(out,name+".png");if(selector)await page.locator(selector).screenshot({path:file,animations:"disabled",style:".topbar,#toast{visibility:hidden!important}"});else await page.screenshot({path:file,animations:"disabled",style:"#toast{visibility:hidden!important}"});artifact(file,"screenshot");}
 const baselinePDFCharts={},baselinePDFSources={};
@@ -207,7 +240,7 @@ async function exportPDF(kind,baselineRun=false){
         const key=kind+"-"+width,view=await snapshot();
         if(!repeat){
           if(width===1440){
-            assert.equal(view.reportWidth,history[kind].width);
+            assert.equal(view.reportWidth,history[kind].width-14);
             await check(kind+" graphite colors, alignment, line spacing and SVG marks",()=>graphite(kind,view));
           }
           views[key]=view;
@@ -219,6 +252,7 @@ async function exportPDF(kind,baselineRun=false){
         });
       }
       await page.setViewportSize({width:1440,height:1000});await settle();
+      if(repeat)await check(kind+" preserves graphite SVG at the previous plot width",()=>checkPreviousPlotWidth(kind));
       if(pdfRequested){
         if(!repeat)await exportPDF(kind,true);
         else await check(kind+" actual PDF follows graphite and retains chart raster, geometry and complete content",()=>exportPDF(kind));

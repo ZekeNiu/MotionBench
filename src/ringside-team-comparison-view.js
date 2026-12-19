@@ -61,7 +61,7 @@
     const projection = root.RingsideTeam.memberSeries(model,row);
     return {metric,kind,ordering:projection.ordering,categories:projection.categories.map(category => ({...category,label:projection.ordering === "descending-value" ? "数值名次 " + category.id : category.label})),series:projection.series.map(item => ({id:item.id,label:item.label,n:item.n,statistics:item.statistics,color:periods.find(period => period.id === item.id)?.color,cells:item.cells.map(cell => cell ? {athleteId:cell.athleteId,name:cell.name,value:cell.value,assessment:cell.assessment || cell.evaluation?.grade,pain:cell.pain} : null)}))};
   }
-  function projectHTML(project, model, views, print) {
+  function projectHTML(project, model, views, {print, showIntroductions}) {
     const longitudinal = model.analysisMode === "longitudinal", rows = project.metrics || [], saved = views.charts?.[project.id] || {},
       row = rows.find(item => item.id === saved.metricId) || rows.find(item => item.id === project.defaultMetricId || item.metricId === project.defaultMetricId) || rows[0];
     if (!row) return "";
@@ -74,19 +74,19 @@
       options = (items, selected) => items.map(([id,label]) => `<option value="${E(id)}"${id === selected ? " selected" : ""}>${E(label)}</option>`).join(""),
       controls = print ? "" : `<div class="team-chart-controls no-print">${rows.length > 1 ? `<label>图表指标<select data-team-metric="${E(project.id)}" aria-label="${E(project.name)}图表指标">${rows.map(item => `<option value="${E(item.id)}"${item.id === row.id ? " selected" : ""}>${E(metricName(item))}${item.unit ? " · " + E(item.unit) : ""}</option>`).join("")}</select></label>` : ""}<label>呈现数据<select data-team-data="${E(project.id)}" aria-label="${E(project.name)}呈现数据"${!meanAvailable ? " disabled" : ""}>${options([["members","成员结果"],...(meanAvailable ? [["mean","群体均值"]] : [])],dataKind)}</select></label><label>图表类型<select data-team-kind="${E(project.id)}" aria-label="${E(project.name)}图表类型"${category ? " disabled" : ""}>${options(kinds,kind)}</select></label></div>`,
       title = metricName(row) + " · " + (category ? "类别人数分布" : dataKind === "mean" ? longitudinal ? "各日期群体均值" : "群体均值" : longitudinal ? "成员结果 · 同一成员各日期并列" : "成员结果 · 各组按数值从高到低排列"),
-      caption = print || rows.length === 1 ? title : category || dataKind === "mean" ? "" : longitudinal ? "同一成员各日期并列" : "各组按数值从高到低排列",
+      caption = print ? title : rows.length === 1 && metricName(row) !== project.name ? metricName(row) : "",
       spec = {kind:"cod-trend",title,showTitle:false,subjectKind:"date",unit:row.unit || "无单位",periods,values:(row.cells || []).map(cell => ({value:cell?.n ? N(cell.value ?? cell.mean) : null}))},
       projection = chartProjection(row,model,periods,dataKind,kind),
       chart = kind === "trend" ? figures(spec,print) : `<div class="team-chart-scroll" data-team-comparison-chart="${E(JSON.stringify(projection))}">${root.RingsideTeamView.comparisonChartHTML(projection,{print,width:print ? 680 : 720})}</div>`,
       table = comparisonTable(rows,columns,{print,longitudinal,focus:views.focusObjectId,baseline:views.baselineObjectId,mini:true});
-    return `<article class="test-block team-test team-comparison-project" data-team-project="${E(project.id)}"><div class="test-title"><h4>${E(project.name)}</h4></div>${controls}${caption ? `<p class="team-chart-caption">${E(caption)}</p>` : ""}${chart}${table}${longitudinal ? pairedTable(rows,periods,print) : ""}</article>`;
+    return `<article class="test-block team-test team-comparison-project" data-team-project="${E(project.id)}">${root.RingsideResultDisplay.projectTitle(project, model, showIntroductions)}${controls}${caption ? `<p class="team-chart-caption">${E(caption)}</p>` : ""}${chart}${table}${longitudinal ? pairedTable(rows,periods,print) : ""}</article>`;
   }
-  function detailsHTML(model, views, print) {
+  function detailsHTML(model, views, options) {
     const projects = model.projects || [], section = (category, title) => {
       const list = projects.filter(project => category === "performance" ? !["screen", "capability"].includes(project.category) : project.category === category);
-      return list.length ? `<details class="details-group team-details" id="team-comparison-${category}" open><summary>${title}</summary><div class="quality-group">${list.map((project,index) => (category === "performance" ? root.RingsideResultDisplay?.abilityHeading(project,list[index-1],model.catalog) || "" : "") + projectHTML(project, model, views, print)).join("")}</div></details>` : "";
+      return list.length ? `<details class="details-group team-details" id="team-comparison-${category}" open><summary>${title}</summary><div class="quality-group">${list.map((project,index) => (category === "performance" ? root.RingsideResultDisplay?.abilityHeading(project,list[index-1],model.catalog) || "" : "") + projectHTML(project, model, views, options)).join("")}</div></details>` : "";
     };
-    const cards = (model.capability?.cards || []).filter(card => card.metrics?.length), capability = cards.length ? `<details class="details-group team-details" id="team-comparison-capability" open><summary>能力结构分析</summary><div class="quality-group">${cards.map(card => projectHTML({...card,id:card.projectId || card.id,name:card.title || card.name},model,views,print)).join("")}</div></details>` : "";
+    const cards = (model.capability?.cards || []).filter(card => card.metrics?.length), capability = cards.length ? `<details class="details-group team-details" id="team-comparison-capability" open><summary>能力结构分析</summary><div class="quality-group">${cards.map(card => projectHTML({...card,id:card.projectId || card.id,name:card.title || card.name},model,views,options)).join("")}</div></details>` : "";
     return section("screen", "损伤风险筛查") + section("performance", "运动表现测试") + section("capability", "能力结构分析") + capability || empty("所选范围内暂无可比较结果。");
   }
   // The complete comparison table also covers one or two ability axes.
@@ -135,13 +135,13 @@
     const options = (items, selected) => items.map(([id,label]) => `<option value="${E(id)}"${id === (selected || "") ? " selected" : ""}>${E(label)}</option>`).join(""), objects = (model.objects || []).map(object => [object.id,object.label]);
     return `<div class="horizontal-controls team-comparison-controls no-print"><label><span>报告重点</span><select data-team-presentation="focusObjectId" aria-label="报告重点">${options([["","全部对象"],...objects],views.focusObjectId)}</select></label><label><span>比较基准</span><select data-team-presentation="baselineObjectId" aria-label="比较基准">${options([["","无"],...objects],views.baselineObjectId)}</select></label></div>`;
   }
-  function render(input, {views = {}, print = false} = {}) {
+  function render(input, {views = {}, print = false, showIntroductions = !print} = {}) {
     const model = root.RingsideTeam.present ? root.RingsideTeam.present(input,views) : input, longitudinal = model.analysisMode === "longitudinal", last = model.periods?.at(-1),
       summary = longitudinal ? root.RingsideTeamView.summaryHTML(last?.model || model,{label:last?.date ? "最新日期 · " + last.date : "已选报告成员"}) : horizontalSummary(model,views,print),
       tools = print ? "" : '<div class="team-report-tools no-print"><button type="button" class="btn small" data-team-refresh>更新已选记录数据</button></div>';
     return {controls:longitudinal || print ? "" : presentationControls(model,views),summary,
       body:longitudinal ? longitudinalOverview(model,true,print) : referenceOverview(model,true,print),screenItems:"",screenPill:longitudinal ? "各日期筛查关注人数" : "群体代表筛查评价",
-      overview:longitudinal ? longitudinalOverview(model,false,print) : referenceOverview(model,false,print),referenceLabel:longitudinal ? "各日期有效个人评分的均值" : "统一口径的群体代表能力评分",legend:"",details:tools + detailsHTML(model,views,print)};
+      overview:longitudinal ? longitudinalOverview(model,false,print) : referenceOverview(model,false,print),referenceLabel:longitudinal ? "各日期有效个人评分的均值" : "统一口径的群体代表能力评分",legend:"",details:tools + detailsHTML(model,views,{print,showIntroductions})};
   }
   function layout(container, {print = false} = {}) {
     root.RingsideResultDisplay.alignColumns(container);

@@ -2,8 +2,8 @@ name: MotionBench Windows
 
 on:
   push:
-    branches: [main, 'codex/motionbench-horizontal-*', 'codex/motionbench-2.27.*', 'codex/motionbench-team-report', 'codex/motionbench-team-comparisons', 'codex/motionbench-team-report-refinement', 'codex/motionbench-2.30.*', 'codex/motionbench-2.31.*', 'codex/motionbench-2.32.*']
-    tags: ['v2.25.*-desktop.*', 'v2.26.*-desktop.*', 'v2.27.*-desktop.*', 'v2.28.*-desktop.*', 'v2.29.*-desktop.*', 'v2.30.*-desktop.*', 'v2.31.*-desktop.*', 'v2.32.*-desktop.*']
+    branches: [main, 'codex/motionbench-horizontal-*', 'codex/motionbench-2.27.*', 'codex/motionbench-team-report', 'codex/motionbench-team-comparisons', 'codex/motionbench-team-report-refinement', 'codex/motionbench-2.30.*', 'codex/motionbench-2.31.*', 'codex/motionbench-2.32.*', 'codex/motionbench-2.33.*']
+    tags: ['v2.25.*-desktop.*', 'v2.26.*-desktop.*', 'v2.27.*-desktop.*', 'v2.28.*-desktop.*', 'v2.29.*-desktop.*', 'v2.30.*-desktop.*', 'v2.31.*-desktop.*', 'v2.32.*-desktop.*', 'v2.33.*-desktop.*']
   workflow_dispatch:
 
 permissions:
@@ -49,6 +49,8 @@ jobs:
           Expand-Archive -Path output/baseline/previous.zip -DestinationPath output/baseline
           node tests/workspace-polish-browser-tests.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/project-description-browser-tests.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/entry-fields-browser-tests.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/report-sections-v2302.cjs --chrome
@@ -71,16 +73,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tests/report-v230-integration.cjs output/baseline/MotionBench.html
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node tests/report-selection-regression-browser-tests.cjs --artifact-dir output/release/2.32.0-local/acceptance/report-type-chrome
+          node tests/report-selection-regression-browser-tests.cjs --artifact-dir output/release/2.33.0-local/acceptance/report-type-chrome
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Windows packages and verify the bundled application
         run: |
-          npm run dist:windows -- --config.directories.output=output/release/2.32.0-local/desktop
+          npm run dist:windows -- --config.directories.output=output/release/2.33.0-local/desktop
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/check-desktop-package.cjs output/release/2.32.0-local/desktop/win-unpacked
+          node scripts/check-desktop-package.cjs output/release/2.33.0-local/desktop/win-unpacked
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item -LiteralPath 'output/desktop-package/package-check.json' -Destination 'output/release/2.32.0-local/package-check.json'
-          $env:MOTIONBENCH_EXECUTABLE = (Resolve-Path 'output/release/2.32.0-local/desktop/win-unpacked/MotionBench.exe').Path
+          Copy-Item -LiteralPath 'output/desktop-package/package-check.json' -Destination 'output/release/2.33.0-local/package-check.json'
+          $env:MOTIONBENCH_EXECUTABLE = (Resolve-Path 'output/release/2.33.0-local/desktop/win-unpacked/MotionBench.exe').Path
           node tests/desktop-smoke.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Validate desktop channel metadata against the actual installer
@@ -89,28 +91,28 @@ jobs:
           @'
           const fs = require("node:fs"), crypto = require("node:crypto"), assert = require("node:assert/strict");
           const { validateUpdateInfo } = require("./desktop/update-service.cjs");
-          const dir = "output/release/2.32.0-local/desktop/";
+          const dir = "output/release/2.33.0-local/desktop/";
           const info = validateUpdateInfo(require("js-yaml").load(fs.readFileSync(dir+"desktop.yml", "utf8")));
-          assert.equal(info.version, "2.32.0-desktop.1");
+          assert.equal(info.version, "2.33.0-desktop.1");
           const setup = fs.readFileSync(dir+info.filename);
           assert.equal(info.size, setup.length);
           assert.equal(info.sha512, crypto.createHash("sha512").update(setup).digest("base64"));
           console.log("Verified", info.filename, info.size, info.sha512);
           '@ | node
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item MotionBench.html output/release/2.32.0-local/desktop/
-          Copy-Item output/release/2.32.0-local/desktop/win-unpacked/resources/app.asar output/release/2.32.0-local/desktop/
+          Copy-Item MotionBench.html output/release/2.33.0-local/desktop/
+          Copy-Item output/release/2.33.0-local/desktop/win-unpacked/resources/app.asar output/release/2.33.0-local/desktop/
       - name: Keep verified packages separate from test evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: MotionBench-Windows-x64-${{ github.run_number }}
           path: |
-            output/release/2.32.0-local/desktop/MotionBench-*-Setup-x64.exe
-            output/release/2.32.0-local/desktop/MotionBench-*-Portable-x64.exe
-            output/release/2.32.0-local/desktop/MotionBench-*-Setup-x64.exe.blockmap
-            output/release/2.32.0-local/desktop/desktop.yml
-            output/release/2.32.0-local/desktop/MotionBench.html
-            output/release/2.32.0-local/desktop/app.asar
+            output/release/2.33.0-local/desktop/MotionBench-*-Setup-x64.exe
+            output/release/2.33.0-local/desktop/MotionBench-*-Portable-x64.exe
+            output/release/2.33.0-local/desktop/MotionBench-*-Setup-x64.exe.blockmap
+            output/release/2.33.0-local/desktop/desktop.yml
+            output/release/2.33.0-local/desktop/MotionBench.html
+            output/release/2.33.0-local/desktop/app.asar
           if-no-files-found: error
           retention-days: 14
       - name: Preserve synthetic verification artifacts
@@ -119,8 +121,8 @@ jobs:
         with:
           name: MotionBench-Windows-${{ github.run_number }}
           path: |
-            output/release/2.32.0-local/acceptance/
-            output/release/2.32.0-local/package-check.json
+            output/release/2.33.0-local/acceptance/
+            output/release/2.33.0-local/package-check.json
           if-no-files-found: warn
           retention-days: 14
 
@@ -128,7 +130,7 @@ jobs:
     needs: verify
     if: >-
       github.repository == 'ZekeNiu/MotionBench' && github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release MotionBench 2.32.0-desktop.1'
+      github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release MotionBench 2.33.0-desktop.1'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -137,7 +139,7 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
-      TAG: v2.32.0-desktop.1
+      TAG: v2.33.0-desktop.1
     steps:
       - name: Publish only the verified Windows files from this run
         run: |
@@ -151,8 +153,8 @@ jobs:
           sha256sum "${files[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt
           files+=(SHA256SUMS.txt)
-          gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "MotionBench 2.32.0" \
-            --notes '工作台与报告统一使用石墨白配色和轻量工具栏。具体数据按能力、动作、指标和结果排列，合并同一测试的原始试次入口。图表类型和计算规则保持不变，优化了多日期标签、图例和表格对齐。PDF、独立 HTML 与批量报告同步更新。' "${files[@]}"
+          gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "MotionBench 2.33.0" \
+            --notes '工作台采用连续白色主体，保留四张摘要卡和四节报告。可在「项目与指标库」编辑项目介绍，读报告时按需查看。测量方法、当次备注与项目介绍分别呈现。' "${files[@]}"
           repo="repos/$GH_REPO/releases"
           id=$(gh api "$repo?per_page=10" | jq -er --arg tag "$TAG" '.[] | select(.draft and .tag_name == $tag) | .id')
           gh api "$repo/$id/assets" > ../assets.json
@@ -178,8 +180,8 @@ jobs:
       - name: Verify public update discovery and installer checksum with the desktop provider
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          setup=MotionBench-2.32.0-desktop.1-Setup-x64.exe
-          curl --retry 5 --retry-all-errors -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v2.32.0-desktop.1/$setup" -o "$setup"
+          setup=MotionBench-2.33.0-desktop.1-Setup-x64.exe
+          curl --retry 5 --retry-all-errors -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v2.33.0-desktop.1/$setup" -o "$setup"
           for attempt in {1..10}; do
             if node scripts/check-desktop-release-channel.cjs --installer "$setup" --output output/channel.json; then
               node -e "console.log(require('./output/channel.json').installer)"

@@ -68,4 +68,55 @@ test("personal projects outside lactate retain their existing unclassified displ
   Object.assign(definition, { referenceEnabled: true, ranges: D.parseRanges("<60 | 低段 | red\n>=80 | 高段 | green") });
   const html = detail(R.render(R.build(r)), "pushup"); assert.match(row(html, "pushup_reps"), /class="pill gray"[^>]*>.*未分级/);
 });
+
+test("project introductions are escaped, optional and independent of conditions and trial notes", () => {
+  const record = only("pushup");
+  record.data.pushup.reps = 30;
+  record.protocol.pushup = "本次测试的动作要求";
+  record.data.pushup.notes = "选手本次备注";
+  const before = JSON.stringify(record), report = R.build(record);
+  const project = {id:"pushup", description:"运动能力介绍\n<img src=x onerror=alert(1)>"};
+  c.App = {getDescriptionCatalog: () => ({tests:[project]})};
+  try {
+    const html = detail(R.render(report), "pushup");
+    const intro = html.match(/<details class="test-context"[^>]*>[\s\S]*?<\/details>/)?.[0] || "";
+    assert.match(intro,/data-pdf-ignore/);
+    assert.match(intro,/aria-label="[^"]+的项目介绍"/);
+    assert.match(intro,/运动能力介绍\n&lt;img src=x onerror=alert\(1\)&gt;/);
+    assert.doesNotMatch(intro, /<img|本次测试的动作要求|选手本次备注/);
+    assert.equal((html.match(/选手本次备注/g) || []).length,1);
+    assert.equal((html.match(/本次测试的动作要求/g) || []).length,1);
+    project.description = "";
+    const cleared = detail(R.render(report), "pushup");
+    assert.doesNotMatch(cleared, /test-context|运动能力介绍/);
+    assert.match(cleared, /本次测试的动作要求/);
+    assert.match(cleared, /选手本次备注/);
+    assert.equal(JSON.stringify(record),before);
+  } finally { delete c.App; }
+});
+test("one group disclosure lists described actions without duplicating equal descriptions or exposing empty ones", () => {
+  const first = {id:"a", name:"甲 <测试>", description:"第一项"},
+    second = {id:"b", name:"乙", description:"第二项"},
+    empty = {id:"custom",name:"未填写",description:" "};
+  const title = R.testTitle("测试组", [first, first, empty, second]);
+  assert.equal((title.match(/<details/g)||[]).length,1);
+  assert.equal((title.match(/<dt>/g)||[]).length,2);
+  assert.match(title,/<dt>甲 &lt;测试&gt;<\/dt><dd>第一项<\/dd>/);
+  assert.match(title,/<dt>乙<\/dt><dd>第二项<\/dd>/);
+  assert.doesNotMatch(title, /未填写/);
+  assert.doesNotMatch(R.testTitle("自定义项目", [empty]), /test-context|<svg/);
+});
+test("the jump and speed introductions follow their actions and paired ISO notes are not duplicated", () => {
+  const record = M.sampleRecord();
+  const paired = record.data.iso.find(r => r.paired && r.left && r.right);
+  assert.ok(paired);
+  paired.notes = "同次双侧测试";
+  const html = R.render(R.build(record));
+  const group = detail(html,"cmj");
+  assert.equal((group.match(/class="test-context"/g)||[]).length,1);
+  assert.match(group, /<dt>CMJ<\/dt>[\s\S]*<dt>SJ<\/dt>/);
+  assert.equal((html.match(/同次双侧测试/g)||[]).length,1);
+  assert.match(html, /<dt>MAS [^<]*<\/dt>[\s\S]*<dt>MSS [^<]*<\/dt>[\s\S]*<dt>30-15VIFT<\/dt>/);
+  assert.doesNotMatch(detail(html,"imtp"), /姿势、固定方式、采样率与力起点待记录/);
+});
 console.log(passed + " personal assessment v2.24.11 checks passed");

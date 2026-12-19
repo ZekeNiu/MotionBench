@@ -14,7 +14,7 @@
   --primary: var(--accent);
   --primary-soft: var(--accent-soft);
   --line: #e7e7ea;
-  --bg: #f5f5f7;
+  --bg: #eeeff2;
   --surface: #fff;
   --surface-soft: #f7f7f8;
   --field-bg: #f4f4f6;
@@ -32,7 +32,8 @@
   --radius-panel: var(--radius);
   --radius-control: 8px;
   --shadow: 0 4px 18px #14151b08, 0 1px 3px #14151b06;
-  --shadow-panel: var(--shadow);
+  --shadow-panel: 0 1px 3px #191b2308, 0 5px 16px #191b2309;
+  --shadow-workspace: 0 0 0 1px #2020300b, 0 2px 6px #1e203006, 0 7px 22px #1e203005;
   --shadow-action: inset 0 1px #ffffffb3, 0 1px 2px #14151b12, 0 2px 5px #14151b05;
   --shadow-menu: 0 10px 36px #14151b1a, 0 2px 6px #14151b0b;
   --leading-control: 1.4;

@@ -31,6 +31,54 @@
   );
   const registry = new Map(builtins.map((test) => [test.id, test]));
   const reactiveIds = ["dj","hop","cmrj"];
+  // Keep explanatory copy outside the acquisition registry and report facts.
+  // Only explicit edits travel with the project; an empty edit hides the icon.
+  const projectDescriptions = new Map([
+    ["fms", "通过七个基本动作观察活动度、稳定性和动作控制，记录左右差异及动作中是否出现疼痛。"],
+    ["iso", "在固定姿势下向不同方向用力，测量各关节的等长力量，比较左右侧及不同动作方向的力量。"],
+    ["cmj", "反向纵跳。站立后快速下蹲并立即向上跳，观察下肢爆发力和起跳时的发力表现。"],
+    ["sj", "静蹲跳。从静止的半蹲姿势直接向上跳，观察下肢在没有预先下蹲动作时的发力表现。"],
+    ["fvp_sj", "比较不同负荷下的静蹲跳，估算起跳时力量、速度和功率之间的关系。"],
+    ["fvp_cmj", "比较不同负荷下的反向纵跳，估算起跳时力量、速度和功率之间的关系。"],
+    ["sprint_fvp", "根据冲刺各段的距离和用时，估算加速过程中水平推进力、速度和功率之间的关系。"],
+    ["dj", "从一定高度落下，着地后立即起跳。结合触地时间和反弹高度观察下肢快速反应能力。"],
+    ["hop", "连续完成多次反弹跳，结合跳跃高度和触地时间观察反复快速起跳的能力。"],
+    ["cmrj", "先完成一次反向纵跳，落地后立即反弹起跳，分别观察首跳和第二跳的表现。"],
+    ["imtp", "大腿中部等长拉。保持固定姿势，向上用力拉固定杠杆，观察最大拉力和快速发力能力。"],
+    ["landmine", "以单臂出拳动作推动地雷杠，比较左右侧在不同负荷下的峰值速度。"],
+    ["squat", "测量不同负荷下深蹲起身时的杠铃速度，观察下肢在负荷增加时的发力表现。"],
+    ["bench", "测量不同负荷下卧推时的杠铃速度，观察上肢在负荷增加时的推举表现。"],
+    ["deadlift", "测量不同负荷下硬拉时的杠铃速度，观察负荷与提拉速度之间的关系。"],
+    ["pushup", "记录 60 秒内完成的有效俯卧撑次数，观察上肢连续推撑的力量耐力。"],
+    ["mb", "用单臂模拟后手出拳投出药球，测量至首次落点的距离，比较两侧的投掷表现。"],
+    ["lactate", "逐级提高运动负荷，记录各级的血乳酸和心率，观察它们随运动强度的变化。"],
+    ["cpet", "心肺运动测试。运动中测量摄氧量、通气量和心率等指标，了解有氧运动能力及心肺反应。"],
+    ["ift", "在跑动和短暂恢复之间交替，逐级提高速度，以最后完整完成一级的速度反映间歇跑表现。"],
+    ["mas", "最大有氧速度，指达到最大摄氧量时的最低跑速。"],
+    ["mss", "最大冲刺速度，指全力冲刺过程中达到的最高跑速。"],
+  ]);
+  const projectDescriptionLimit = 600;
+  function normalizeProjectDescription(text) {
+    if (typeof text !== "string") throw Error("项目介绍须为纯文本");
+    const value = text.replace(/\r\n?/g, "\n").trim();
+    if (value.length > projectDescriptionLimit) throw Error("项目介绍最多 " + projectDescriptionLimit + " 个字符");
+    return value;
+  }
+  function savedProjectDescription(source, id) {
+    return (source.tests || source.projectSnapshots || []).find(test => test.id === id)?.description
+      ?? source.customTests?.find(test => test.id === id)?.description;
+  }
+  function projectDescription(source, id, catalogOverride) {
+    const record = source || {}, native = isNative(record, id);
+    const current = catalogOverride && isNative(catalogOverride, id) === native &&
+      !catalogOverride.conflicts?.some(c => c.testId === id && !c.resolved)
+      ? savedProjectDescription(catalogOverride, id) : undefined;
+    const value = current ?? savedProjectDescription(record, id);
+    // Report projections can also come from older, detached snapshots.
+    if (typeof value === "string" && value.length <= projectDescriptionLimit)
+      return normalizeProjectDescription(value);
+    return native ? projectDescriptions.get(id) || "" : "";
+  }
   function isNative(source, id) {
     return registry.has(id) && !(source.customTests || []).some((t) => t.id === id) &&
       !(source.tests || source.projectSnapshots || []).some((t) => t.id === id && t.legacyCustom === true);
@@ -388,9 +436,11 @@
   function snapshots(source) {
     return describe(source).map(({ id, name, category, primaryAbility, primaryMetricId, selectionDirection }) => {
       const prior = !source.tests && source.projectSnapshots?.find(test => test.id === id);
+      const description = savedProjectDescription(source, id);
       // Display aliases must not rewrite measurement snapshots or catalog names.
       const rawFvpName=["fvp_sj","fvp_cmj","sprint_fvp"].includes(id)&&isNative(source,id)?(source.tests||source.projectSnapshots||builtins).find(test=>test.id===id)?.name:undefined;
       return { id, name: prior?.name ?? rawFvpName ?? name, category,
+        ...(description !== undefined ? { description: normalizeProjectDescription(description) } : {}),
         primaryAbility: prior?.primaryAbility ?? primaryAbility,
         selectionDirection: prior?.selectionDirection ?? selectionDirection,
         ...([...reactiveIds, "cpet", "fvp_sj", "fvp_cmj", "sprint_fvp"].includes(id) ? isNative(source,id) ? { measurementVersion: 1 } : { legacyCustom: true } : {}),
@@ -446,6 +496,9 @@
     builtins,
     isNative,
     displayName,
+    projectDescription,
+    projectDescriptionLimit,
+    normalizeProjectDescription,
     registry,
     extraDefinitions,
     isManualMetric,

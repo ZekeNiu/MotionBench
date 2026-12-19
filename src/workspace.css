@@ -20,7 +20,27 @@
   :where(.workspace-view,.modal) input:is([type=checkbox],[type=radio]):focus:not(:focus-visible) { outline:none; }
   .workflow-step:focus-visible { border-radius:var(--radius-control); }
   .workspace-view h1:focus { outline:none; }
-  .workspace { transition:none; }
+  /* Use the document scroller for every screen, including long reports.
+     There is only one outer white surface and one inset around it. */
+  :root { --workspace-gap:14px; --workspace-radius:22px; }
+  body:has(> #workspace) { padding-block:var(--workspace-gap); }
+  #workspace {
+    margin-right:var(--workspace-gap); min-height:calc(100dvh - 2 * var(--workspace-gap));
+    background:var(--surface); border-radius:var(--workspace-radius);
+    box-shadow:var(--shadow-workspace); display:flow-root; transition:none;
+  }
+  body.sidebar-collapsed:not(.project-mode) #workspace { margin-left:var(--workspace-gap); }
+  #workspace .workspace-view > :is(.form-card,#managementContent),
+  #workspace .creation-page, #workspace .report-step-content {
+    border:0; box-shadow:none; border-radius:0;
+  }
+  #workspace .workspace-view > :is(.form-card,#managementContent) { padding:0; }
+  #workspace .report-step-content { padding-inline:0; }
+  #workspace :is(#reportSetupView,#settingsView) { box-shadow:var(--shadow-panel); }
+  #workspace .workspace-view .card { box-shadow:var(--shadow-panel); }
+  #workspace .profile-editor-header { background:var(--surface); }
+  .global-nav button .ui-icon { color:var(--muted); width:18px; height:18px; flex:0 0 18px; stroke-width:1.65; }
+  .global-nav button.active .ui-icon { color:var(--ink); stroke-width:1.9; }
   /* The header reserves space for the compact controls. Empty space stays
      transparent and passes clicks through to the page below it. */
   .workspace .topbar {
@@ -80,15 +100,16 @@
   .sidebar { border-right:0; transition:transform 160ms ease-out; }
   .sidebar .brand { padding:12px 16px; min-height:var(--topbar-height); }
   .sidebar .brand .sidebar-close { width:36px; height:40px; }
-  .sidebar .sidebar-directory { padding:14px 12px 6px; }
-  .sidebar .global-nav { padding:0; gap:2px; }
+  .sidebar .sidebar-directory { padding:12px 14px 6px; }
+  .sidebar .global-nav { padding:0; gap:3px; }
   .global-nav .nav-label, .global-nav .nav-label:first-child {
     color:var(--muted); font-size:13px; font-weight:500; letter-spacing:0;
-    margin:10px 8px 2px; padding:14px 6px 6px; border-color:var(--line);
+    margin:10px 11px 2px; padding:16px 0 6px; border-color:#dfe0e4;
   }
   .global-nav .nav-label:first-child { padding-top:0; }
   .global-nav button, .sidebar-action { color:var(--ink); font-size:15px; line-height:var(--leading-control); min-height:40px; padding:7px 14px; border-radius:8px; }
-  .sidebar .sidebar-bottom { padding:10px 12px 14px; }
+  .global-nav button { display:flex; align-items:center; gap:12px; min-height:42px; padding-inline:13px; border-radius:10px; }
+  .sidebar .sidebar-bottom { padding:12px 14px 14px; }
   .sidebar-bottom .sidebar-action { font-size:14px; gap:10px; }
   .sidebar-bottom p { display:none; }
   .global-nav button:hover,.sidebar-action:hover,#entryNav button:hover { background:var(--accent-soft); }
@@ -171,7 +192,7 @@
   #entryNav .entry-status-pill.amber { color:var(--amber); }
   #entryView>.form-card {
     padding:var(--sheet-padding) var(--sheet-padding) 0; display:flex; flex-direction:column;
-    min-height:calc(100dvh - var(--topbar-height) - 38px);
+    min-height:calc(100dvh - var(--topbar-height) - 2 * var(--workspace-gap) - 20px);
   }
   .entry-heading,.entry-person { display:flex; align-items:center; justify-content:space-between; gap:8px 18px; flex-wrap:wrap; }
   .entry-heading { margin-bottom:12px; }
@@ -236,16 +257,20 @@
 }
 @media screen and (min-width:1101px) {
   body:not(.project-mode) #sidebar { top:var(--topbar-height); }
+  body:is(:not(.sidebar-collapsed),.project-mode) .workspace-home #sidebarToggle {
+    min-width:34px; width:34px; padding:6px;
+  }
   body:not(.project-mode) #sidebar .brand { display:none; }
   /* Keep the home and navigation controls in the rail while it is visible.
      Only the controls for the current task float above the work surface. */
   body:is(:not(.sidebar-collapsed),.project-mode) .workspace-tools { display:contents; }
   body:is(:not(.sidebar-collapsed),.project-mode) .workspace-home {
-    position:fixed; top:9px; left:12px; width:calc(var(--sidebar) - 24px);
+    position:fixed; top:12px; left:16px; width:calc(var(--sidebar) - 28px);
+    justify-content:space-between; flex-direction:row-reverse;
     min-height:48px; z-index:28; pointer-events:auto;
   }
   body:is(:not(.sidebar-collapsed),.project-mode) .workspace .topbar {
-    justify-content:flex-end; padding-inline:10px 24px; max-width:1460px; margin-inline:auto;
+    justify-content:flex-end; padding-inline:var(--sheet-padding); max-width:1460px; margin-inline:auto;
   }
   body:is(:not(.sidebar-collapsed),.project-mode) .topbar .workspace-context {
     background:var(--tool-surface); backdrop-filter:var(--tool-filter); box-shadow:var(--tool-shadow);
@@ -253,16 +278,18 @@
     min-width:0; max-width:100%; pointer-events:auto;
   }
   body:not(.sidebar-collapsed) .workspace .topbar:has(#workspaceBack[hidden]) {
-    justify-content:flex-start; max-width:1240px; margin-bottom:-12px; padding:20px 32px 0;
+    justify-content:flex-start; max-width:1264px;
+  }
+  body:not(.sidebar-collapsed) .workspace:has(#reportView:not([hidden])) .topbar {
+    min-height:0; padding:0;
+  }
+  body:not(.sidebar-collapsed) .workspace:has(#reportView:not([hidden])) .workspace-context {
+    display:none;
   }
   body:not(.sidebar-collapsed) .topbar:has(#workspaceBack[hidden]) .workspace-context {
     background:none; backdrop-filter:none; box-shadow:none; border:0; padding:0;
   }
   body:not(.sidebar-collapsed) .topbar .record-context { padding:0; border:0; }
-  body:not(.sidebar-collapsed) .topbar:has(#workspaceBack[hidden]) .workspace-home {
-    background:var(--tool-surface); backdrop-filter:var(--tool-filter); box-shadow:var(--tool-shadow);
-    border:1px solid var(--line); border-radius:14px; padding-inline:3px;
-  }
   body.project-mode .workspace .topbar { justify-content:center; }
   body:not(.sidebar-collapsed) .workspace:has(#reportSetupView:not([hidden])) .topbar {
     max-width:1248px; padding-inline:24px; position:static;
@@ -272,9 +299,16 @@
   body.project-mode.sidebar-open .sidebar { transform:none; }
   #entryNav { display:flex; }
   .workspace-view.wrap { padding-top:14px; }
-  .workspace-view:is(#managementView,#entryView) { padding-left:10px; padding-bottom:24px; }
+  .workspace-view:is(#managementView,#entryView) { padding-inline:var(--sheet-padding); }
+  .workspace-view#entryView { padding-top:20px; padding-bottom:0; }
+  #workspace .report-view { max-width:1264px; }
+  body:not(.sidebar-collapsed) #workspace .report-view {
+    padding:30px clamp(26px,2.5vw,38px) 36px;
+  }
 }
 @media screen and (max-width:1100px) {
+  :root { --workspace-gap:10px; --workspace-radius:18px; }
+  #workspace { margin-left:var(--workspace-gap); }
   #entryNav:not(:popover-open) { display:none; }
   #entryNav:popover-open {
     display:flex; inset:calc(var(--topbar-height) + 4px) auto auto 12px;
@@ -308,7 +342,7 @@
   .workflow-step::before { display:none; }
 }
 @media screen and (max-width:700px) {
-  :root { --sheet-padding:16px; --ui-font-page:22px; --ui-font-section:18px; }
+  :root { --workspace-gap:0px; --workspace-radius:0; --sheet-padding:16px; --ui-font-page:22px; --ui-font-section:18px; }
   .workspace .topbar { padding:6px 8px 2px; }
   .workspace-tools { padding:2px 3px; gap:4px; }
   .topbar .workspace-context,.workspace-home,.topbar .toolbar { gap:2px; }
@@ -317,8 +351,9 @@
   .topbar .record-context { max-width:none; padding-inline:10px; }
   .top-brand { min-width:44px; justify-content:center; }
   .top-brand,.sidebar .global-nav button,.sidebar-action,#entryNav button { min-height:44px; }
-  .workspace-view.wrap { padding:12px 8px; }
-  .workspace-view:is(#settingsView,#reportSetupView) { margin:12px auto; width:calc(100% - 16px); }
+  .workspace-view.wrap { padding:14px 16px; }
+  .workspace-view:is(#settingsView,#reportSetupView) { margin:0 auto; width:100%; }
+  #workspace :is(#settingsView,#reportSetupView) { border:0; box-shadow:none; border-radius:0; }
   .workflow-steps,#entrySteps { gap:4px; align-items:start; }
   .workflow-step,#entrySteps .workflow-step { flex:1; flex-direction:column; gap:3px; min-height:48px; font-size:13px; }
   .workflow-step b,#entrySteps .workflow-step b { width:23px; height:23px; font-size:13px; }

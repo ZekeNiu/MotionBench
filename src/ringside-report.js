@@ -62,11 +62,28 @@
     const columns = widths.length === headers.length ? `<colgroup>${widths.map(width => `<col style="width:${width}%">`).join("")}</colgroup>` : "";
     return `<div class="table-wrap"><table${className ? ` class="${E(className)}"` : ""}>${columns}<thead><tr>${headers.map((h, col) => `<th scope="col"${classes[col]}>${E(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row, i) => `<tr${typeof keys[i] === "object" ? ` data-row-id="${E(keys[i].id)}" data-iso-region="${E(keys[i].region || "")}"` : keys[i] ? ` data-metric-id="${E(keys[i])}"` : ""}>${row.map((value, col) => `<td${classes[col]} data-label="${E(headers[col])}">${cell(value)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   };
-  function testTitle(title, context = "", { notice = "", patch = "", headingClass = "" } = {}) {
-    const info = context && context !== title
-      ? `<details class="test-context"><summary aria-label="${E(title)}的测试说明" title="测试说明"><svg class="ui-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v1" stroke-linecap="round"/></svg></summary><p${patch === "sprint-target-summary" ? ' class="sprint-target-summary"' : ""}${patch ? ` data-report-patch="${E(patch)}"` : ""}>${E(context)}</p></details>`
-      : "";
-    return `<div class="test-title${headingClass ? " " + headingClass : ""}"><h4>${E(title)}</h4>${info}${notice ? `<p class="test-notice">${E(notice)}</p>` : ""}</div>`;
+  // Resolve editorial copy only at render time. Do not add it to the
+  // measurement model, statistical inputs, or the assessment projection.
+  function projectIntroductions(record, tests) {
+    const catalog = global.App?.getDescriptionCatalog?.();
+    return tests.map(({ id, name }) => ({ id, name, description: T.projectDescription(record, id, catalog) }));
+  }
+  function testTitle(title, tests = [], { grouped = tests.length > 1, notice = "", patch = "", headingClass = "" } = {}) {
+    const entries = [];
+    for (const { name, description } of tests) {
+      const text = typeof description === "string" ? description.trim() : "";
+      if (text && !entries.some(entry => entry.name === name && entry.text === text))
+        entries.push({ name, text });
+    }
+    let info = "";
+    if (entries.length) {
+      const content = grouped
+        ? `<dl>${entries.map(entry => `<div><dt>${E(entry.name)}</dt><dd>${E(entry.text)}</dd></div>`).join("")}</dl>`
+        : `<p>${E(entries[0].text)}</p>`;
+      info = `<details class="test-context" data-pdf-ignore data-intro-ids="${E(tests.map(test => test.id).join(" "))}"><summary aria-label="${E(title)}的项目介绍" title="项目介绍"><svg class="ui-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v1" stroke-linecap="round"/></svg></summary><div class="test-introduction">${content}</div></details>`;
+    }
+    const status = notice ? `<p class="test-notice${patch === "sprint-target-summary" ? " sprint-target-summary" : ""}"${patch ? ` data-report-patch="${E(patch)}"` : ""}>${E(notice)}</p>` : "";
+    return `<div class="test-title${headingClass ? " " + headingClass : ""}"><h4>${E(title)}</h4>${info}${status}</div>`;
   }
   // The disclosure belongs to the rendered block. Each constituent action
   // keeps its own identity for comparison reports and the raw-data appendix.
@@ -349,19 +366,21 @@
         .join("");
       return (metrics.length ? metricTable(metrics, true) : "") + notes;
     };
-    function block(tests, title, meta, content, { includeRepeats = true, notice = "", fallbackRaw = false } = {}) {
+    function block(tests, title, meta, content, { supplementalOnly = false, notice = "", fallbackRaw = false } = {}) {
       const [first, ...rest] = tests;
       const remainder = tests.flatMap((t) =>
         t.metrics.filter((d) => !consumedMetrics.has(d.id)),
       );
       if (remainder.length) content += metricTable(remainder, true);
-      if (includeRepeats) {
+      const notes = new Set();
+      let raw = "";
+      if (!supplementalOnly) {
         const actions = tests.map(test => repeatAction(test) ||
           (fallbackRaw && { id: test.id, label: test.name, html: rawTable(test) }));
-        content += rawDisclosure(title, actions);
+        raw = rawDisclosure(title, actions);
         // One measurement already appears in the results. Keep any independent
         // acquisition note with the protocol instead of repeating the table.
-        const notes = new Set();
+        // Paired isometric groups share the same source row and its one note.
         tests.forEach((test, index) => {
           if (actions[index]) return;
           for (const group of s.repetitions || []) {
@@ -375,9 +394,18 @@
             }
           }
         });
-        if (notes.size) meta = [meta, ...notes].filter(Boolean).join("；");
       }
-      return `<article class="test-block" id="detail-${E(first.id)}" data-test-ids="${E(tests.map((t) => t.id).join(" "))}">${rest.map((t) => `<span class="test-anchor" id="detail-${E(t.id)}"></span>`).join("")}${testTitle(title, meta, {notice})}${content}</article>`;
+      const condition = String(meta || "").trim();
+      if (condition && condition !== title)
+        content += `<p class="test-observation"><span>测试条件</span>${E(condition)}</p>`;
+      if (notes.size)
+        content += `<p class="test-observation"><span>测试备注</span>${[...notes].map(E).join("；")}</p>`;
+      const introductions = supplementalOnly ? [] : projectIntroductions(state, tests);
+      if (first.renderer === "speed") {
+        const order = report.speedReference.metrics.map(metric => metric.testId);
+        introductions.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      }
+      return `<article class="test-block" id="detail-${E(first.id)}" data-test-ids="${E(tests.map((t) => t.id).join(" "))}">${rest.map((t) => `<span class="test-anchor" id="detail-${E(t.id)}"></span>`).join("")}${testTitle(title, introductions, { notice, grouped: tests.length > 1 || first.renderer === "jumps" })}${content}${raw}</article>`;
     }
     const chart = (html, spec) => `<div class="chart-wrap${spec ? " adaptive-chart" : ""}${spec?.kind === "generic" ? " generic-charts" : ""}"${spec ? ` data-chart-kind="${E(spec.kind)}" data-chart-input="${E(JSON.stringify(spec.args))}"` : ""}>${html}</div>`;
     const pair = (figure, data, className = "", spec) =>
@@ -722,7 +750,8 @@
           }
           return { ...metric, name };
         });
-        const meta = [measured?.modality === "treadmill" ? "跑台" : measured?.modality === "cycle" ? "功率车" : "", measured?.protocol, N(measured?.peak.rer) !== null ? "RER " + F(measured.peak.rer, 2) : ""].filter(Boolean).join(" · ");
+        const protocol = String(measured?.protocol || "").replace(/^CPET 实测；保留原报告阈值与摄氧量名称(?:[；;]\s*|$)/, "");
+        const meta = [measured?.modality === "treadmill" ? "跑台" : measured?.modality === "cycle" ? "功率车" : "", protocol, N(measured?.peak.rer) !== null ? "RER " + F(measured.peak.rer, 2) : ""].filter(Boolean).join(" · ");
         return block(tests, tests[0].name, meta, metricTable(metrics, true));
       },
       scalar: (tests) => {
@@ -750,6 +779,9 @@
       },
       imtp: (tests) => {
         const force = { ...r.forceTime, yAxis: state.views.imtp.yAxis };
+        const imtpProtocol = String(state.protocol.imtp || "")
+          .replace(/^(?:IMTP[；;：:]\s*)?姿势、固定方式、采样率与力起点待记录(?:[；;]\s*|$)/, "")
+          .replace(/^IMTP[；;：:]\s*/, "");
         const metrics = consume(tests[0].metrics);
         const resultRows = ["imtp_peak_force", "imtp_relative_force"]
           .map((id) => metrics.find((metric) => metric.id === id)).filter(Boolean);
@@ -789,7 +821,7 @@
         return block(
           tests,
           projectName("imtp", "IMTP"),
-          projectName("imtp", "IMTP") === "IMTP" ? state.protocol.imtp?.replace(/^IMTP[；;：:]\s*/, "") : state.protocol.imtp,
+          state.demo && imtpProtocol === "新增数据为模拟演示" ? "" : imtpProtocol,
           `<div class="chart-controls no-print"><label>纵轴 <select data-path="views.imtp.yAxis" aria-label="IMTP 纵轴"><option value="percent"${force.yAxis !== "force" ? " selected" : ""}>峰值百分比</option><option value="force"${force.yAxis === "force" ? " selected" : ""}>绝对力 N</option></select></label></div>` +
           pair(V.forceTime(force), data, "imtp-detail", { kind: "forceTime", args: [force] }) + notes,
         );
@@ -940,7 +972,7 @@
         for (const test of lvpTests) {
           const extras = supplemental([test]);
           performance += extras
-            ? block([test], test.name, "", extras, {includeRepeats:false})
+            ? block([test], test.name, "", extras, {supplementalOnly:true})
             : `<span class="test-anchor" id="detail-${E(test.id)}" data-test-ids="${E(test.id)}"></span>`;
         }
         performance += "</div>";
@@ -993,8 +1025,9 @@
       const seriesGroups = (series) => s.repetitions.filter((g) => g.testId === series.testId && (!g.side || series.id === g.testId + g.side));
       // The two Landmine series share one acquisition table. Keep the order of
       // actions in the chart, regardless of which series are currently checked.
-      const rawActions = [...new Set(all.map(series => series.testId))]
-        .map(id => report.projects.find(test => test.id === id)).filter(Boolean).map(repeatAction);
+      const actions = [...new Set(all.map(series => series.testId))]
+        .map(id => report.projects.find(test => test.id === id)).filter(Boolean);
+      const rawActions = actions.map(repeatAction);
       const repeated = all.some((series) => hasStatistics(seriesGroups(series).flatMap((g) => g.statistics)));
       const loadCells = (series) => [0, 1].map((col) => seriesGroups(series).filter((g) => g.statistics[0]?.n >= 3).map((g) =>
         `<div class="stat-load">${statisticCells(g.statistics[0], F(g.load, 0) + " kg")[col]}</div>`).join("") || "—");
@@ -1030,7 +1063,7 @@
             z.extrapolated ? "含外推" : "实测范围",
           ]),
         );
-      return `<article class="lvp-card" id="lvp-${limb}"><div class="test-title"><h4>${upper ? "上肢" : "下肢"} LVP</h4></div><div class="lvp-controls no-print">${menu}${check("views." + key + ".showPoints", opts.showPoints, "实测点")}${check("views." + key + ".showBand", opts.showBand, "95%置信带")}${check("views." + key + ".showEstimate", opts.showEstimate, "估计点")}</div><div class="detail-pair${repeated ? " wide-results" : ""}" data-pdf-pair><div class="chart-wrap adaptive-chart" data-chart-kind="lvp" data-chart-input="${E(JSON.stringify([selected.map((x) => ({ ...x, estimate: x.est })), opts]))}">${
+      return `<article class="lvp-card" id="lvp-${limb}">${testTitle((upper ? "上肢" : "下肢") + " LVP", projectIntroductions(state, actions), {grouped:true})}<div class="lvp-controls no-print">${menu}${check("views." + key + ".showPoints", opts.showPoints, "实测点")}${check("views." + key + ".showBand", opts.showBand, "95%置信带")}${check("views." + key + ".showEstimate", opts.showEstimate, "估计点")}</div><div class="detail-pair${repeated ? " wide-results" : ""}" data-pdf-pair><div class="chart-wrap adaptive-chart" data-chart-kind="lvp" data-chart-input="${E(JSON.stringify([selected.map((x) => ({ ...x, estimate: x.est })), opts]))}">${
         selected.length
           ? V.lvp(
               selected.map((x) => ({ ...x, estimate: x.est })),
@@ -1158,7 +1191,7 @@
     const config = solved.config || record.sprintFvpConfig || {}, conditions = [`${F(solved.mass ?? record.athlete.mass, 1)} kg`, `身高 ${F(solved.heightCm ?? config.heightCm ?? record.athlete.height, 1)} cm`, `${F(config.temperatureC, 1)} °C`, `${F(config.pressureHpa, 1)} hPa`, `风速 ${F(config.windMps, 2)} m/s`].join(" · ");
     const trials = (solved.trials || []).filter(trial => trial.present).flatMap(trial => (trial.inputSplits || trial.splits || []).filter(split => N(split.distanceM) !== null || N(split.timeS) !== null).map((split, index) => [String(trial.index + 1), F(split.distanceM, 1), F(split.timeS, 3), E(trial.excluded ? "已排除" : trial.selected ? "采用" : trial.eligible ? "保留" : trial.reason || "待复核"), index === 0 ? E([trial.notes, trial.exclusionReason].filter(Boolean).join("；")) : ""]));
     const method = `<details class="fvp-method sprint-fvp-method"><summary>拟合残差、测试条件与方法</summary><p>${E(conditions)}</p><p>${E(solved.selectionBasis || "采用同一完整冲刺试次的分段计时")}${selected ? ` · 第 ${selected.index + 1} 次` : ""}。${config.inputTimeMode === "interval" ? "分段耗时累加为累计时间" : "累计时间输入"}；固定时间修正 ${F(config.timeCorrectionS, 3)} s，起始位置修正 ${F(config.positionStartM, 2)} m。</p>${fitRows.length ? table(["距离 m", "累计时间 s", "拟合距离 m", "残差 m"], fitRows, [], "sprint-fvp-fit-table") : ""}<p>V(t) = Vmax(1 − exp(−t/τ))，x(t) = Vmax[t + τ(exp(−t/τ) − 1)]。τ ${F(solved.fit?.tau, 3)} s；距离残差 RMSE ${F(solved.fit?.rmseM, 4)} m；F–V 回归 R² ${F(model.r2, 4)}。</p><p>水平力由体重×加速度与空气阻力求得，以 0.1 s 采样至当前试次末段时间；RF = F水平/√(F水平² + (mg)²)，RF max 为 t &gt; 0.3 s 样本中的最大值，DRF 为同一窗口 RF–V 回归斜率，以百分点/(m/s)显示。</p><p>V₀ 为 F–V 外推的零力速度；Vmax 为分段速度模型的渐近值；终点速度为测试末段时间的模型值；Vopt = V₀/2 为峰值功率对应速度。</p><p>距离最优剖面由独立冲刺模型在固定 Pmax、体重与空气阻力下求最短目标距离时间。相对最优剖面 = 100·SFV/SFVopt；FVP 不平衡性 = 100·|1 − SFV/SFVopt|。${solved.optimum?.valid && solved.optimum.withinStudySimulation === false ? "当前目标距离或功率超出原研究的模拟范围。" : ""}</p><p><a href="https://doi.org/10.1111/sms.12490" target="_blank" rel="noopener noreferrer">Samozino 等 · 分段计时冲刺力–速度–功率方法（2016）</a> · <a href="https://doi.org/10.1111/sms.14097" target="_blank" rel="noopener noreferrer">Samozino 等 · 距离最优冲刺 F–V（2022）</a></p>${confidenceMethod}</details>`;
-    return `<article class="fvp-analysis-card sprint-fvp-analysis" id="detail-sprint_fvp" data-test-ids="sprint_fvp" data-sprint-fvp-panel>${testTitle(title, distanceText, { patch:"sprint-target-summary", headingClass:"fvp-analysis-heading" })}${controls}<div data-report-patch="sprint-confidence-status">${confidenceStatus}</div><div class="detail-pair sprint-fvp-profile-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="sprint-profile-chart" data-chart-kind="sprintFvp" data-chart-input="${E(JSON.stringify([graph, view]))}">${V.sprintFvp(graph, view)}</div><div class="detail-data" data-report-patch="sprint-profile-results">${result}</div></div>${method}${trials.length ? rawDisclosure(title, [{id:"sprint_fvp", label:title, appendixLabel:title + " · 原始录入分段", html:table(["试次", "录入距离 m", "录入时间 s", "采用情况", "备注"], trials, [], "repeat-raw-table")}], "fvp-raw-trials") : ""}</article>`;
+    return `<article class="fvp-analysis-card sprint-fvp-analysis" id="detail-sprint_fvp" data-test-ids="sprint_fvp" data-sprint-fvp-panel>${testTitle(title, print ? [] : projectIntroductions(record, [{id:"sprint_fvp", name:title}]), { notice:distanceText, patch:"sprint-target-summary", headingClass:"fvp-analysis-heading" })}${controls}<div data-report-patch="sprint-confidence-status">${confidenceStatus}</div><div class="detail-pair sprint-fvp-profile-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="sprint-profile-chart" data-chart-kind="sprintFvp" data-chart-input="${E(JSON.stringify([graph, view]))}">${V.sprintFvp(graph, view)}</div><div class="detail-data" data-report-patch="sprint-profile-results">${result}</div></div>${method}${trials.length ? rawDisclosure(title, [{id:"sprint_fvp", label:title, appendixLabel:title + " · 原始录入分段", html:table(["试次", "录入距离 m", "录入时间 s", "采用情况", "备注"], trials, [], "repeat-raw-table")}], "fvp-raw-trials") : ""}</article>`;
   }
   function sprintElasticityData(framework, view) {
     const compact = points => (points || []).map(point => ({ changePct: point.changePct, valid: point.valid, deltaPct: point.timeGainPct ?? -point.deltaPct }));
@@ -1188,7 +1221,7 @@
     const input = (key, text) => `<label>${text}<input type="number" data-sprint-scenario="${key}" value="${E(analysis[key] ?? 0)}" step="any" aria-label="冲刺${text}"></label>`;
     const toggle = (key, text) => `<label><input type="checkbox" data-sprint-fvp-view="${key}"${view[key] !== false ? " checked" : ""}>${text}</label>`;
     const controls = print ? `<p class="fvp-table-note">情景参数改变：F₀ ${F(analysis.deltaForcePct ?? 0, 2)}% · V₀ ${F(analysis.deltaVelocityPct ?? 0, 2)}%。</p>` : `<form class="fvp-scenario-form no-print" data-sprint-scenario-form>${input("deltaForcePct", "F₀ 改变 · %")}${input("deltaVelocityPct", "V₀ 改变 · %")}</form><p class="fvp-draft-status no-print" data-elasticity-draft-status data-elasticity-id="sprint_fvp" role="status" hidden></p><div class="fvp-controls fvp-response-controls no-print"><label>图表视图 <select data-sprint-elasticity-view="elasticityView" aria-label="冲刺FVP弹性框架图表视图"><option value="response"${!distance ? " selected" : ""}>参数改变与表现响应</option><option value="distance"${distance ? " selected" : ""}>弹性随距离变化</option></select></label><span class="fvp-response-toggles"${distance ? " hidden" : ""}>${toggle("responseForce", "仅 F₀")}${toggle("responseVelocity", "仅 V₀")}${toggle("responseBoth", "F₀ 与 V₀ 同时")}</span></div>`;
-    return `<article class="fvp-analysis-card" data-sprint-elasticity-panel>${testTitle("冲刺FVP弹性框架", `目标距离 ${F(framework.targetDistanceM ?? stats.sprintFvp?.targetDistanceM, 1)} m · 模型预测冲刺时间`, { patch:"sprint-elasticity-heading", headingClass:"fvp-analysis-heading" })}${controls}<div class="detail-pair fvp-elasticity-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="sprint-elasticity-chart" data-chart-kind="${kind}" data-chart-input="${E(JSON.stringify([graph]))}">${V[kind](graph)}</div><div class="detail-data" data-report-patch="sprint-scenario-results">${sprintElasticityTable(framework)}</div></div><p class="fvp-table-note">正值表示预测冲刺时间缩短。弹性描述时间敏感性，情景结果用于比较训练方向。</p><details class="fvp-method"><summary>弹性计算与来源</summary><p>沿用当前冲刺 F₀、V₀ 与已记录的空气条件；参数改变后重新求解到达目标距离的冲刺时间。${framework.elasticity?.differenceMethod === "analytic-no-drag" ? "无空气阻力时，力量与速度弹性由解析式计算" : "含空气阻力时，力量与速度弹性分别以单端提高 1% 的冲刺时间变化估算"}；ER = Fₑ/vₑ，EN = √(Fₑ² + vₑ²)。</p><p>距离视图展示同一剖面在不同目标距离的弹性；EN 最低点与 ER = 1 的平衡点分别求解。</p><p>方法 ${E(framework.methodVersion || "待计算")} · bioRxiv 预印本</p><p><a href="https://doi.org/10.64898/2026.08.29.748040" target="_blank" rel="noopener noreferrer">Quantifying sprint force-velocity elasticity: implications for individualized training decisions</a></p></details></article>`;
+    return `<article class="fvp-analysis-card" data-sprint-elasticity-panel>${testTitle("冲刺FVP弹性框架", [], { notice:`目标距离 ${F(framework.targetDistanceM ?? stats.sprintFvp?.targetDistanceM, 1)} m · 模型预测冲刺时间`, patch:"sprint-elasticity-heading", headingClass:"fvp-analysis-heading" })}${controls}<div class="detail-pair fvp-elasticity-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="sprint-elasticity-chart" data-chart-kind="${kind}" data-chart-input="${E(JSON.stringify([graph]))}">${V[kind](graph)}</div><div class="detail-data" data-report-patch="sprint-scenario-results">${sprintElasticityTable(framework)}</div></div><p class="fvp-table-note">正值表示预测冲刺时间缩短。弹性描述时间敏感性，情景结果用于比较训练方向。</p><details class="fvp-method"><summary>弹性计算与来源</summary><p>沿用当前冲刺 F₀、V₀ 与已记录的空气条件；参数改变后重新求解到达目标距离的冲刺时间。${framework.elasticity?.differenceMethod === "analytic-no-drag" ? "无空气阻力时，力量与速度弹性由解析式计算" : "含空气阻力时，力量与速度弹性分别以单端提高 1% 的冲刺时间变化估算"}；ER = Fₑ/vₑ，EN = √(Fₑ² + vₑ²)。</p><p>距离视图展示同一剖面在不同目标距离的弹性；EN 最低点与 ER = 1 的平衡点分别求解。</p><p>方法 ${E(framework.methodVersion || "待计算")} · bioRxiv 预印本</p><p><a href="https://doi.org/10.64898/2026.08.29.748040" target="_blank" rel="noopener noreferrer">Quantifying sprint force-velocity elasticity: implications for individualized training decisions</a></p></details></article>`;
   }
   function fvpChartData(solved) {
     const current=solved.current||solved.model||{}, profiles=[];
@@ -1287,7 +1320,7 @@
       const input=(key,text)=>`<label>${text}<input type="number" data-fvp-scenario="${key}" data-fvp-id="${id}" value="${E(analysis[key]??0)}" step="any" aria-label="${text}"></label>`;
       const scenario=print?`<p class="fvp-table-note">情景参数改变：F₀ ${F(analysis.deltaForcePct??0,2)}% · V₀ ${F(analysis.deltaVelocityPct??0,2)}%。</p>`:`<form class="fvp-scenario-form no-print" data-fvp-scenario-form data-fvp-id="${id}">${input("deltaForcePct","F₀ 改变 · %")}${input("deltaVelocityPct","V₀ 改变 · %")}</form><p class="fvp-draft-status no-print" data-elasticity-draft-status data-elasticity-id="${id}" role="status" hidden></p><div class="fvp-scenario-shortcuts no-print">${[["force","仅 F₀ +5%"],["velocity","仅 V₀ +5%"],["both","两者 +5%"]].map(([key,text])=>`<button type="button" class="btn small" data-fvp-shortcut="${key}" data-fvp-id="${id}">${text}</button>`).join("")}</div>`;
       const responseControls=print?"":`<div class="fvp-controls fvp-response-controls no-print"><label>图表视图 <select data-fvp-view="elasticityView" data-fvp-id="${id}" aria-label="跳跃FVP弹性框架图表视图"><option value="response"${view.elasticityView!=="constraint"?" selected":""}>参数改变与表现响应</option><option value="constraint"${view.elasticityView==="constraint"?" selected":""}>固定预测跳跃高度 · ER–EN</option></select></label><span class="fvp-response-toggles"${view.elasticityView==="constraint"?" hidden":""}>${toggle("responseForce","仅 F₀")}${toggle("responseVelocity","仅 V₀")}${toggle("responseBoth","F₀ 与 V₀ 同时")}</span></div>`;
-      return `<article class="fvp-analysis-card" data-fvp-panel="${id}" data-fvp-pinned-load="${view.pinnedLoad===null?"":E(view.pinnedLoad)}">${testTitle(profileTitle, `${angle===90?"90° 垂直":"30° 倾斜目标"} · ${solved.points?.length||0} 个负荷代表点`, {patch:`jump-heading-${id}`, headingClass:"fvp-analysis-heading"})}${common}${controls}<div class="detail-pair fvp-profile-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="jump-profile-chart-${id}" data-chart-kind="jumpFvp" data-chart-input="${E(JSON.stringify([graph,view]))}">${V.jumpFvp(graph,view)}</div><div class="detail-data" data-report-patch="jump-profile-results-${id}">${fvpResultTable(solved)}</div></div><p class="fvp-load-legend no-print" data-fvp-selection-summary hidden></p>${fvpLoadTable({...solved,id})}${showFvpMethod?fvpMethod(record,{...solved,id}):""}${fvpRawTrials(record,id,solved,displayName)}</article><article class="fvp-analysis-card" data-fvp-elasticity="${id}">${testTitle(`跳跃FVP弹性框架 · ${label}`, "90° 垂直 · 模型预测跳跃高度；与上方剖面的目标方向独立。弹性描述当前剖面附近的高度敏感性；情景为重新计算的模型预测。", {headingClass:"fvp-analysis-heading"})}${scenario}${responseControls}<div class="detail-pair fvp-elasticity-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="jump-elasticity-chart-${id}" data-chart-kind="${elasticityKind}" data-chart-input="${E(JSON.stringify([elasticity]))}">${V[elasticityKind](elasticity)}</div><div class="detail-data" data-report-patch="jump-scenario-results-${id}" data-fvp-scenario-results>${fvpScenarioTable({...solved,id})}</div></div></article>`;
+      return `<article class="fvp-analysis-card" data-fvp-panel="${id}" data-fvp-pinned-load="${view.pinnedLoad===null?"":E(view.pinnedLoad)}">${testTitle(profileTitle, print ? [] : projectIntroductions(record, [{id,name:profileTitle}]), {notice:`${angle===90?"90° 垂直":"30° 倾斜目标"} · ${solved.points?.length||0} 个负荷代表点`, patch:`jump-heading-${id}`, headingClass:"fvp-analysis-heading"})}${common}${controls}<div class="detail-pair fvp-profile-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="jump-profile-chart-${id}" data-chart-kind="jumpFvp" data-chart-input="${E(JSON.stringify([graph,view]))}">${V.jumpFvp(graph,view)}</div><div class="detail-data" data-report-patch="jump-profile-results-${id}">${fvpResultTable(solved)}</div></div><p class="fvp-load-legend no-print" data-fvp-selection-summary hidden></p>${fvpLoadTable({...solved,id})}${showFvpMethod?fvpMethod(record,{...solved,id}):""}${fvpRawTrials(record,id,solved,displayName)}</article><article class="fvp-analysis-card" data-fvp-elasticity="${id}">${testTitle(`跳跃FVP弹性框架 · ${label}`, "90° 垂直 · 模型预测跳跃高度；与上方剖面的目标方向独立。弹性描述当前剖面附近的高度敏感性；情景为重新计算的模型预测。", {headingClass:"fvp-analysis-heading"})}${scenario}${responseControls}<div class="detail-pair fvp-elasticity-pair" data-pdf-pair><div class="chart-wrap adaptive-chart" data-report-patch="jump-elasticity-chart-${id}" data-chart-kind="${elasticityKind}" data-chart-input="${E(JSON.stringify([elasticity]))}">${V[elasticityKind](elasticity)}</div><div class="detail-data" data-report-patch="jump-scenario-results-${id}" data-fvp-scenario-results>${fvpScenarioTable({...solved,id})}</div></div></article>`;
     }).join("")}</div>`;
   }
   function prepareFVPPrint(clone,snapshot) {
@@ -1467,5 +1500,5 @@
     layoutCharts(container);
     bindFVPInteractions(container);
   }
-  global.RingsideReport = { build, summary, overview, render, layoutCharts, observeCharts, renderFVPAnalysis, renderSprintFVPAnalysis, renderSprintElasticityAnalysis, renderCapabilityAnalysis, prepareFVPPrint, patchCapabilityAnalysis, previewFVP, bindFVPInteractions };
+  global.RingsideReport = { build, summary, overview, render, testTitle, layoutCharts, observeCharts, renderFVPAnalysis, renderSprintFVPAnalysis, renderSprintElasticityAnalysis, renderCapabilityAnalysis, prepareFVPPrint, patchCapabilityAnalysis, previewFVP, bindFVPInteractions };
 })(window);

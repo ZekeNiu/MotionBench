@@ -20,6 +20,7 @@ async function main(){
     for(const record of f.records)M.applyAge(record,record.athlete.birthDate);
     lib.classifications={version:1,sports:[{id:'sport-a',name:'综合运动甲',subdivisionLabel:'主要位置'},{id:'sport-b',name:'综合运动乙',subdivisionLabel:'项目小项'}],subdivisions:[{id:'position-a',sportId:'sport-a',name:'位置一'},{id:'position-b',sportId:'sport-b',name:'位置一'}],ageBands:[{id:'age-adult',name:'20–29岁',min:20,max:29}]};
     lib.groups=[{id:'team-a',name:'合成一队'},{id:'team-b',name:'合成二队'}];lib.catalog=f.catalog;
+    lib.catalog.tests.find(t=>t.id==='cmj').description='横向跳跃 <em>项目介绍</em>';
     lib.catalog.definitions.forEach(d=>{if(d.id.startsWith('long_')){d.directionStatus='confirmed';d.resultMeaning='numeric';if(d.id==='long_unknown')d.direction='none';}});
     lib.evaluationProfiles=[RingsideEvaluation.serializeProfile(f.profile)];lib.defaultEvaluationProfileId=f.profile.id;
     lib.athletes=Array.from({length:3},(_,i)=>{const id='horizontal-athlete-'+i,name=i===1?'横向比较长姓名运动员·用于检查表头与图例完整显示':'横向合成队员'+(i+1),records=f.records.map((source,j)=>{const r=structuredClone(source);r.athleteId=id;r.recordId='horizontal-record-'+i+'-'+j;r.athlete.name=name;r.athlete.sex='男';r.athlete.sport=i===2?'综合运动乙':'综合运动甲';r.evaluationProfileId=f.profile.id;r.data.cmj.forEach(row=>row.height+=i*5);if(i===0&&j===0)r.data.cmj.forEach(row=>row.height+=40);return r;});return {id,name,profile:{...M.profileFromRecord(records[0]),sportId:i===2?'sport-b':'sport-a',subdivisionId:i===2?'position-b':'position-a'},groupId:i===2?'team-b':'team-a',archived:i===2,deletedAt:null,records};});
@@ -57,7 +58,15 @@ async function main(){
    await page.locator('#aggMode').selectOption('mean');await page.waitForFunction(()=>App.getHorizontal()?.mode==='mean');
    const facts=await page.evaluate(()=>App.getHorizontal().references.map(ref=>ref.projects.flatMap(p=>p.metrics).find(row=>row.metricId==='cmj_height')?.benchmark));
    assert.equal(facts[0].n,3);assert.equal(facts[0].mean,49);assert.equal(facts[1].mean,61);assert.equal(facts[1].best,80);
-   assert.ok(await page.locator('#detailContent svg').count());assert.equal(await page.locator('#reportView').getAttribute('data-horizontal'),'true');
+   const info=page.locator('.horizontal-test[id$="-cmj"] .test-context');
+   assert.equal(await info.count(),1);
+   assert.equal(await info.locator('.test-introduction').isVisible(),false);
+   await info.locator('summary').press('Enter');
+   assert.equal(await info.locator('.test-introduction').innerText(),'横向跳跃 <em>项目介绍</em>');
+   assert.equal(await info.locator('em').count(),0);
+   await info.locator('summary').press('Space');
+   assert.equal(await info.locator('.test-introduction').isVisible(),false);
+   assert.ok(await page.locator('#detailContent svg:not(.ui-icon)').count());assert.equal(await page.locator('#reportView').getAttribute('data-horizontal'),'true');
    assert.deepEqual(await page.evaluate(async ids=>Promise.all(ids.records.flat().map(id=>App.getRepository().loadRecord(id))),ids),baseline);
   });
   await check('view selection is independent of sample and survives reopen',async()=>{
@@ -71,7 +80,9 @@ async function main(){
   await check('independent narrative and frozen JSON HTML round trips',async()=>{
    await page.evaluate(()=>App.openEntry('narrative'));await page.locator('#interpEditor').fill('横向人工解读：按同条件群体参照安排下一阶段训练。');await page.evaluate(()=>App.showReport(false));await page.evaluate(()=>App.saveNow());assert.match(await page.locator('#narrativeView').innerText(),/横向人工解读/);
    const expected=await page.evaluate(projection),profiles=await page.evaluate(()=>App.getLibrary().evaluationProfiles.map(p=>RingsideEvaluation.serializeProfile(p))),json=await download('JSON'),html=await download('HTML'),payload=JSON.parse(fs.readFileSync(json,'utf8'));assert.equal(payload.kind,'horizontal-report');assert.equal(payload.library.athletes.length,2);assert.equal(payload.library.athletes.flatMap(a=>a.records).length,2);assert.deepEqual(payload.library.evaluationProfiles,profiles);
-   const extra=await context.newPage();watch(extra);await extra.goto(pathToFileURL(html).href);await ready(extra);assert.deepEqual(await extra.evaluate(projection),expected);assert.equal(await extra.evaluate(()=>App.getLibrary().athletes.length),2);await extra.close();
+   const extra=await context.newPage();watch(extra);await extra.goto(pathToFileURL(html).href);await ready(extra);assert.deepEqual(await extra.evaluate(projection),expected);assert.equal(await extra.evaluate(()=>App.getLibrary().athletes.length),2);
+   assert.equal(await extra.locator('.horizontal-test[id$="-cmj"] .test-introduction').textContent(),'横向跳跃 <em>项目介绍</em>');
+   await extra.close();
    await page.evaluate(payload=>App.importPayload(payload),payload);assert.deepEqual(await page.evaluate(projection),expected);
    assert.deepEqual(await page.evaluate(async ids=>Promise.all(ids.records.flat().map(id=>App.getRepository().loadRecord(id))),ids),baseline);
   });
@@ -118,11 +129,12 @@ async function main(){
     const print=await page.evaluate(()=>{
      const live=document.querySelector('#reportView'),node=live.cloneNode(true);
      const keys=host=>[...host.querySelectorAll('[data-horizontal-raw-key]')].map(n=>n.dataset.horizontalRawKey);
+     node.querySelector('.horizontal-test .test-context').open=true;
      RingsideHorizontalView.preparePrint(node,App.getHorizontal(),App.getHorizontalDocument().views);
-     return {references:[...node.querySelectorAll('[data-horizontal-reference]')].map(n=>n.dataset.horizontalReference),
+     return {introductions:node.querySelectorAll('.test-context').length,references:[...node.querySelectorAll('[data-horizontal-reference]')].map(n=>n.dataset.horizontalReference),
        raw:keys(node),expected:keys(live),direction:!!node.querySelector('#directionMetrics'),samples:node.querySelectorAll('.horizontal-samples-table tbody tr').length};
     });
-    assert.deepEqual(print.references,[ref]);assert.ok(print.raw.length>0);assert.deepEqual(print.raw,print.expected);
+    assert.equal(print.introductions,0);assert.deepEqual(print.references,[ref]);assert.ok(print.raw.length>0);assert.deepEqual(print.raw,print.expected);
     assert.equal(print.raw.length,new Set(print.raw).size);assert.equal(print.direction,false);assert.equal(print.samples,3);
    }
   });

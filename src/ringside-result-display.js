@@ -241,6 +241,31 @@
       }
     });
   }
+  // Descriptions belong to the shared project, not to a person or a chart.
+  // A saved report may predate the catalog field. In that case, prefer the
+  // latest measured record, independent of the selected athlete or sort order.
+  function projectTitle(project, model, showIntroductions = true) {
+    const report = root.RingsideReport;
+    if (!report?.testTitle) return `<div class="test-title"><h4>${escape(project.name)}</h4></div>`;
+    if (!showIntroductions || project.id.startsWith("capability:")) return report.testTitle(project.name);
+    const catalog = root.App?.getDescriptionCatalog?.();
+    const records = model.sourceRecords || (model.kind === "longitudinal" ? model.periods : model.participants || []).map(p => p.record);
+    const tests = (project.testIds || [project.id]).map(id => {
+      const action = project.peers?.find(peer => peer.id === id) || project;
+      const saved = model.catalog?.tests?.find(test => test.id === id);
+      let source = model.catalog;
+      if (saved?.description == null) {
+        let latest = "";
+        for (const record of records) {
+          if (!record?.enabled?.[id]) continue;
+          const key = (record.athlete?.date || "") + "/" + record.recordId;
+          if (key > latest) { latest = key; source = record; }
+        }
+      }
+      return { id, name: action.name, description: root.RingsideTests.projectDescription(source, id, catalog) };
+    });
+    return report.testTitle(project.name, tests, { grouped: !!project.peers || tests.length > 1 });
+  }
   function abilityHeading(project, prior, source) {
     const key = project.primaryAbility;
     if (!key || key === prior?.primaryAbility || key === "未分类") return "";
@@ -287,5 +312,5 @@
       if(next !== undefined){event.preventDefault();nodes[Math.max(0,Math.min(nodes.length-1,next))].focus();}
     });
   }
-  root.RingsideResultDisplay = { assessment, trend, geometry, draw, render, layout, mount, alignColumns, abilityHeading, number, changeLabel, trendSize, trafficLabel };
+  root.RingsideResultDisplay = { assessment, trend, geometry, draw, render, layout, mount, alignColumns, abilityHeading, projectTitle, number, changeLabel, trendSize, trafficLabel };
 })(typeof window !== "undefined" ? window : globalThis);

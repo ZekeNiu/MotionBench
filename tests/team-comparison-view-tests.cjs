@@ -23,6 +23,26 @@ function fixture() {
 }
 const f=fixture();
 function runTests() {
+test("team reports resolve only the active project's explanation without changing saved data",()=>{
+  const saved=JSON.stringify(f);
+  const catalog={tests:[{id:"view_test",description:"合成项目 <em>介绍</em>"},{id:"unused",description:"未选项目说明"}]};
+  try {
+    c.App={getDescriptionCatalog:()=>catalog};
+    for(const model of [f.longitudinal.periods[0].model,f.longitudinal,f.horizontal]){
+      const details=View.render(model).details;
+      assert.match(details,/合成项目 &lt;em&gt;介绍&lt;\/em&gt;/);
+      assert.equal((details.match(/class="test-context"/g)||[]).length,1);
+      assert.doesNotMatch(details,/未选项目说明|<em>介绍/);
+      const offline=View.render(model,{print:true,showIntroductions:true}).details;
+      assert.match(offline,/合成项目 &lt;em&gt;介绍&lt;\/em&gt;/);
+      assert.doesNotMatch(offline,/<button|<input|<select/);
+      assert.doesNotMatch(View.render(model,{print:true}).details,/test-context|合成项目 &lt;em&gt;/);
+    }
+    catalog.tests[0].description="";
+    assert.doesNotMatch(View.render(f.horizontal).details,/test-context/);
+    assert.equal(JSON.stringify(f),saved);
+  } finally { delete c.App; }
+});
 test("summary never turns absent evaluation into zero concerns",()=>{
   const cards=View.summaryCards({participants:[{},{}],risk:{assessedCount:0,flaggedCount:0,regions:[]},overview:{axes:[]}});
   assert.equal(cards[0].value,2);assert.equal(cards[1].value,"—");assert.equal(cards[2].value,"待评价");assert.equal(cards[3].value,"待评价");

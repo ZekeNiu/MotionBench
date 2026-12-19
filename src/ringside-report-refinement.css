@@ -13,9 +13,14 @@
 .test-title { margin:0 0 16px; }
 .test-title h4,.capability-card-summary > h4 { margin:0; font-size:16px; font-weight:600; line-height:var(--leading-table,1.5); color:var(--ink); }
 .test-title p { margin:4px 0 0; font-size:13px; line-height:var(--leading-body,1.6); overflow-wrap:anywhere; }
-.report-view .test-title:has(> .test-context) { display:block; }
-.report-view .test-title:has(> .test-context) > h4 { display:inline; vertical-align:middle; }
+#reportView .test-title:has(> .test-context) { column-gap:0; }
+.report-view .test-title:has(> .test-context) > h4 { max-width:calc(100% - 50px); }
 .test-context { display:contents; }
+/* Keep a live score or measurement target beside the test name when the
+   introduction expands. Only its body occupies the next line. */
+.test-context::details-content { order:3; flex:1 0 100%; min-width:0; }
+.test-context:not([open])::details-content { display:none; }
+#reportView .test-context + .test-notice { margin-inline-start:5px; }
 .test-context > summary {
   display:inline-flex; align-items:center; justify-content:center; vertical-align:middle;
   width:30px; height:30px; margin-block:-3px; margin-left:5px; border-radius:50%;
@@ -26,7 +31,32 @@
   background:var(--accent-soft); color:var(--ink);
 }
 .test-context > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.test-context > p { padding-top:8px; }
+.report-view .test-introduction {
+  order:3; flex:1 0 100%; min-width:0;
+  padding:14px 16px; margin:6px 0 4px; border-radius:10px;
+  background:var(--surface-soft); color:var(--ink);
+  font-size:14px; line-height:var(--leading-body,1.6); overflow-wrap:anywhere;
+}
+#reportView .test-context .test-introduction p,
+.report-view .test-introduction :is(dl,dt,dd) {
+  margin:0; font:inherit; color:inherit;
+}
+.report-view .test-introduction :is(dd,p) { white-space:pre-wrap; }
+.report-view .test-introduction dl > div {
+  display:grid; grid-template-columns:minmax(100px,24%) 1fr; gap:16px;
+}
+.report-view .test-introduction dl > div + div {
+  margin-top:10px; padding-top:10px; border-top:1px solid var(--line);
+}
+.report-view .test-introduction dl dt { font-weight:600; }
+.report-view .test-observation {
+  margin:12px 0 0; color:var(--muted); font-size:14px; line-height:var(--leading-body,1.6);
+  white-space:pre-wrap; overflow-wrap:anywhere;
+}
+.report-view .test-observation > span { margin-right:12px; color:var(--ink); font-weight:500; }
+@media screen and (max-width:600px) {
+  .report-view .test-introduction dl > div { grid-template-columns:1fr; gap:3px; }
+}
 .report-view .raw-action + .raw-action { margin-top:20px; }
 .report-view .raw-action .raw-action-title {
   font-size:15px; line-height:var(--leading-control,1.4); font-weight:600;
@@ -54,8 +84,7 @@
   .test-context > summary { width:44px; height:44px; margin-block:0; }
 }
 @media print {
-  .test-context > summary { display:none; }
-  .test-context::details-content { display:block; content-visibility:visible; }
+  .report-view details.test-context { display:none!important; }
 }
 .capability-direction-card,.capability-analysis-region .fvp-analysis-card {
   padding:20px; border:1px solid var(--line); border-radius:12px; background:var(--surface);

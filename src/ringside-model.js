@@ -3720,6 +3720,7 @@
       const priorDirection = T.isNative(record,test.id) ? "higher" : primary?.direction || "higher";
       if (test.selectionDirection === priorDirection) delete result.selectionDirection;
       delete result.selectionNeedsReview;
+      delete result.description;
       return result;
     });
     const derivedEnabled = Object.fromEntries(Object.entries(record.derivedEnabled || {}).filter(([,enabled]) => enabled === false));
@@ -3950,7 +3951,8 @@
     };
   }
   function sameVariant(a, b) {
-    const comparable = value => measurementCompatibility({ test: value.test, definitions: value.definitions }, { protocolText: true });
+    const comparable = ({ test: { description, ...test }, definitions }) =>
+      measurementCompatibility({ test, definitions }, { protocolText: true });
     return canonicalJSON(comparable(a)) === canonicalJSON(comparable(b));
   }
   function mergeCatalog(input, record, source = record.recordId) {
@@ -4551,6 +4553,7 @@
         !["screen", "performance"].includes(test.category)
       )
         throw new Error("目录项目 ID 或类型无效");
+      if (test.description !== undefined) T.normalizeProjectDescription(test.description);
       testIds.add(test.id);
     });
     const validateDefinitions = (definitions, knownTests) =>
@@ -4770,6 +4773,8 @@
         ))
     )
       throw new Error("项目快照结构无效");
+    for (const test of input.projectSnapshots || [])
+      if (test.description !== undefined) T.normalizeProjectDescription(test.description);
     if (input.definitions.length > 300 || (input.customTests || []).length > 60)
       throw new Error("定义数量超出限制");
     if (input.customTests !== undefined && !Array.isArray(input.customTests))
@@ -4785,6 +4790,7 @@
         !["screen", "performance"].includes(test.category)
       )
         throw new Error("自定义测试 ID 或类型无效");
+      if (test.description !== undefined) T.normalizeProjectDescription(test.description);
       customIds.add(test.id);
     });
     const ids = new Set();

@@ -41,13 +41,18 @@
       result.definitions=result.definitions.map(d=>({...d,name:root.RingsideTests.metricName(d),protocol:root.Def.viftProtocol(d.id,d.protocol)}));
       if(id==="ift"&&result.test.name==="30–15 IFT")result.test.name="30-15VIFT";
       if(["fms","iso"].includes(id)&&!result.test.primaryAbility)result.test.primaryAbility=id==="fms"?"动作筛查":"等长力量";
+      delete result.test.description;
       return M.measurementCompatibility(result, { protocolText: true });
     };
     const same=(a,b)=>E.canonical(comparable(a))===E.canonical(comparable(b));
     for(const t of incoming.tests){
       if(!local.tests.some(x=>x.id===t.id)){local.tests.push(clone(t));local.definitions.push(...clone(incoming.definitions.filter(d=>d.testId===t.id)));local.protocol[t.id]=incoming.protocol[t.id]||"";local.protocolIdentities||={};if(incoming.protocolIdentities?.[t.id])local.protocolIdentities[t.id]=clone(incoming.protocolIdentities[t.id]);continue;}
       const candidate=variant(incoming,t.id,"导入项目库"),current=variant(local,t.id,"本机项目库");
-      if(!same(current,candidate)){
+      if(same(current,candidate)){
+        // A local edit, including clearing the description, wins during merge.
+        if(current.test.description === undefined && t.description !== undefined)
+          local.tests.find(item => item.id === t.id).description = t.description;
+      } else {
         let conflict=local.conflicts.find(c=>c.testId===t.id&&!c.resolved);
         if(!conflict){conflict={id:t.id,testId:t.id,name:t.name,resolved:false,variants:[current]};local.conflicts.push(conflict);}
         if(!conflict.variants.some(v=>same(v,candidate)))conflict.variants.push(candidate);

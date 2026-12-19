@@ -39,6 +39,7 @@
     .ringside-pdf-document .test-title{display:block!important;padding:4px 0!important;margin:0!important;}
     .ringside-pdf-document .test-title h4,.ringside-pdf-document .raw-action-title{font-size:14px!important;line-height:var(--leading-table,1.5)!important;font-weight:600!important;margin:0!important;color:var(--ink)!important;}
     .ringside-pdf-document .test-title .test-notice{color:var(--ink)!important;}
+    .ringside-pdf-document .test-observation{font-size:12px!important;line-height:var(--leading-body,1.6)!important;margin:4px 0 0!important;}
     .ringside-pdf-document .raw-condition-title{font-size:13px!important;line-height:var(--leading-table,1.5)!important;margin:0!important;}
     .ringside-pdf-document .card{background:#fff!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:8px!important;overflow:visible!important;}
     .ringside-pdf-document .micro-cards{display:flex!important;gap:9px!important;margin:0!important;}
@@ -301,12 +302,6 @@
         [...card.children].filter(child => !child.matches(".capability-parameters-static")).forEach(child => summary.append(child));
         card.prepend(summary);
       }
-    });
-    // The on-screen disclosure is an icon. Keep its text with the test title
-    // in the frozen report and exclude the icon from chart rasterisation.
-    clone.querySelectorAll(".test-title > .test-context").forEach(node => {
-      node.querySelector(":scope > summary")?.remove();
-      node.replaceWith(...node.childNodes);
     });
     const rawTrials = clone.dataset.horizontal === "true" ? [] : [...clone.querySelectorAll("[data-raw-trials]")];
     if (rawTrials.length) {

@@ -180,7 +180,7 @@
     const data = JSON.stringify({reports, fragments}).replace(/</g, "\\u003c");
     return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>运动表现测试报告</title><style>
-body{margin:0;height:100dvh;display:flex;flex-direction:column;color:#232427;background:#f5f5f7;font:14px/1.5 ${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;color:#232427;background:#eeeff2;font:14px/1.5 ${root.RingsideReportAppearance?.fontFamily || "DengXian, sans-serif"}}
 header{display:flex;gap:12px;align-items:center;padding:12px 4vw;background:white;border-bottom:1px solid #e7e7ea}
 select,button{max-width:100%;min-width:0;font:inherit;padding:8px 12px;border:1px solid #d5d5da;border-radius:8px;color:inherit;background:white;cursor:pointer}
 button{margin-left:auto;flex:none;border-color:#303238;background:#303238;color:white}

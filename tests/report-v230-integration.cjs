@@ -185,7 +185,14 @@ async function run(browser,file,old,checkDetails=false){
     const next=await run(browser,path.join(root,"MotionBench.html"),false);
     if(old){
       for(const key of ["person","group"]) {
-        assert.equal(next[key].text.replace(/\s/g,""),old[key].text.replace(/\s/g,""),key+" summary content");
+        // Only the explanatory captions were retired from the summary.
+        const captions = ["动作质量 · 双侧差异 · 关节平衡","按评价方案给分，满分 100 分","有效维度不足 3 项，显示已有评分。"];
+        let expected = old[key].text.replace(/\s/g,"");
+        for (const caption of captions) {
+          expected = expected.replace(caption.replace(/\s/g,""), "");
+          assert.ok(!next[key].text.includes(caption));
+        }
+        assert.equal(next[key].text.replace(/\s/g,""),expected,key+" summary content");
         assert.ok(next[key].size.every(n=>n>0));
       }
       assert.deepEqual(next,await run(browser,path.join(root,"MotionBench.html"),false));

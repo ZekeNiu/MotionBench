@@ -7,6 +7,20 @@ const decode=s=>s.replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"
 const specs=html=>[...html.matchAll(/data-longitudinal-chart="([^"]+)"/g)].map(match=>JSON.parse(decode(match[1])));
 let passed=0;function test(name,run){run();passed++;console.log("PASS "+name);}
 const f=createFixture(c,3),model=L.build(f.records,f),before=JSON.stringify(f.records),view=V.render(model),all=view.body+view.overview+view.details;
+test("grouped jumps expose one description per action and respect explicit blanks",()=>{
+ const info=view.details.match(/id="detail-jumps"[^>]*>[\s\S]*?<div class="test-introduction">([\s\S]*?)<\/details>/)?.[1];
+ assert.ok(info);
+ for(const id of ["cmj","sj","dj","hop"]) {
+  const description=c.RingsideTests.projectDescription(model.catalog,id);
+  assert.ok(description);assert.equal(info.split(description).length,2,id);
+ }
+ const title=c.RingsideResultDisplay.projectTitle,project={id:"cmj",name:"CMJ"},catalog={tests:[{id:"cmj",description:""}]};
+ assert.doesNotMatch(title(project,{catalog}),/test-context/);
+ const records=["2026-03-02","2026-03-01"].map((date,index)=>({enabled:{cmj:true},athlete:{date},projectSnapshots:[{id:"cmj",description:"snapshot-"+index}]}));
+ assert.match(title(project,{sourceRecords:records}),/snapshot-0/);
+ assert.match(title(project,{sourceRecords:records.slice().reverse()}),/snapshot-0/);
+ assert.doesNotMatch(title(project,{sourceRecords:records,catalog}),/test-context/);
+});
 test("render retains source records and separates overview from detailed capability analysis",()=>{assert.equal(JSON.stringify(f.records),before);assert.match(view.details,/能力结构分析/);assert.doesNotMatch(view.overview,/发展方向|训练方向|directionMetrics/);assert.equal(specs(view.overview)[0].max,100);assert.equal(view.legend,"");assert.equal((view.overview.match(/class="longitudinal-legend"/g)||[]).length,1);});
 test("all rich built-in graph families retain their own axes and representations",()=>{
  const list=specs(view.details);for(const title of["FMS 动作表现","等长力量","CMJ","IMTP 力时曲线","负荷速度曲线","冲刺FVP","跳跃FVP","弹性框架"]){assert.ok(list.some(s=>s.title.includes(title)),title);}

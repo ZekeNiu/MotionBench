@@ -1250,7 +1250,8 @@
     $("editButton").hidden = !reports.hasContent();
     $("workspaceLabel").textContent = management ? "资料管理" : ui.mode === "creation" || ui.mode === "entry" ? "数据录入" : ui.mode === "settings" ? window.RingsideSettings.scopes[window.RingsideSettings.scopeFor(settingsTab)].title : "测试报告";
     if (management || ui.mode === "creation" || ui.mode === "settings") $("recordContext").textContent = "";
-    if(selecting)$("recordContext").textContent=(reportSetup.family==="team"?"团队报告":"个人报告")+" · 选择数据";
+    $("setupContext").hidden = !selecting;
+    $("setupContext").textContent = selecting ? (reportSetup.family==="team"?"团队报告":"个人报告")+" · 选择数据" : "";
     $("workspaceBack").hidden = reading||selecting;
     $("workspaceBack").textContent = ui.mode === "creation" ? "取消本次创建" : ui.mode === "entry" && entryReturn?.mode === "management" ? "返回原列表" : ui.mode === "settings" && settingsReturn?.mode === "management" ? "返回原管理页面" : ui.mode === "settings" && settingsReturn?.mode === "creation" ? "返回测试设置" : (ui.mode === "settings" || management) && ui.returnMode === "entry" ? "返回数据录入" : "返回报告首页";
     renderNavigation(); renderAIStatus(); rememberUI();
@@ -2558,7 +2559,7 @@
     $("recordSelect").disabled = !a || !a.records.some(r=>!r.deletedAt&&!r.archived);
     updateSelectOptions($("athleteSelect"), [["","选择运动员"],...athletes.map(x=>[x.id,`${x.name} · ${library.groups.find(g=>g.id===x.groupId)?.name||currentSport(x.profile)||"未分组"} · ${x.id.slice(-6)}`])],a?.id);
     updateSelectOptions($("recordSelect"), [["","选择测试记录"],...[...(a?.records||[])].filter(r=>!r.deletedAt&&!r.archived).sort((x,y)=>(y.athlete.date||"").localeCompare(x.athlete.date||"")||y.recordId.localeCompare(x.recordId)).map(r=>[r.recordId,`${r.athlete.date||"未填日期"} · ${r.title||Object.values(r.enabled).filter(Boolean).length+"个项目 · "+r.recordId.slice(-4)}`])],state?.recordId);
-    $("sampleLabel").classList.toggle("hidden", !state?.demo);
+    $("sampleLabel").classList.toggle("hidden", !state?.demo || (a?.name || state.athlete.name) === "示例");
     $("recordContext").textContent = ui.mode === "settings" && settingsTab === "app" ? "" : state ? `${a?.name || state.athlete.name} · ${state.athlete.date}` : a ? a.name + " · 暂无测试" : "选择一条测试记录";
     longitudinal.renderPicker();
     reportSelection.render();
@@ -2570,13 +2571,27 @@
     const visible =
       preserveUI && ui.mode === "report" && !$("reportView").hidden;
     const previousScroll = visible ? window.scrollY : null;
+    // Preserve the reader's disclosures during redraws without writing them
+    // into a report snapshot or carrying them to a different athlete.
+    const introductions = visible && reportViewOwned()
+      ? [...$("detailContent").querySelectorAll("details[data-intro-ids][open]")].map(el => el.dataset.introIds)
+      : [];
+    function restoreIntroductions() {
+      if (!introductions.length) return;
+      for (const el of $("detailContent").querySelectorAll("details[data-intro-ids]")) {
+        const index = introductions.indexOf(el.dataset.introIds);
+        if (index < 0) continue;
+        el.open = true;
+        introductions.splice(index, 1);
+      }
+    }
     if (visible) captureReportUI();
     if (!team.active()) $("teamTrainingContent").replaceChildren();
     renderSelectors();
     if (reports.active()) {
       if(!horizontal.active())$("horizontalReportControls").hidden=true;
       if(!team.active()){delete $("reportView").dataset.team;delete $("reportView").dataset.teamOwner;}
-      reports.render();renderNarrativeStatus();reportDirty=false;refreshEntryChrome();renderNavigation();
+      reports.render();restoreIntroductions();renderNarrativeStatus();reportDirty=false;refreshEntryChrome();renderNavigation();
       if(previousScroll!==null)window.scrollTo({top:previousScroll,behavior:"instant"});
       return;
     }
@@ -2607,6 +2622,7 @@
     fillSummary(report, $);
     refreshEntryChrome();
     renderDetails(report);
+    restoreIntroductions();
     renderNarrativeStatus();
     reportDirty = false;
     refreshEntryChrome();
@@ -4039,6 +4055,12 @@
       projectOnly ? "项目分组" : "报告分类",
       `<select id="catalogCategory" aria-label="${projectOnly ? "项目分组" : "报告分类"}" required><option value="performance" ${category === "performance" ? "selected" : ""}>运动表现</option><option value="screen" ${category === "screen" ? "selected" : ""}>筛查</option></select>`,
     );
+    if (mode === "new-test" || projectOnly)
+      fields += label(
+        "项目介绍",
+        `<textarea id="catalogDescription" rows="3" maxlength="${T.projectDescriptionLimit}" aria-label="项目介绍" placeholder="简述测试内容和测量目的。留空时隐藏报告中的介绍。">${E(test ? T.projectDescription(catalog, test.id) : "")}</textarea>`,
+        true,
+      );
     if (!projectOnly && !builtIn) {
       fields += label("目标比例换算", `<label class="row"><input id="catalogRatioEligible" type="checkbox" ${definition?.ratioEligible===true?"checked":""}>该指标具有真实零点，可按目标比例换算</label>`);
     }
@@ -4169,7 +4191,7 @@
   function organizeCatalogFields() {
     const host = $("catalogFields");
     for (const [title, ids] of [
-      ["基础资料",["catalogTestId","catalogTestName","catalogMetricName","catalogUnit","catalogCategory","catalogAbility","catalogPrimaryAbility"]],
+      ["基础资料",["catalogTestId","catalogTestName","catalogMetricName","catalogUnit","catalogCategory","catalogAbility","catalogPrimaryAbility","catalogDescription"]],
       ["录入与选值",["catalogEntryScope","catalogPrimaryMetric","catalogSelectionDirection","catalogProtocol"]],
       ["统计与换算",["catalogRatioEligible","catalogCVEligible"]]
     ]) {
@@ -4202,7 +4224,7 @@
     }
     const chartChanged = current.__genericReportView !== prior.__genericReportView;
     if (chartChanged) changes.push("<li><b>报告图表</b>：更新图样或展示指标</li>");
-    $("catalogChangePreview").innerHTML=`<h3>本次修改</h3>${changes.length?`<ul>${changes.join("")}</ul>`:'<p class="note">尚未修改设置。</p>'}<p class="note">测量设置用于后续测试，已有记录保留测量快照。${catalogEdit.genericViewEditor ? "报告图样同步用于测量定义兼容的已有报告。" : ""}</p>`;
+    $("catalogChangePreview").innerHTML=`<h3>本次修改</h3>${changes.length?`<ul>${changes.join("")}</ul>`:'<p class="note">尚未修改设置。</p>'}<p class="note">${current.catalogDescription !== prior.catalogDescription ? "项目介绍同步到现有和新报告。" : ""}测量设置用于后续测试，已有记录保留测量快照。${catalogEdit.genericViewEditor ? "报告图样同步用于测量定义兼容的已有报告。" : ""}</p>`;
   }
   async function submitCatalogItem() {
     if (!catalogEdit || catalogEdit.submitting) return false;
@@ -4231,6 +4253,12 @@
           ))
       )
         throw Error("请选择已确认定义的测试项目");
+      // Editorial copy must not materialize a missing protocol, selection rule
+      // or default chart style when an existing project has no other edits.
+      const onlyDescription = edit.projectOnly &&
+        $("catalogDescription").value !== edit.initialForm.catalogDescription &&
+        Object.entries(catalogFormValues()).every(([key, val]) => key === "catalogDescription" || val === edit.initialForm[key]);
+      const updateProject = edit.mode !== "new-metric" && !edit.metricOnly && !onlyDescription;
       const displayedTestName = value("catalogTestName"),
         testName = edit.mode === "new-metric" || edit.metricOnly ? test.name : edit.mode === "edit" && displayedTestName === edit.initialDisplayName ? edit.initialTestName : displayedTestName;
       const category = edit.mode === "new-metric" || edit.metricOnly ? test.category : value("catalogCategory"),
@@ -4241,7 +4269,7 @@
       if (edit.mode === "new-test") {
         test = { id: testId, name: testName, category };
         catalog.tests.push(test);
-      } else if (edit.mode === "edit" && !edit.metricOnly) {
+      } else if (updateProject) {
         test.name = testName;
         test.category = category;
       }
@@ -4306,19 +4334,22 @@
         if (index < 0) catalog.definitions.push(definition);
         else catalog.definitions[index] = definition;
       }
-      if (edit.mode !== "new-metric" && !edit.metricOnly)
-        test.primaryAbility = value("catalogPrimaryAbility");
-      if (edit.mode !== "new-metric" && !edit.metricOnly && !T.isNative(catalog, testId)) test.primaryMetricId = value("catalogPrimaryMetric") || catalog.definitions.find((d) => d.testId === testId && T.isAttemptMetric(d))?.id || "";
-      if (edit.mode !== "new-metric" && !edit.metricOnly && !T.isNative(catalog,testId) && $("catalogSelectionDirection")) {
+      if (updateProject) test.primaryAbility = value("catalogPrimaryAbility");
+      if (updateProject && !T.isNative(catalog, testId)) test.primaryMetricId = value("catalogPrimaryMetric") || catalog.definitions.find((d) => d.testId === testId && T.isAttemptMetric(d))?.id || "";
+      if (updateProject && !T.isNative(catalog,testId) && $("catalogSelectionDirection")) {
         const direction=value("catalogSelectionDirection");
         if(!["higher","lower"].includes(direction))throw Error("请选择代表试次选择方式");
         test.selectionDirection=direction;
       }
       if (edit.mode === "new-test" || edit.projectOnly) {
-        catalog.definitions.filter(d => d.testId === testId).forEach(d => d.category = test.category);
-        catalog.protocol[testId] = protocol;
+        const description = T.normalizeProjectDescription(value("catalogDescription"));
+        if (description !== edit.initialForm.catalogDescription) test.description = description;
+        if (updateProject) {
+          catalog.definitions.filter(d => d.testId === testId).forEach(d => d.category = test.category);
+          catalog.protocol[testId] = protocol;
+        }
       }
-      if (edit.genericViewEditor) {
+      if (edit.genericViewEditor && updateProject) {
         const validation = window.RingsideGenericReportUI.validate();
         if (!validation.ok) throw Error(validation.error);
         const view = window.RingsideGenericReportUI.read(), pending = catalog.definitions.find(d => d.testId === testId)?.id;
@@ -5041,12 +5072,35 @@
       modal("previewModal");
     }
   }
+  // Only update presentation metadata on the disposable export copy.
+  // A frozen comparison document and its original assessments stay intact.
+  function exportProjectDescriptions(source, usedIds) {
+    const edited = new Set(library.catalog.tests.filter(t => t.description !== undefined).map(t => t.id));
+    for (const test of [...(source.tests || source.projectSnapshots || []), ...(source.customTests || [])]) {
+      if (!usedIds.has(test.id)) delete test.description;
+      else if (edited.has(test.id)) test.description = T.projectDescription(source, test.id, library.catalog);
+    }
+  }
   function reportPayload() {
     ensureExportable();
-    if(reports.active())return reports.payload();
+    if(reports.active()) {
+      const payload = reports.payload();
+      const catalog = payload.library.catalog;
+      if (catalog) {
+        const used = new Set();
+        for (const owner of payload.library.athletes) for (const record of owner.records)
+          for (const id of Object.keys(record.enabled || {})) if (record.enabled[id]) used.add(id);
+        const model = reports.controller().model();
+        for (const project of [...(model.projects || []), ...(model.references || []).flatMap(ref => ref.projects || [])])
+          for (const id of project.testIds || [project.id]) used.add(id);
+        exportProjectDescriptions(catalog, used);
+      }
+      return payload;
+    }
     const profile=library.evaluationProfiles.find(p=>p.id===state.evaluationProfileId);
     const record = window.RingsideEvaluation.materialize(effectiveRecord());
     window.RingsideGenericReport.freezeViews(record, library.catalog);
+    exportProjectDescriptions(record, new Set(Object.keys(record.enabled).filter(id => record.enabled[id])));
     return {
       schema: 2,
       kind: "report",
@@ -5085,7 +5139,7 @@
       "interpEditor", "trainingEditor",
       "narrativeView", "trainingView",
       "reportNav",
-      "recordContext",
+      "recordContext", "setupContext",
       "editorState",
       "interpUpdated",
       "entryIdentity",
@@ -5713,6 +5767,9 @@
     },
     getState() {
       return state;
+    },
+    getDescriptionCatalog() {
+      return library?.catalog;
     },
     getLibrary() {
       return library;

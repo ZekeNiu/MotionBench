@@ -42,7 +42,14 @@ fs.mkdirSync(out,{recursive:true});
           const visible=selector=>[...document.querySelectorAll(selector)].filter(el=>el.checkVisibility()&&box(el).height>0);
           const clipped=visible(".topbar button, .entry-step-actions button, .workflow-step, #entryProjectTitle, #entryContent .entry-table th, #reportTitle, #managementContent h1")
             .filter(n=>n.scrollWidth>n.clientWidth+2 || n.scrollHeight>n.clientHeight+2).map(n=>n.textContent.trim().slice(0,60));
-          const covered=visible(".topbar button,.topbar summary").filter(el=>box(el).right>innerWidth+1||box(el).bottom>top+1).map(el=>el.textContent.trim());
+          const covered=visible(".topbar button,.topbar summary").filter(el=>{
+            const home=el.closest(".workspace-home");
+            if(home && getComputedStyle(home).position==="fixed"){
+              const rail=box(document.querySelector(document.body.classList.contains("project-mode")?"#entryNav":"#sidebar"));
+              return box(el).right>rail.right+1 || box(el).bottom>rail.top+1;
+            }
+            return box(el).right>innerWidth+1 || box(el).bottom>top+1;
+          }).map(el=>el.textContent.trim());
           return {width:innerWidth,height:innerHeight,devicePixelRatio,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,clipped,covered};
         });
         checks.push({zoom,tab,...actual});
